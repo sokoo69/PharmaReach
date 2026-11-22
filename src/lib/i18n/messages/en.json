@@ -10,7 +10,8 @@
     "loading": "Loading…",
     "noData": "No data found",
     "selectPlaceholder": "Select…",
-    "language": "Language"
+    "language": "Language",
+    "confirm": "Confirm"
   },
   "locales": {
     "bn": "বাংলা",
@@ -44,7 +45,7 @@
   },
   "auth": {
     "title": "Sign in",
-    "subtitle": "Use your work email and password.",
+    "subtitle": "Sign in to your account.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -52,7 +53,63 @@
     "errors": {
       "invalid": "Incorrect email or password.",
       "rateLimited": "Too many attempts. Please wait 15 minutes and try again.",
-      "unavailable": "Sign-in is temporarily unavailable. Please try again shortly."
+      "unavailable": "Sign-in is temporarily unavailable. Please try again shortly.",
+      "invalidPhone": "Enter a valid Bangladeshi mobile number.",
+      "twoFactorRequired": "Two-factor verification is required.",
+      "twoFactorExpired": "Your sign-in expired. Please sign in again.",
+      "googleDenied": "No active account is linked to this Google email."
+    },
+    "tabs": {
+      "password": "Email",
+      "phone": "Phone"
+    },
+    "or": "or",
+    "google": "Continue with Google",
+    "phone": "Mobile number",
+    "phoneHint": "For example 01712345678",
+    "sendCode": "Send code",
+    "code": "Verification code",
+    "codeSentTo": "If {phone} is registered, we sent it a 6-digit code. It expires in 5 minutes.",
+    "verify": "Verify and sign in",
+    "changePhone": "Change number"
+  },
+  "twoFactor": {
+    "title": "Two-factor verification",
+    "subtitle": "Enter the 6-digit code from your authenticator app, or one of your backup codes.",
+    "code": "Code",
+    "submit": "Verify",
+    "backToLogin": "Back to sign in"
+  },
+  "security": {
+    "title": "Security",
+    "subtitle": "Manage how you sign in.",
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "description": "Ask for a code from an authenticator app every time you sign in.",
+      "statusOn": "Enabled",
+      "statusOff": "Not enabled",
+      "enable": "Set up two-factor",
+      "scanQr": "Scan this QR code with Google Authenticator, Microsoft Authenticator or a similar app.",
+      "manualKey": "Or enter this key manually:",
+      "confirmCode": "6-digit code from the app",
+      "confirm": "Confirm and enable",
+      "backupTitle": "Backup codes",
+      "backupHint": "Save these codes somewhere safe. Each code works once if you lose your phone. They will not be shown again.",
+      "backupRemaining": "{count, plural, one {# backup code left} other {# backup codes left}}",
+      "done": "I have saved my codes",
+      "disable": "Disable two-factor",
+      "disableHint": "Enter a code from your authenticator app or a backup code.",
+      "regenerate": "New backup codes",
+      "regenerateHint": "Enter a code from your authenticator app. Your old backup codes will stop working.",
+      "codeLabel": "Code",
+      "errors": {
+        "invalid_code": "That code is not valid. Try again.",
+        "rate_limited": "Too many attempts. Please wait 15 minutes.",
+        "invalid_state": "This action is not available right now. Reload the page."
+      }
     }
+  },
+  "sms": {
+    "otpLogin": "Your PharmaReach login code is {code}. It is valid for {minutes} minutes. Do not share it."
   }
 }

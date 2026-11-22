@@ -85,25 +85,27 @@ model Subscription {
 
 /// tenantId is null only for platform super admins (isSuperAdmin = true).
 model User {
-  id               String     @id @default(cuid())
-  tenantId         String?
-  email            String?    @unique
-  phone            String?    @unique
-  name             String
-  passwordHash     String?
-  googleId         String?    @unique
-  isSuperAdmin     Boolean    @default(false)
-  status           UserStatus @default(ACTIVE)
+  id                   String     @id @default(cuid())
+  tenantId             String?
+  email                String?    @unique
+  phone                String?    @unique
+  name                 String
+  passwordHash         String?
+  googleId             String?    @unique
+  isSuperAdmin         Boolean    @default(false)
+  status               UserStatus @default(ACTIVE)
   /// One active device per MPO.
-  deviceId         String?
-  /// Store encrypted, never plain.
-  twoFactorSecret  String?
-  twoFactorEnabled Boolean    @default(false)
-  locale           String     @default("bn")
-  lastLoginAt      DateTime?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-  deletedAt        DateTime?
+  deviceId             String?
+  /// AES-256-GCM encrypted (src/lib/crypto.ts). Set during setup; active only when twoFactorEnabled.
+  twoFactorSecret      String?
+  twoFactorEnabled     Boolean    @default(false)
+  /// HMAC-SHA256 hashes of unused backup codes (see src/modules/auth/service/two-factor.ts).
+  twoFactorBackupCodes String[]   @default([])
+  locale               String     @default("bn")
+  lastLoginAt          DateTime?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  deletedAt            DateTime?
 
   tenant        Tenant?        @relation(fields: [tenantId], references: [id])
   userRoles     UserRole[]

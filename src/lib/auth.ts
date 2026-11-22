@@ -1,47 +1,45 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { loginSchema } from "@/modules/auth/schema";
+import Google from "next-auth/providers/google";
+import {
+  AuthUnavailable,
+  InvalidCredentials,
+  RateLimited,
+  TwoFactorRequired,
+} from "@/modules/auth/errors";
+import { loginSchema, otpLoginSchema, twoFactorLoginSchema } from "@/modules/auth/schema";
+import { loadUserAccess } from "@/modules/auth/service/access";
+import {
+  beginLogin,
+  completeTwoFactorLogin,
+  type AuthorizedUser,
+  type LoginMethod,
+} from "@/modules/auth/service/login";
+import { verifyLoginOtp } from "@/modules/auth/service/otp";
 import { authConfig } from "./auth.config";
 // Auth runs before a tenant is known, so it reads users with the unscoped client.
 import { unscopedDb } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { consume, reset } from "./rate-limit";
+import { getRequestMeta } from "./request-meta";
 
-class InvalidCredentials extends CredentialsSignin {
-  code = "invalid";
-}
-class RateLimited extends CredentialsSignin {
-  code = "rate_limited";
-}
-class AuthUnavailable extends CredentialsSignin {
-  code = "unavailable";
-}
-
-const LOGIN_WINDOW_SEC = 15 * 60;
-const MAX_ATTEMPTS_PER_EMAIL = 5;
-const MAX_ATTEMPTS_PER_IP = 30;
+const WINDOW_SEC = 15 * 60;
 /** Roles/permissions in the JWT are reloaded from the DB at most this often. */
 const CLAIMS_TTL_MS = 5 * 60 * 1000;
+
+export const isGoogleEnabled = () =>
+  Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
 let dummyHash: Promise<string> | undefined;
 /** Verify against a dummy hash for unknown emails so response time does not reveal them. */
 const getDummyHash = () => (dummyHash ??= hashPassword("not-a-real-password"));
 
-/** X-Forwarded-For is only trustworthy behind a reverse proxy that sets it. */
-function clientIp(request: Request | undefined): string {
-  const forwarded = request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request?.headers.get("x-real-ip") || "unknown";
-}
-
 /** Fails closed: if Redis is unreachable, logins are refused rather than left unlimited. */
-async function enforceLoginRateLimit(email: string, ip: string): Promise<void> {
+async function enforceLimits(limits: [key: string, max: number][]): Promise<void> {
   let allowed: boolean;
   try {
-    const [byEmail, byIp] = await Promise.all([
-      consume(`login:email:${email}`, MAX_ATTEMPTS_PER_EMAIL, LOGIN_WINDOW_SEC),
-      consume(`login:ip:${ip}`, MAX_ATTEMPTS_PER_IP, LOGIN_WINDOW_SEC),
-    ]);
-    allowed = byEmail.allowed && byIp.allowed;
+    const results = await Promise.all(limits.map(([key, max]) => consume(key, max, WINDOW_SEC)));
+    allowed = results.every((r) => r.allowed);
   } catch (err) {
     console.error("[auth] rate limiter unavailable", err);
     throw new AuthUnavailable();
@@ -49,75 +47,130 @@ async function enforceLoginRateLimit(email: string, ip: string): Promise<void> {
   if (!allowed) throw new RateLimited();
 }
 
-/** Current claims for a user, or null if the user or their tenant may not sign in. */
-async function loadClaims(userId: string) {
-  const user = await unscopedDb.user.findUnique({
-    where: { id: userId },
-    select: {
-      tenantId: true,
-      status: true,
-      deletedAt: true,
-      isSuperAdmin: true,
-      tenant: { select: { status: true, deletedAt: true } },
-      userRoles: {
-        where: { role: { deletedAt: null } },
-        select: {
-          roleId: true,
-          role: { select: { permissions: { select: { permission: true } } } },
-        },
-      },
-    },
-  });
-  if (!user || user.status !== "ACTIVE" || user.deletedAt) return null;
-  if (!user.tenantId && !user.isSuperAdmin) return null;
-  if (user.tenant && (user.tenant.status !== "ACTIVE" || user.tenant.deletedAt)) return null;
+/** Turns a first-factor success into an Auth.js user, or the 2FA / denied errors. */
+async function finishFirstFactor(userId: string, method: LoginMethod): Promise<AuthorizedUser> {
+  const result = await beginLogin(userId, method);
+  if (result.status === "denied") throw new InvalidCredentials();
+  if (result.status === "two_factor") throw new TwoFactorRequired();
+  return result.user;
+}
 
-  const permissions = new Set(
-    user.userRoles.flatMap((ur) => ur.role.permissions.map((p) => p.permission)),
-  );
-  return {
-    userId,
-    tenantId: user.tenantId,
-    roleIds: user.userRoles.map((ur) => ur.roleId),
-    permissions: [...permissions].sort(),
-    isSuperAdmin: user.isSuperAdmin,
-  };
+/** Redis/DB failures inside authorize() surface as "unavailable", not a generic 500. */
+async function guarded(fn: () => Promise<AuthorizedUser>): Promise<AuthorizedUser> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof CredentialsSignin) throw err;
+    console.error("[auth] authorize failed", err);
+    throw new AuthUnavailable();
+  }
+}
+
+async function findGoogleUser(googleId: string, email: string) {
+  const byGoogleId = await unscopedDb.user.findUnique({
+    where: { googleId },
+    select: { id: true },
+  });
+  if (byGoogleId) return byGoogleId;
+  const byEmail = await unscopedDb.user.findUnique({
+    where: { email },
+    select: { id: true, googleId: true },
+  });
+  // An email already linked to a different Google account is not re-linked.
+  if (!byEmail || byEmail.googleId) return null;
+  await unscopedDb.user.update({ where: { id: byEmail.id }, data: { googleId } });
+  return { id: byEmail.id };
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  pages: { signIn: "/login", error: "/login" },
   providers: [
     Credentials({
+      id: "credentials",
       credentials: { email: {}, password: {} },
-      async authorize(raw, request) {
-        const parsed = loginSchema.safeParse(raw);
-        if (!parsed.success) throw new InvalidCredentials();
-        const { email, password } = parsed.data;
+      authorize: (raw) =>
+        guarded(async () => {
+          const parsed = loginSchema.safeParse(raw);
+          if (!parsed.success) throw new InvalidCredentials();
+          const { email, password } = parsed.data;
+          const { ip } = await getRequestMeta();
+          await enforceLimits([
+            [`login:email:${email}`, 5],
+            [`login:ip:${ip}`, 30],
+          ]);
 
-        await enforceLoginRateLimit(email, clientIp(request));
+          const user = await unscopedDb.user.findUnique({
+            where: { email },
+            select: { id: true, passwordHash: true },
+          });
+          const valid = await verifyPassword(
+            password,
+            user?.passwordHash ?? (await getDummyHash()),
+          );
+          if (!user?.passwordHash || !valid) throw new InvalidCredentials();
 
-        const user = await unscopedDb.user.findUnique({
-          where: { email },
-          select: { id: true, name: true, email: true, passwordHash: true },
-        });
-        const valid = await verifyPassword(password, user?.passwordHash ?? (await getDummyHash()));
-        if (!user?.passwordHash || !valid) throw new InvalidCredentials();
-
-        const claims = await loadClaims(user.id);
-        if (!claims) throw new InvalidCredentials();
-
-        await Promise.all([
-          reset(`login:email:${email}`).catch(() => undefined),
-          unscopedDb.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
-        ]);
-
-        return { id: user.id, name: user.name, email: user.email, ...claims, loadedAt: Date.now() };
-      },
+          await reset(`login:email:${email}`).catch(() => undefined);
+          return finishFirstFactor(user.id, "password");
+        }),
     }),
+    Credentials({
+      id: "otp",
+      credentials: { phone: {}, code: {} },
+      authorize: (raw) =>
+        guarded(async () => {
+          const parsed = otpLoginSchema.safeParse(raw);
+          if (!parsed.success) throw new InvalidCredentials();
+          const { phone, code } = parsed.data;
+          const { ip } = await getRequestMeta();
+          await enforceLimits([[`otp:verify:ip:${ip}`, 30]]);
+
+          const result = await verifyLoginOtp(phone, code);
+          if (result === "locked") throw new RateLimited();
+          if (result !== "ok") throw new InvalidCredentials();
+
+          const user = await unscopedDb.user.findUnique({ where: { phone }, select: { id: true } });
+          if (!user) throw new InvalidCredentials();
+          return finishFirstFactor(user.id, "otp");
+        }),
+    }),
+    Credentials({
+      id: "two-factor",
+      credentials: { code: {} },
+      authorize: (raw) =>
+        guarded(async () => {
+          const parsed = twoFactorLoginSchema.safeParse(raw);
+          if (!parsed.success) throw new InvalidCredentials();
+          return completeTwoFactorLogin(parsed.data.code);
+        }),
+    }),
+    ...(isGoogleEnabled() ? [Google] : []),
   ],
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user }) {
+    /** Google: only existing, active users with a verified email. Credentials pass through. */
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true;
+      const email = typeof profile?.email === "string" ? profile.email.toLowerCase() : null;
+      if (!email || profile?.email_verified !== true) return false;
+
+      const user = await findGoogleUser(account.providerAccountId, email);
+      if (!user) return false;
+      const result = await beginLogin(user.id, "google");
+      if (result.status === "denied") return false;
+      if (result.status === "two_factor") return "/login/2fa";
+      return true;
+    },
+    async jwt({ token, user, account }) {
+      if (account?.provider === "google") {
+        const linked = await unscopedDb.user.findUnique({
+          where: { googleId: account.providerAccountId },
+          select: { id: true },
+        });
+        const access = linked && (await loadUserAccess(linked.id));
+        if (!access) return null;
+        return { ...token, ...access.claims, name: access.profile.name, loadedAt: Date.now() };
+      }
       if (user?.id) {
         return {
           ...token,
@@ -132,8 +185,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (Date.now() - token.loadedAt < CLAIMS_TTL_MS) return token;
 
       // Pick up role changes; sign out users who were disabled, deleted or lost their tenant.
-      const claims = await loadClaims(token.userId);
-      return claims ? { ...token, ...claims, loadedAt: Date.now() } : null;
+      const access = await loadUserAccess(token.userId);
+      return access ? { ...token, ...access.claims, loadedAt: Date.now() } : null;
     },
   },
 });

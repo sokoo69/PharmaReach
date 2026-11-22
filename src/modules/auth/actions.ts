@@ -1,21 +1,14 @@
 "use server";
 
-import { AuthError, CredentialsSignin } from "next-auth";
+import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
+import { safeRedirect, toLoginError, type LoginError } from "./login-errors";
 import { loginSchema } from "./schema";
 
-export type LoginError = "invalid" | "rateLimited" | "unavailable";
 export type LoginState = { error: LoginError | null; email: string };
 
-const DEFAULT_REDIRECT = "/dashboard";
-
-/** Only same-origin relative paths; prevents open redirects. */
-function safeRedirect(value: FormDataEntryValue | null): string {
-  if (typeof value !== "string" || !value.startsWith("/")) return DEFAULT_REDIRECT;
-  if (value.startsWith("//") || value.startsWith("/\\") || value.startsWith("/login")) {
-    return DEFAULT_REDIRECT;
-  }
-  return value;
+function twoFactorUrl(target: string): string {
+  return `/login/2fa?callbackUrl=${encodeURIComponent(target)}`;
 }
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
@@ -23,25 +16,20 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const parsed = loginSchema.safeParse({ email, password: formData.get("password") });
   if (!parsed.success) return { error: "invalid", email };
 
+  const target = safeRedirect(formData.get("callbackUrl"));
+  let error: LoginError | null = null;
   try {
-    await signIn("credentials", {
-      ...parsed.data,
-      redirectTo: safeRedirect(formData.get("callbackUrl")),
-    });
+    await signIn("credentials", { ...parsed.data, redirectTo: target });
   } catch (err) {
-    if (err instanceof AuthError) {
-      const code = err instanceof CredentialsSignin ? err.code : undefined;
-      const error: LoginError =
-        code === "rate_limited"
-          ? "rateLimited"
-          : code === "unavailable"
-            ? "unavailable"
-            : "invalid";
-      return { error, email };
-    }
-    throw err; // the success redirect is thrown as NEXT_REDIRECT
+    error = toLoginError(err);
+    if (!error) throw err; // the success redirect is thrown as NEXT_REDIRECT
   }
-  return { error: null, email };
+  if (error === "twoFactorRequired") redirect(twoFactorUrl(target));
+  return { error, email };
+}
+
+export async function googleLoginAction(formData: FormData): Promise<void> {
+  await signIn("google", { redirectTo: safeRedirect(formData.get("callbackUrl")) });
 }
 
 export async function logoutAction(): Promise<void> {

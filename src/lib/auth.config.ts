@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { PENDING_2FA_COOKIE } from "@/modules/auth/constants";
 
 /** Paths reachable without a session. */
 const PUBLIC_PATHS = ["/login"];
@@ -19,6 +20,10 @@ export const authConfig = {
       const loggedIn = Boolean(auth?.user);
       const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+      // The second-factor step only makes sense with a pending login.
+      if (pathname === "/login/2fa" && !request.cookies.has(PENDING_2FA_COOKIE)) {
+        return Response.redirect(new URL("/login?code=2fa_expired", request.nextUrl));
+      }
       if (isPublic) {
         return loggedIn ? Response.redirect(new URL("/dashboard", request.nextUrl)) : true;
       }
