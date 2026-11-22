@@ -1,6 +1,6 @@
 # Progress (tick after each prompt)
 
-- [ ] Setup, Prisma, i18n, store
+- [x] Setup, Prisma, i18n, store
 - [ ] Auth, 2FA, RBAC, audit
 - [ ] Org hierarchy, users, assignments
 - [ ] Products, doctors, pharmacies
