@@ -1,1 +1,205 @@
-// Placeholder: Prisma schema
+// Core models. See docs/DATABASE.md.
+// Every tenant-owned table has tenantId and is scoped by src/lib/db.ts.
+// Global (unscoped) models: Tenant, Plan.
+// tenantId DB default reads app.tenant_id, which the app never sets: it only makes tenantId optional
+// in create types (the extension always sets it). Unscoped inserts without tenantId fail on NOT NULL.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+model Tenant {
+  id        String       @id @default(cuid())
+  name      String
+  slug      String       @unique
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  deletedAt DateTime?
+
+  subscriptions   Subscription[]
+  users           User[]
+  roles           Role[]
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+}
+
+/// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
+model Plan {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String
+  priceMonthly Decimal   @default(0) @db.Decimal(12, 2)
+  maxUsers     Int?
+  features     Json?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  subscriptions Subscription[]
+}
+
+/// Effective-dated: close the old row (endDate) and insert a new one on plan change.
+model Subscription {
+  id        String             @id @default(cuid())
+  tenantId  String             @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  planId    String
+  status    SubscriptionStatus @default(TRIALING)
+  startDate DateTime
+  endDate   DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  plan   Plan   @relation(fields: [planId], references: [id])
+
+  @@index([tenantId, status])
+  @@index([tenantId, startDate])
+}
+
+/// tenantId is null only for platform super admins (isSuperAdmin = true).
+model User {
+  id               String     @id @default(cuid())
+  tenantId         String?
+  email            String?    @unique
+  phone            String?    @unique
+  name             String
+  passwordHash     String?
+  googleId         String?    @unique
+  isSuperAdmin     Boolean    @default(false)
+  status           UserStatus @default(ACTIVE)
+  /// One active device per MPO.
+  deviceId         String?
+  /// Store encrypted, never plain.
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean    @default(false)
+  locale           String     @default("bn")
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  deletedAt        DateTime?
+
+  tenant        Tenant?        @relation(fields: [tenantId], references: [id])
+  userRoles     UserRole[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, deletedAt])
+}
+
+/// System roles (isSystem = true, key set) are created per tenant; custom roles have key = null.
+model Role {
+  id          String    @id @default(cuid())
+  tenantId    String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  key         String?
+  name        String
+  description String?
+  isSystem    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  permissions RolePermission[]
+  userRoles   UserRole[]
+
+  @@unique([tenantId, key])
+  @@unique([tenantId, name])
+  @@index([tenantId, deletedAt])
+}
+
+/// permission is a string like "doctor:create". Catalog: src/lib/permissions.ts.
+model RolePermission {
+  id         String   @id @default(cuid())
+  tenantId   String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  roleId     String
+  permission String
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permission])
+  @@index([tenantId, permission])
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  tenantId  String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([tenantId, roleId])
+}
+
+/// tenantId is null only for platform-level actions by a super admin.
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  actorId   String?
+  entity    String
+  entityId  String
+  action    String
+  before    Json?
+  after     Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  actor  User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, entity, entityId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, actorId])
+}
+
+/// UI text comes from next-intl key `notifications.<type>` rendered with params.
+model Notification {
+  id        String    @id @default(cuid())
+  tenantId  String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId    String
+  type      String
+  params    Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, readAt])
+  @@index([tenantId, createdAt])
+}
