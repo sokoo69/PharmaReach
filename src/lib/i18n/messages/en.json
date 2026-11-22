@@ -41,5 +41,18 @@
     "title": "Dashboard",
     "subtitle": "Overview of your field force",
     "empty": "Live metrics will appear here once field data starts coming in."
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Use your work email and password.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "logout": "Sign out",
+    "errors": {
+      "invalid": "Incorrect email or password.",
+      "rateLimited": "Too many attempts. Please wait 15 minutes and try again.",
+      "unavailable": "Sign-in is temporarily unavailable. Please try again shortly."
+    }
   }
 }

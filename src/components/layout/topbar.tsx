@@ -3,11 +3,12 @@
 import { Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { LogoutButton } from "@/modules/auth/components/logout-button";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { toggleSidebar } from "@/store/ui-slice";
 import { LocaleSwitcher } from "./locale-switcher";
 
-export function Topbar() {
+export function Topbar({ userLabel }: { userLabel?: string | null }) {
   const t = useTranslations("nav");
   const open = useAppSelector((s) => s.ui.sidebarOpen);
   const dispatch = useAppDispatch();
@@ -27,6 +28,12 @@ export function Topbar() {
       </Button>
       <div className="flex-1" />
       <LocaleSwitcher />
+      {userLabel && (
+        <span className="hidden max-w-48 truncate text-sm text-slate-600 sm:inline">
+          {userLabel}
+        </span>
+      )}
+      <LogoutButton />
     </header>
   );
 }

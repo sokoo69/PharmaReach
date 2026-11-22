@@ -1,0 +1,47 @@
+import type { NextAuthConfig } from "next-auth";
+
+/** Paths reachable without a session. */
+const PUBLIC_PATHS = ["/login"];
+
+/**
+ * Edge-safe Auth.js config: no Prisma, no Redis. Used by src/proxy.ts to verify the JWT only.
+ * Providers and DB callbacks live in src/lib/auth.ts.
+ */
+export const authConfig = {
+  pages: { signIn: "/login" },
+  session: { strategy: "jwt", maxAge: 60 * 60 * 12 },
+  // Host header is trusted; run behind a reverse proxy you control (or set AUTH_URL).
+  trustHost: true,
+  providers: [],
+  callbacks: {
+    authorized({ auth, request }) {
+      const { pathname, search } = request.nextUrl;
+      const loggedIn = Boolean(auth?.user);
+      const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+      if (isPublic) {
+        return loggedIn ? Response.redirect(new URL("/dashboard", request.nextUrl)) : true;
+      }
+      if (loggedIn) return true;
+
+      if (pathname.startsWith("/api/")) {
+        return Response.json(
+          { data: null, error: { code: "UNAUTHENTICATED", message: "Sign in required" } },
+          { status: 401 },
+        );
+      }
+      const login = new URL("/login", request.nextUrl);
+      login.searchParams.set("callbackUrl", pathname + search);
+      return Response.redirect(login);
+    },
+    // Copy token claims into the session (no DB access here).
+    session({ session, token }) {
+      session.user.id = token.userId;
+      session.user.tenantId = token.tenantId;
+      session.user.roleIds = token.roleIds;
+      session.user.permissions = token.permissions;
+      session.user.isSuperAdmin = token.isSuperAdmin;
+      return session;
+    },
+  },
+} satisfies NextAuthConfig;
