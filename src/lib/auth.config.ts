@@ -24,10 +24,29 @@ export const authConfig = {
       if (pathname === "/login/2fa" && !request.cookies.has(PENDING_2FA_COOKIE)) {
         return Response.redirect(new URL("/login?code=2fa_expired", request.nextUrl));
       }
+      const superAdmin = Boolean(auth?.user?.isSuperAdmin);
+      const home = superAdmin ? "/super/tenants" : "/dashboard";
       if (isPublic) {
-        return loggedIn ? Response.redirect(new URL("/dashboard", request.nextUrl)) : true;
+        return loggedIn ? Response.redirect(new URL(home, request.nextUrl)) : true;
       }
-      if (loggedIn) return true;
+      if (loggedIn) {
+        const isApi = pathname.startsWith("/api/");
+        const isSuperArea = pathname.startsWith("/super") || pathname.startsWith("/api/v1/super");
+        // Platform panel: platform super admins only.
+        if (isSuperArea && !superAdmin) {
+          return isApi
+            ? Response.json(
+                { data: null, error: { code: "FORBIDDEN", message: "Platform admins only" } },
+                { status: 403 },
+              )
+            : Response.redirect(new URL("/dashboard", request.nextUrl));
+        }
+        // Platform super admins have no tenant: keep them out of tenant pages (own settings allowed).
+        if (superAdmin && !isSuperArea && !isApi && !pathname.startsWith("/settings")) {
+          return Response.redirect(new URL(home, request.nextUrl));
+        }
+        return true;
+      }
 
       if (pathname.startsWith("/api/")) {
         return Response.json(

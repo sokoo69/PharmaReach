@@ -46,7 +46,10 @@
     "reports": "Reports",
     "users": "Users",
     "roles": "Roles",
-    "settings": "Settings"
+    "settings": "Settings",
+    "audit": "Audit log",
+    "tenants": "Companies",
+    "security": "Security"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -232,6 +235,93 @@
       "INVITED": "Invited",
       "ACTIVE": "Active",
       "DISABLED": "Disabled"
+    }
+  },
+  "auditPage": {
+    "title": "Audit log",
+    "subtitle": "Who changed what, and when. Times are shown in Bangladesh time.",
+    "colWhen": "When",
+    "colWho": "Who",
+    "colAction": "Action",
+    "colEntity": "Record",
+    "details": "Details",
+    "system": "System",
+    "filterUser": "User",
+    "filterEntity": "Record type",
+    "from": "From",
+    "to": "To",
+    "all": "All",
+    "reset": "Clear filters",
+    "ip": "IP address",
+    "changes": "Changes",
+    "noChanges": "No field changes recorded.",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "actions": {
+      "auth_login": "Signed in",
+      "user_google_link": "Linked Google account",
+      "user_2fa_setup_start": "Started two-factor setup",
+      "user_2fa_enable": "Enabled two-factor",
+      "user_2fa_disable": "Disabled two-factor",
+      "user_2fa_backup_codes_regenerate": "Regenerated backup codes",
+      "user_roles_update": "Changed user roles",
+      "user_create": "Created user",
+      "role_create": "Created role",
+      "role_update": "Updated role",
+      "role_delete": "Deleted role",
+      "tenant_create": "Created company",
+      "tenant_suspend": "Suspended company",
+      "tenant_activate": "Activated company"
+    },
+    "entities": {
+      "User": "User",
+      "Role": "Role",
+      "Tenant": "Company"
+    }
+  },
+  "tenantsPage": {
+    "title": "Companies",
+    "subtitle": "Every tenant on the platform. Suspended companies cannot sign in.",
+    "newTenant": "New company",
+    "searchPlaceholder": "Name or slug",
+    "allStatuses": "All statuses",
+    "colName": "Company",
+    "colStatus": "Status",
+    "colUsers": "Users",
+    "colCreated": "Created",
+    "colActions": "Actions",
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "suspend": "Suspend",
+    "activate": "Activate",
+    "suspendTitle": "Suspend company",
+    "activateTitle": "Activate company",
+    "suspendConfirm": "Suspend {name}? Its users cannot sign in, and signed-in users are logged out within 5 minutes.",
+    "activateConfirm": "Activate {name}? Its users can sign in again.",
+    "createTitle": "New company",
+    "create": "Create company",
+    "name": "Company name",
+    "slug": "Short name (slug)",
+    "slugHint": "Lowercase letters, numbers and dashes. Cannot be changed later.",
+    "adminSection": "Company admin",
+    "adminName": "Admin name",
+    "adminEmail": "Admin email",
+    "createdTitle": "Company created",
+    "createdBody": "{name} is ready. Share these sign-in details with the company admin securely.",
+    "tempPassword": "Temporary password",
+    "passwordOnce": "This password is shown only once. Copy it now.",
+    "copy": "Copy details",
+    "copied": "Copied",
+    "errors": {
+      "name": "Enter 2 to 100 characters.",
+      "slug": "Use 3 to 40 lowercase letters, numbers or dashes.",
+      "slugReserved": "This short name is reserved.",
+      "slugTaken": "This short name is already used.",
+      "email": "Enter a valid email.",
+      "emailTaken": "This email already has an account."
     }
   }
 }

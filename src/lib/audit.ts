@@ -1,35 +1,82 @@
 import type { Prisma } from "../generated/prisma/client";
+// Audit rows can have tenantId = null (platform actions), so they are written unscoped;
+// tenantId always comes from the actor's session or the tenant being acted on, never the request.
 import { unscopedDb } from "./db";
 
-export type AuditEntry = {
-  /** null only for platform-level actions (super admin). Always from the session, never the request. */
-  tenantId: string | null;
-  actorId: string | null;
+/** Who acted. tenantId is null for platform super admins. */
+export type AuditActor = { id: string; tenantId: string | null };
+export type RequestMeta = { ip: string; userAgent: string | null };
+
+type Snapshot = Record<string, unknown>;
+
+export type AuditInput = {
   entity: string;
   entityId: string;
+  /** Dotted verb, e.g. "role.update". */
   action: string;
-  before?: Prisma.InputJsonValue;
-  after?: Prisma.InputJsonValue;
-  ip?: string | null;
-  userAgent?: string | null;
+  before?: Snapshot | null;
+  after?: Snapshot | null;
+  /** Defaults to the actor's tenant. Super admins acting on a tenant pass that tenant. */
+  tenantId?: string | null;
 };
 
+/** Never written to the audit log. */
+const REDACTED_KEYS = new Set([
+  "password",
+  "passwordHash",
+  "twoFactorSecret",
+  "twoFactorBackupCodes",
+  "token",
+]);
+
+function toJson(value: unknown): Prisma.InputJsonValue | null {
+  if (value === undefined || value === null) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "object" && "toFixed" in value) return String(value); // Decimal
+  if (Array.isArray(value)) return value.map((v) => toJson(v)) as Prisma.InputJsonValue;
+  if (typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, REDACTED_KEYS.has(k) ? "[redacted]" : toJson(v)]),
+    ) as Prisma.InputJsonValue;
+  }
+  return value as Prisma.InputJsonValue;
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(toJson(a)) === JSON.stringify(toJson(b));
+
 /**
- * Append an audit log row. Uses the unscoped client because tenantId can be null for platform
- * actions; callers pass tenantId from the session.
+ * For updates, keep only the keys whose value changed (both sides), so the log shows the diff.
+ * For creates (no before) or deletes (no after) the full snapshot is kept.
  */
-export async function recordAudit(entry: AuditEntry): Promise<void> {
+export function diffSnapshots(before?: Snapshot | null, after?: Snapshot | null) {
+  if (!before || !after) return { before: before ?? null, after: after ?? null };
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (k) => !same(before[k], after[k]),
+  );
+  return {
+    before: Object.fromEntries(keys.map((k) => [k, before[k]])),
+    after: Object.fromEntries(keys.map((k) => [k, after[k]])),
+  };
+}
+
+/** Write one audit row: who (actor), when (createdAt), what (entity, action), before/after diff. */
+export async function audit(
+  actor: AuditActor,
+  meta: RequestMeta,
+  input: AuditInput,
+): Promise<void> {
+  const { before, after } = diffSnapshots(input.before, input.after);
   await unscopedDb.auditLog.create({
     data: {
-      tenantId: entry.tenantId,
-      actorId: entry.actorId,
-      entity: entry.entity,
-      entityId: entry.entityId,
-      action: entry.action,
-      before: entry.before,
-      after: entry.after,
-      ip: entry.ip ?? null,
-      userAgent: entry.userAgent?.slice(0, 500) ?? null,
+      tenantId: input.tenantId === undefined ? actor.tenantId : input.tenantId,
+      actorId: actor.id,
+      entity: input.entity,
+      entityId: input.entityId,
+      action: input.action,
+      before: toJson(before) ?? undefined,
+      after: toJson(after) ?? undefined,
+      ip: meta.ip,
+      userAgent: meta.userAgent?.slice(0, 500) ?? null,
     },
   });
 }

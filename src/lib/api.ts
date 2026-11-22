@@ -68,6 +68,33 @@ export function requirePermission<P = Record<string, never>>(
   };
 }
 
+export type SuperContext<P> = {
+  params: P;
+  user: Session["user"];
+  meta: { ip: string; userAgent: string | null };
+};
+
+/**
+ * Route handler wrapper for platform routes (/api/v1/super/*): platform super admins only.
+ * No tenant context is set; handlers use the unscoped client deliberately.
+ */
+export function requireSuperAdmin<P = Record<string, never>>(
+  handler: (req: NextRequest, ctx: SuperContext<P>) => Promise<Response>,
+) {
+  return async (req: NextRequest, ctx: RouteContext<P>): Promise<Response> => {
+    try {
+      const session = await auth();
+      if (!session?.user?.id) throw new AppError("UNAUTHENTICATED", "Sign in required");
+      if (!session.user.isSuperAdmin) throw new AppError("FORBIDDEN", "Platform admins only");
+      const [params, meta] = await Promise.all([ctx.params, getRequestMeta()]);
+      return await handler(req, { params, user: session.user, meta });
+    } catch (err) {
+      unstable_rethrow(err);
+      return fail(toAppError(err));
+    }
+  };
+}
+
 /** Parse a JSON body; malformed JSON becomes a VALIDATION error. */
 export async function readJson(req: NextRequest): Promise<unknown> {
   try {

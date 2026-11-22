@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { recordAudit } from "@/lib/audit";
+import { audit } from "@/lib/audit";
 import { hmac } from "@/lib/crypto";
 import { unscopedDb } from "@/lib/db";
 import { getRedis } from "@/lib/redis";
@@ -39,18 +39,13 @@ function toAuthorizedUser(access: UserAccess): AuthorizedUser {
 }
 
 async function onLoginSuccess(access: UserAccess, method: string): Promise<void> {
-  const { ip, userAgent } = await getRequestMeta();
   const { userId, tenantId } = access.claims;
   await unscopedDb.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
-  await recordAudit({
-    tenantId,
-    actorId: userId,
+  await audit({ id: userId, tenantId }, await getRequestMeta(), {
     entity: "User",
     entityId: userId,
     action: "auth.login",
     after: { method },
-    ip,
-    userAgent,
   });
 }
 

@@ -1,12 +1,12 @@
 import type { SessionUser } from "@/lib/api";
-import { recordAudit } from "@/lib/audit";
+import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { skipTake, type ListQuery } from "@/lib/pagination";
 import { missingPermissions } from "@/lib/rbac";
 import type { UserListItem } from "./schema";
 
-type Meta = { ip: string; userAgent: string | null };
+type Meta = RequestMeta;
 
 const userSelect = {
   id: true,
@@ -102,15 +102,13 @@ export async function setUserRoles(
   });
 
   const updated = await db.user.findFirstOrThrow({ where: { id: userId }, select: userSelect });
-  await recordAudit({
-    tenantId: actor.tenantId,
-    actorId: actor.id,
+  const roleNames = (u: UserRow) => u.userRoles.map((ur) => ur.role.name).sort();
+  await audit(actor, meta, {
     entity: "User",
     entityId: userId,
     action: "user.roles.update",
-    before: { roleIds: currentIds },
-    after: { roleIds },
-    ...meta,
+    before: { roles: roleNames(user) },
+    after: { roles: roleNames(updated) },
   });
   return toItem(updated);
 }

@@ -16,6 +16,7 @@ import {
   type LoginMethod,
 } from "@/modules/auth/service/login";
 import { verifyLoginOtp } from "@/modules/auth/service/otp";
+import { audit } from "./audit";
 import { authConfig } from "./auth.config";
 // Auth runs before a tenant is known, so it reads users with the unscoped client.
 import { unscopedDb } from "./db";
@@ -78,8 +79,18 @@ async function findGoogleUser(googleId: string, email: string) {
   });
   // An email already linked to a different Google account is not re-linked.
   if (!byEmail || byEmail.googleId) return null;
-  await unscopedDb.user.update({ where: { id: byEmail.id }, data: { googleId } });
-  return { id: byEmail.id };
+  const linked = await unscopedDb.user.update({
+    where: { id: byEmail.id },
+    data: { googleId },
+    select: { id: true, tenantId: true },
+  });
+  await audit(linked, await getRequestMeta(), {
+    entity: "User",
+    entityId: linked.id,
+    action: "user.google.link",
+    after: { email },
+  });
+  return { id: linked.id };
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({

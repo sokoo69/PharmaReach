@@ -1,5 +1,8 @@
 import {
   BarChart3,
+  Building2,
+  History,
+  KeyRound,
   Boxes,
   CalendarDays,
   ClipboardList,
@@ -49,5 +52,14 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/reports", labelKey: "reports", icon: BarChart3, permission: PERMS.report.read },
   { href: "/users", labelKey: "users", icon: Users, permission: PERMS.user.read },
   { href: "/roles", labelKey: "roles", icon: ShieldCheck, permission: PERMS.role.read },
+  { href: "/audit", labelKey: "audit", icon: History, permission: PERMS.audit.read },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
+
+/** Platform owner (User.isSuperAdmin) navigation. */
+export const SUPER_NAV: readonly NavItem[] = [
+  { href: "/super/tenants", labelKey: "tenants", icon: Building2 },
+  { href: "/settings/security", labelKey: "security", icon: KeyRound },
+];
+
+export const NAVS = { admin: ADMIN_NAV, super: SUPER_NAV } as const;

@@ -1,4 +1,4 @@
-import { recordAudit } from "@/lib/audit";
+import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { missingPermissions } from "@/lib/rbac";
@@ -8,7 +8,7 @@ import type { z } from "zod";
 import type { roleInputSchema } from "./schema";
 
 type RoleData = z.output<typeof roleInputSchema>;
-type Meta = { ip: string; userAgent: string | null };
+type Meta = RequestMeta;
 
 const roleSelect = {
   id: true,
@@ -67,7 +67,13 @@ async function findRole(id: string): Promise<RoleRow> {
   return role;
 }
 
-const audit = (
+const snapshot = (role: RoleDto) => ({
+  name: role.name,
+  description: role.description,
+  permissions: role.permissions,
+});
+
+const auditRole = (
   actor: SessionUser,
   meta: Meta,
   action: string,
@@ -75,23 +81,12 @@ const audit = (
   before?: RoleDto,
   after?: RoleDto,
 ) =>
-  recordAudit({
-    tenantId: actor.tenantId,
-    actorId: actor.id,
+  audit(actor, meta, {
     entity: "Role",
     entityId,
     action,
-    before: before && {
-      name: before.name,
-      description: before.description,
-      permissions: before.permissions,
-    },
-    after: after && {
-      name: after.name,
-      description: after.description,
-      permissions: after.permissions,
-    },
-    ...meta,
+    before: before && snapshot(before),
+    after: after && snapshot(after),
   });
 
 export async function listRoles(): Promise<RoleDto[]> {
@@ -123,7 +118,7 @@ export async function createRole(actor: SessionUser, data: RoleData, meta: Meta)
   });
 
   const created = await getRole(id);
-  await audit(actor, meta, "role.create", id, undefined, created);
+  await auditRole(actor, meta, "role.create", id, undefined, created);
   return created;
 }
 
@@ -160,7 +155,7 @@ export async function updateRole(
   });
 
   const after = await getRole(id);
-  await audit(actor, meta, "role.update", id, before, after);
+  await auditRole(actor, meta, "role.update", id, before, after);
   return after;
 }
 
@@ -175,5 +170,5 @@ export async function deleteRole(actor: SessionUser, id: string, meta: Meta): Pr
   }
   assertCanChange(actor, before.permissions);
   await db.role.delete({ where: { id } });
-  await audit(actor, meta, "role.delete", id, before);
+  await auditRole(actor, meta, "role.delete", id, before);
 }
