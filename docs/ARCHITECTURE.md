@@ -1,0 +1,57 @@
+# Architecture
+
+## Layout
+
+src/app/(auth) login, otp, 2fa
+src/app/(admin) web dashboards (managers, HQ, depot, accounts)
+src/app/(mpo) mobile-first PWA for MPO
+src/app/(super) super admin panel (platform owner)
+src/app/api/v1 route handlers
+src/modules/<name>/{api,components,schema,service}.ts one folder per module
+src/lib db.ts (tenant-scoped prisma), auth.ts, rbac.ts, audit.ts, i18n, queue.ts
+src/store Redux Toolkit store; RTK Query api with injectEndpoints per module
+src/server/ai all LLM calls (server only)
+prisma/schema.prisma, prisma/seed.ts
+
+## Multi-tenancy
+
+- Shared DB, tenantId on every row.
+- tenantId comes from the session only, never from the request body.
+- Prisma client extension auto-adds tenantId to where/create.
+- Super Admin routes use a separate unscoped helper.
+
+## Auth and RBAC
+
+- Auth: email+password, Google, OTP (SMS provider behind an interface), TOTP 2FA.
+- Session holds userId, tenantId, roleIds, permission list.
+- Permissions are strings: doctor:create, dcr:read, order:approve. Check with can(user, perm).
+- Predefined roles + custom role builder (Role, RolePermission tables).
+- Row scope: MPO limited to own territory, Area Manager to own area, and so on, via scope helper.
+
+## API style
+
+- REST under /api/v1/<module>. Response: { data, error, meta }.
+- Client uses RTK Query, tags for cache invalidation.
+
+## Offline (MPO PWA)
+
+- Service worker caches shell and master data (doctors, products, plan).
+- Writes go to an IndexedDB queue (idb). Each record has clientUuid. Server is idempotent on clientUuid.
+- Sync on reconnect, oldest first. Conflicts: drafts last-write-wins; stock or order conflicts are rejected and shown in a conflict list for the user.
+
+## Background jobs (BullMQ)
+
+Queues: notifications, reports, reminders, ai, imports.
+
+## Realtime
+
+Server-sent events for the live manager dashboard.
+
+## Files
+
+Photo proof and literature go to S3-compatible storage. Store only URL + timestamp in DB.
+
+## AI
+
+Score, forecast, route order and next-best-action run as server services.
+Keep prompts and logic in src/server/ai. Cache results in DB.

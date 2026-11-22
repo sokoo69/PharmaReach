@@ -1,0 +1,27 @@
+# Database (Prisma, PostgreSQL)
+
+General: id cuid, tenantId, createdAt, updatedAt, deletedAt on master data.
+Index (tenantId, ...) everywhere. clientUuid unique per tenant on offline-written tables.
+
+Core: Tenant, Plan, Subscription, User(deviceId, twoFactorSecret), Role, RolePermission, UserRole, AuditLog(entity, entityId, action, before, after), Notification.
+
+Org: OrgNode(type ZONE|REGION|AREA|TERRITORY|MARKET, parentId, code), TerritoryAssignment(userId, territoryId, startDate, endDate), ManagerAssignment(managerId, nodeId, startDate, endDate).
+
+Master: Product(code, price, isFocus), Doctor(specialty, degree, class A|B|C, chambers Json with lat/lng/visitingHours, birthday, anniversary, territoryId), Pharmacy(lat, lng, territoryId, creditLimit, dueAmount), VisitFrequencyRule(class, visitsPerMonth).
+
+Field: TourPlan(mpoId, month, status DRAFT|SUBMITTED|APPROVED|REJECTED, approvedById), TourPlanItem(planId, date, doctorId?, pharmacyId?, status), Dcr(mpoId, doctorId?, pharmacyId?, planItemId?, checkInAt, checkInLat, checkInLng, checkOutAt, distanceM, valid, photoUrl, deviceId, flags Json), DcrProduct(dcrId, productId, detailed, feedback).
+
+Samples: SampleBatch(productId, batchNo, expiry), SampleAllocation(mpoId, month, productId, qty), SampleLedger(mpoId, batchId, doctorId?, dcrId?, type ISSUE|ALLOCATE|RETURN|ADJUST, qty).
+
+Supply: Depot, Distributor, StockItem(depotId, productId, batchNo, expiry, qty), Order(pharmacyId, mpoId, depotId, status, total), OrderItem, Delivery, ReturnClaim, Payment.
+
+Performance: Target(scope, scopeId, productId?, period, type PRIMARY|SECONDARY, valueTarget), SalesImport(CSV rows for primary sales), IncentiveRule, IncentivePeriod(status OPEN|FROZEN), IncentiveResult(mpoId, breakdown Json).
+
+HR: Expense(mpoId, date, type DA|TA, km, amount, status), Attendance(mpoId, date, firstCheckIn), Leave.
+
+Rules:
+
+- Effective-dated lookup: startDate <= date AND (endDate IS NULL OR endDate > date).
+- Primary sale = distributor buys from company. Secondary = MPO pharmacy order.
+- Sample issue is blocked when batch stock for that MPO is zero.
+- One active device per MPO.
