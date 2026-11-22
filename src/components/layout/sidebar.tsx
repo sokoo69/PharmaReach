@@ -11,7 +11,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { closeSidebar } from "@/store/ui-slice";
 import { ADMIN_NAV } from "./nav-items";
 
-export function Sidebar() {
+export function Sidebar({ permissions }: { permissions: readonly string[] }) {
   const t = useTranslations();
   const pathname = usePathname();
   const open = useAppSelector((s) => s.ui.sidebarOpen);
@@ -55,7 +55,9 @@ export function Sidebar() {
         </div>
         <nav aria-label={t("nav.main")} className="flex-1 overflow-y-auto p-2">
           <ul className="flex flex-col gap-0.5">
-            {ADMIN_NAV.map(({ href, labelKey, icon: Icon }) => {
+            {ADMIN_NAV.filter(
+              (item) => !item.permission || permissions.includes(item.permission),
+            ).map(({ href, labelKey, icon: Icon }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <li key={href}>

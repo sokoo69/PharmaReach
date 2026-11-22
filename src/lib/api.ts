@@ -1,0 +1,78 @@
+import { unstable_rethrow } from "next/navigation";
+import type { NextRequest } from "next/server";
+import type { Session } from "next-auth";
+import { ZodError } from "zod";
+import { auth } from "./auth";
+import { AppError } from "./errors";
+import type { Permission } from "./permissions";
+import { canAll } from "./rbac";
+import { getRequestMeta } from "./request-meta";
+import { runWithTenant } from "./tenant-context";
+
+export type ApiMeta = { page?: number; pageSize?: number; total?: number };
+export type SessionUser = Session["user"] & { tenantId: string };
+
+/** Success envelope: { data, error: null, meta }. */
+export function ok<T>(data: T, meta?: ApiMeta, init?: ResponseInit): Response {
+  return Response.json({ data, error: null, meta }, init);
+}
+
+function fail(error: AppError): Response {
+  const body = { code: error.code, message: error.message, details: error.details };
+  return Response.json({ data: null, error: body }, { status: error.status });
+}
+
+function toAppError(err: unknown): AppError {
+  if (err instanceof AppError) return err;
+  if (err instanceof ZodError) return new AppError("VALIDATION", "Invalid input", err.issues);
+  console.error("[api] unhandled error", err);
+  return new AppError("INTERNAL", "Something went wrong");
+}
+
+export type AuthedContext<P> = {
+  params: P;
+  user: SessionUser;
+  meta: { ip: string; userAgent: string | null };
+};
+
+type RouteContext<P> = { params: Promise<P> };
+
+/**
+ * Route handler wrapper: auth > permission > tenant context. The handler then validates, calls
+ * the service, audits and responds. tenantId comes from the session only.
+ *
+ *   export const GET = requirePermission(PERMS.role.read, async (req, { user }) => ok(...));
+ */
+export function requirePermission<P = Record<string, never>>(
+  permission: Permission | readonly Permission[],
+  handler: (req: NextRequest, ctx: AuthedContext<P>) => Promise<Response>,
+) {
+  const required = typeof permission === "string" ? [permission] : permission;
+  return async (req: NextRequest, ctx: RouteContext<P>): Promise<Response> => {
+    try {
+      const session = await auth();
+      if (!session?.user?.id) throw new AppError("UNAUTHENTICATED", "Sign in required");
+      const { tenantId } = session.user;
+      // Tenant routes need a tenant; platform super admins use the (super) routes.
+      if (!tenantId || !canAll(session.user, required)) {
+        throw new AppError("FORBIDDEN", "You do not have permission to do this");
+      }
+      const [params, meta] = await Promise.all([ctx.params, getRequestMeta()]);
+      const user: SessionUser = { ...session.user, tenantId };
+      return await runWithTenant(tenantId, () => handler(req, { params, user, meta }));
+    } catch (err) {
+      // Let Next.js handle its own control-flow errors (prerender bail-out, redirect, notFound).
+      unstable_rethrow(err);
+      return fail(toAppError(err));
+    }
+  };
+}
+
+/** Parse a JSON body; malformed JSON becomes a VALIDATION error. */
+export async function readJson(req: NextRequest): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new AppError("VALIDATION", "Body must be valid JSON");
+  }
+}

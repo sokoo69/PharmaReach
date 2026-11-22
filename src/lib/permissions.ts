@@ -1,145 +1,231 @@
-/** Permission catalog. Format: <module>:<action>. Checked with can(user, perm) in rbac.ts. */
-export const PERMISSIONS = [
-  "tenant:manage",
-  "user:read",
-  "user:create",
-  "user:update",
-  "user:delete",
-  "role:read",
-  "role:manage",
-  "audit:read",
-  "org:read",
-  "org:manage",
-  "product:read",
-  "product:manage",
-  "doctor:read",
-  "doctor:create",
-  "doctor:update",
-  "doctor:delete",
-  "pharmacy:read",
-  "pharmacy:create",
-  "pharmacy:update",
-  "pharmacy:delete",
-  "tourplan:read",
-  "tourplan:create",
-  "tourplan:approve",
-  "dcr:read",
-  "dcr:create",
-  "sample:read",
-  "sample:allocate",
-  "sample:issue",
-  "order:read",
-  "order:create",
-  "order:approve",
-  "order:dispatch",
-  "inventory:read",
-  "inventory:manage",
-  "payment:read",
-  "payment:create",
-  "target:read",
-  "target:manage",
-  "incentive:read",
-  "incentive:manage",
-  "expense:read",
-  "expense:create",
-  "expense:approve",
-  "attendance:read",
-  "leave:create",
-  "leave:approve",
-  "report:read",
-  "report:export",
-  "notification:read",
-] as const;
+/**
+ * Permission catalog, grouped by module. A permission string is `<module>:<action>`.
+ * Use the typed constants (PERMS.doctor.create) instead of string literals.
+ */
+export const PERMISSION_MODULES = {
+  settings: ["manage"],
+  user: ["read", "create", "update", "delete"],
+  role: ["read", "manage", "assign"],
+  audit: ["read"],
+  org: ["read", "manage"],
+  product: ["read", "manage"],
+  doctor: ["read", "create", "update", "delete"],
+  pharmacy: ["read", "create", "update", "delete"],
+  tourplan: ["read", "create", "approve"],
+  dcr: ["read", "create"],
+  sample: ["read", "allocate", "issue", "reconcile"],
+  order: ["read", "create", "approve", "dispatch", "deliver"],
+  return: ["read", "create", "approve"],
+  inventory: ["read", "manage"],
+  payment: ["read", "create"],
+  sales: ["read", "import"],
+  target: ["read", "manage"],
+  incentive: ["read", "manage"],
+  expense: ["read", "create", "approve"],
+  attendance: ["read"],
+  leave: ["read", "create", "approve"],
+  report: ["read", "export"],
+  notification: ["read"],
+} as const satisfies Record<string, readonly string[]>;
 
-export type Permission = (typeof PERMISSIONS)[number];
+type Modules = typeof PERMISSION_MODULES;
+export type PermissionModule = keyof Modules;
+export type Permission = {
+  [M in PermissionModule]: `${M}:${Modules[M][number]}`;
+}[PermissionModule];
+
+type PermissionConstants = {
+  [M in PermissionModule]: { [A in Modules[M][number]]: `${M}:${A}` };
+};
+
+/** PERMS.doctor.create === "doctor:create" */
+export const PERMS = Object.fromEntries(
+  Object.entries(PERMISSION_MODULES).map(([module, actions]) => [
+    module,
+    Object.fromEntries(actions.map((action) => [action, `${module}:${action}`])),
+  ]),
+) as PermissionConstants;
+
+export const PERMISSIONS: readonly Permission[] = Object.entries(PERMISSION_MODULES).flatMap(
+  ([module, actions]) => actions.map((action) => `${module}:${action}` as Permission),
+);
+
+const PERMISSION_SET: ReadonlySet<string> = new Set(PERMISSIONS);
+
+export function isPermission(value: unknown): value is Permission {
+  return typeof value === "string" && PERMISSION_SET.has(value);
+}
+
+const P = PERMS;
+const READ_ALL = PERMISSIONS.filter((p) => p.endsWith(":read"));
 
 export type SystemRoleKey =
-  | "ADMIN"
-  | "HQ_MANAGER"
+  | "SUPER_ADMIN"
+  | "NATIONAL_SALES_MANAGER"
   | "REGIONAL_MANAGER"
   | "AREA_MANAGER"
   | "MPO"
+  | "PRODUCT_MANAGER"
   | "DEPOT_MANAGER"
-  | "ACCOUNTS";
+  | "DISTRIBUTOR"
+  | "ACCOUNTS_HR";
 
-const READ_ALL = PERMISSIONS.filter((p) => p.endsWith(":read"));
-
-const MANAGER: Permission[] = [
-  ...READ_ALL,
-  "tourplan:approve",
-  "order:approve",
-  "expense:approve",
-  "leave:approve",
-  "sample:allocate",
-  "report:export",
+const LINE_MANAGER: Permission[] = [
+  P.org.read,
+  P.user.read,
+  P.product.read,
+  P.doctor.read,
+  P.doctor.create,
+  P.doctor.update,
+  P.pharmacy.read,
+  P.pharmacy.create,
+  P.pharmacy.update,
+  P.tourplan.read,
+  P.tourplan.approve,
+  P.dcr.read,
+  P.sample.read,
+  P.sample.allocate,
+  P.sample.reconcile,
+  P.order.read,
+  P.order.approve,
+  P.return.read,
+  P.inventory.read,
+  P.target.read,
+  P.incentive.read,
+  P.expense.read,
+  P.expense.approve,
+  P.attendance.read,
+  P.leave.read,
+  P.leave.approve,
+  P.report.read,
+  P.report.export,
+  P.notification.read,
 ];
 
-/** Seeded per tenant. Display names come from next-intl key `roles.<key>`; name is the stored fallback. */
+/**
+ * Predefined roles, seeded per tenant (Role.isSystem = true, read-only in the UI).
+ * Display names come from next-intl `roles.<key>`; `name` is the stored fallback.
+ * SUPER_ADMIN is the company's top admin inside a tenant, not the platform owner (User.isSuperAdmin).
+ */
 export const SYSTEM_ROLES: Record<
   SystemRoleKey,
   { name: string; permissions: readonly Permission[] }
 > = {
-  ADMIN: { name: "Admin", permissions: PERMISSIONS },
-  HQ_MANAGER: {
-    name: "HQ Manager",
-    permissions: [...MANAGER, "target:manage", "incentive:manage", "product:manage"],
+  SUPER_ADMIN: { name: "Super Admin", permissions: PERMISSIONS },
+  NATIONAL_SALES_MANAGER: {
+    name: "National Sales Manager",
+    permissions: [
+      ...new Set([
+        ...READ_ALL,
+        ...LINE_MANAGER,
+        P.org.manage,
+        P.target.manage,
+        P.incentive.manage,
+        P.return.approve,
+      ]),
+    ],
   },
-  REGIONAL_MANAGER: { name: "Regional Manager", permissions: MANAGER },
-  AREA_MANAGER: { name: "Area Manager", permissions: MANAGER },
+  REGIONAL_MANAGER: { name: "Regional Manager", permissions: LINE_MANAGER },
+  AREA_MANAGER: { name: "Area Manager", permissions: LINE_MANAGER },
   MPO: {
     name: "MPO",
     permissions: [
-      "product:read",
-      "doctor:read",
-      "doctor:create",
-      "doctor:update",
-      "pharmacy:read",
-      "pharmacy:create",
-      "pharmacy:update",
-      "tourplan:read",
-      "tourplan:create",
-      "dcr:read",
-      "dcr:create",
-      "sample:read",
-      "sample:issue",
-      "order:read",
-      "order:create",
-      "target:read",
-      "incentive:read",
-      "expense:read",
-      "expense:create",
-      "attendance:read",
-      "leave:create",
-      "notification:read",
+      P.product.read,
+      P.doctor.read,
+      P.doctor.create,
+      P.doctor.update,
+      P.pharmacy.read,
+      P.pharmacy.create,
+      P.pharmacy.update,
+      P.tourplan.read,
+      P.tourplan.create,
+      P.dcr.read,
+      P.dcr.create,
+      P.sample.read,
+      P.sample.issue,
+      P.order.read,
+      P.order.create,
+      P.return.read,
+      P.return.create,
+      P.target.read,
+      P.incentive.read,
+      P.expense.read,
+      P.expense.create,
+      P.attendance.read,
+      P.leave.read,
+      P.leave.create,
+      P.notification.read,
+    ],
+  },
+  PRODUCT_MANAGER: {
+    name: "Product Manager",
+    permissions: [
+      P.product.read,
+      P.product.manage,
+      P.doctor.read,
+      P.dcr.read,
+      P.sample.read,
+      P.sample.allocate,
+      P.inventory.read,
+      P.sales.read,
+      P.target.read,
+      P.target.manage,
+      P.report.read,
+      P.report.export,
+      P.notification.read,
     ],
   },
   DEPOT_MANAGER: {
     name: "Depot Manager",
     permissions: [
-      "product:read",
-      "pharmacy:read",
-      "order:read",
-      "order:dispatch",
-      "inventory:read",
-      "inventory:manage",
-      "report:read",
-      "report:export",
-      "notification:read",
+      P.product.read,
+      P.pharmacy.read,
+      P.order.read,
+      P.order.dispatch,
+      P.order.deliver,
+      P.return.read,
+      P.return.approve,
+      P.inventory.read,
+      P.inventory.manage,
+      P.payment.read,
+      P.report.read,
+      P.report.export,
+      P.notification.read,
     ],
   },
-  ACCOUNTS: {
-    name: "Accounts",
+  DISTRIBUTOR: {
+    name: "Distributor",
     permissions: [
-      "pharmacy:read",
-      "order:read",
-      "payment:read",
-      "payment:create",
-      "expense:read",
-      "expense:approve",
-      "incentive:read",
-      "report:read",
-      "report:export",
-      "notification:read",
+      P.product.read,
+      P.order.read,
+      P.inventory.read,
+      P.payment.read,
+      P.sales.read,
+      P.sales.import,
+      P.notification.read,
+    ],
+  },
+  ACCOUNTS_HR: {
+    name: "Accounts / HR",
+    permissions: [
+      P.user.read,
+      P.pharmacy.read,
+      P.order.read,
+      P.payment.read,
+      P.payment.create,
+      P.sales.read,
+      P.incentive.read,
+      P.incentive.manage,
+      P.expense.read,
+      P.expense.approve,
+      P.attendance.read,
+      P.leave.read,
+      P.leave.approve,
+      P.report.read,
+      P.report.export,
+      P.notification.read,
     ],
   },
 };
+
+export const SYSTEM_ROLE_KEYS = Object.keys(SYSTEM_ROLES) as SystemRoleKey[];
