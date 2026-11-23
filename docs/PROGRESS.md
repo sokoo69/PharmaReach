@@ -4,7 +4,8 @@
 - [x] Auth, 2FA, RBAC, audit
 - [x] Org hierarchy
 - [x] Users, assignments
-- [ ] Products, doctors, pharmacies
+- [x] Products, company settings
+- [ ] Doctors, pharmacies
 - [ ] Tour plan and approval
 - [ ] PWA, DCR, GPS, offline sync
 - [ ] Samples

@@ -1,0 +1,194 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { useApiErrorMessage } from "@/store/use-api-error";
+import { useGetCompanySettingsQuery, useUpdateCompanySettingsMutation } from "../api";
+import {
+  DOCTOR_CLASSES,
+  SETTINGS_LIMITS as L,
+  companySettingsSchema,
+  type CompanySettings,
+} from "../schema";
+
+/** Number fields are edited as text so a cleared field does not snap to 0. */
+type FormState = {
+  gpsRadiusM: string;
+  photoProofRequired: boolean;
+  visitsPerMonth: Record<(typeof DOCTOR_CLASSES)[number], string>;
+  sampleLimitPerDoctorPerMonth: string;
+};
+type ErrorKey = "gpsRadiusM" | "visitsPerMonth" | "sampleLimitPerDoctorPerMonth";
+
+const toForm = (s: CompanySettings): FormState => ({
+  gpsRadiusM: String(s.gpsRadiusM),
+  photoProofRequired: s.photoProofRequired,
+  visitsPerMonth: {
+    A: String(s.visitsPerMonth.A),
+    B: String(s.visitsPerMonth.B),
+    C: String(s.visitsPerMonth.C),
+  },
+  sampleLimitPerDoctorPerMonth: String(s.sampleLimitPerDoctorPerMonth),
+});
+
+/** "" → NaN, so an empty field fails validation instead of becoming 0. */
+const num = (v: string) => (v.trim() === "" ? Number.NaN : Number(v));
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <p className="mt-1 text-sm text-slate-600">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Loads the settings, then renders the form seeded with them. */
+export function CompanySettingsForm() {
+  const tCommon = useTranslations("common");
+  const errorMessage = useApiErrorMessage();
+  const { data, error } = useGetCompanySettingsQuery();
+
+  if (error) {
+    return (
+      <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        {errorMessage(error)}
+      </p>
+    );
+  }
+  if (!data) return <p className="text-sm text-slate-500">{tCommon("loading")}</p>;
+  return <SettingsFields initial={data} />;
+}
+
+function SettingsFields({ initial }: { initial: CompanySettings }) {
+  const t = useTranslations("companySettings");
+  const tCommon = useTranslations("common");
+  const errorMessage = useApiErrorMessage();
+  const [save, { isLoading: saving, error: saveError }] = useUpdateCompanySettingsMutation();
+  const [form, setForm] = useState<FormState>(() => toForm(initial));
+  const [errors, setErrors] = useState<Partial<Record<ErrorKey, boolean>>>({});
+  const [saved, setSaved] = useState(false);
+
+  const update = (patch: Partial<FormState>) => {
+    setSaved(false);
+    setForm((f) => ({ ...f, ...patch }));
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = companySettingsSchema.safeParse({
+      gpsRadiusM: num(form.gpsRadiusM),
+      photoProofRequired: form.photoProofRequired,
+      visitsPerMonth: {
+        A: num(form.visitsPerMonth.A),
+        B: num(form.visitsPerMonth.B),
+        C: num(form.visitsPerMonth.C),
+      },
+      sampleLimitPerDoctorPerMonth: num(form.sampleLimitPerDoctorPerMonth),
+    });
+    if (!parsed.success) {
+      setErrors(Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], true])));
+      return;
+    }
+    setErrors({});
+    const result = await save(parsed.data);
+    if ("data" in result) setSaved(true);
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
+      {saveError && (
+        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {errorMessage(saveError)}
+        </p>
+      )}
+      <Section title={t("visitTitle")} description={t("visitDescription")}>
+        <div className="max-w-xs">
+          <Input
+            type="number"
+            inputMode="numeric"
+            label={t("gpsRadius")}
+            hint={t("gpsRadiusHint", L.gpsRadiusM)}
+            min={L.gpsRadiusM.min}
+            max={L.gpsRadiusM.max}
+            value={form.gpsRadiusM}
+            onChange={(e) => update({ gpsRadiusM: e.target.value })}
+            error={errors.gpsRadiusM ? t("errors.range", L.gpsRadiusM) : undefined}
+          />
+        </div>
+        <Checkbox
+          label={t("photoProof")}
+          hint={t("photoProofHint")}
+          checked={form.photoProofRequired}
+          onChange={(e) => update({ photoProofRequired: e.target.checked })}
+        />
+      </Section>
+      <Section title={t("frequencyTitle")} description={t("frequencyDescription")}>
+        <div className="grid max-w-md grid-cols-3 gap-4">
+          {DOCTOR_CLASSES.map((c) => (
+            <Input
+              key={c}
+              type="number"
+              inputMode="numeric"
+              label={t("classLabel", { class: c })}
+              min={L.visitsPerMonth.min}
+              max={L.visitsPerMonth.max}
+              value={form.visitsPerMonth[c]}
+              onChange={(e) =>
+                update({ visitsPerMonth: { ...form.visitsPerMonth, [c]: e.target.value } })
+              }
+            />
+          ))}
+        </div>
+        {errors.visitsPerMonth && (
+          <p role="alert" className="text-sm text-red-600">
+            {t("errors.range", L.visitsPerMonth)}
+          </p>
+        )}
+      </Section>
+      <Section title={t("samplesTitle")} description={t("samplesDescription")}>
+        <div className="max-w-xs">
+          <Input
+            type="number"
+            inputMode="numeric"
+            label={t("sampleLimit")}
+            hint={t("sampleLimitHint")}
+            min={L.sampleLimit.min}
+            max={L.sampleLimit.max}
+            value={form.sampleLimitPerDoctorPerMonth}
+            onChange={(e) => update({ sampleLimitPerDoctorPerMonth: e.target.value })}
+            error={
+              errors.sampleLimitPerDoctorPerMonth ? t("errors.range", L.sampleLimit) : undefined
+            }
+          />
+        </div>
+      </Section>
+      <div className="flex items-center gap-3">
+        <Button type="submit" loading={saving}>
+          {tCommon("save")}
+        </Button>
+        {saved && (
+          <span role="status" className="text-brand-700 inline-flex items-center gap-1 text-sm">
+            <Check className="size-4" aria-hidden />
+            {t("saved")}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}

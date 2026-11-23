@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
+import { toCsv } from "@/lib/csv";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListOrgNodesQuery } from "../api";
 import { childTypeOf, type OrgNodeDto } from "../schema";
@@ -45,8 +46,6 @@ function visibleIds(tree: Tree, nodes: readonly OrgNodeDto[], query: string): Se
   return ids;
 }
 
-const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-
 export function OrgTreeView({ canManage }: { canManage: boolean }) {
   const t = useTranslations("orgPage");
   const tCommon = useTranslations("common");
@@ -75,8 +74,8 @@ export function OrgTreeView({ canManage }: { canManage: boolean }) {
       n.name,
       n.parentId ? (tree.byId.get(n.parentId)?.code ?? "") : "",
     ]);
-    const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }));
+    const csv = toCsv([header, ...rows]);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "org-units.csv" });
     a.click();
     URL.revokeObjectURL(url);

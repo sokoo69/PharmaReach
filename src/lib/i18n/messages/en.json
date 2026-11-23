@@ -355,6 +355,65 @@
       "retry": "Assignments changed at the same time. Please try again."
     }
   },
+  "productsPage": {
+    "title": "Products",
+    "subtitle": "Your product list with trade prices. Focus products are highlighted for MPOs.",
+    "newProduct": "New product",
+    "createTitle": "New product",
+    "editTitle": "Edit product",
+    "actions": "Actions",
+    "code": "Code",
+    "name": "Name",
+    "price": "Price (BDT)",
+    "priceHint": "Trade price, up to 2 decimals.",
+    "focus": "Focus product",
+    "focusHint": "Highlighted to MPOs during detailing.",
+    "literatureUrl": "Literature link",
+    "literature": "Literature",
+    "literatureHint": "Link to the product leaflet or PDF (http or https).",
+    "open": "Open",
+    "searchPlaceholder": "Code or name",
+    "focusFilter": "Focus filter",
+    "allProducts": "All products",
+    "filter": {
+      "focus": "Focus only",
+      "regular": "Non-focus only"
+    },
+    "export": "Export CSV",
+    "yes": "Yes",
+    "no": "No",
+    "deleteTitle": "Delete product",
+    "deleteConfirm": "Delete “{name}”? Its code stays reserved and past records keep it.",
+    "errors": {
+      "code": "Use 1 to 20 letters, numbers, - or _.",
+      "name": "Enter a name of 2 to 120 characters.",
+      "price": "Enter a price above 0 with at most 2 decimals.",
+      "literatureUrl": "Enter a full http(s) link.",
+      "codeTaken": "This code is already used (deleted products keep their codes)."
+    }
+  },
+  "companySettings": {
+    "title": "Company settings",
+    "subtitle": "Rules that apply to everyone in your company.",
+    "visitTitle": "Doctor visits (DCR)",
+    "visitDescription": "How a visit is verified when an MPO checks in.",
+    "gpsRadius": "GPS radius (meters)",
+    "gpsRadiusHint": "Check-in is accepted only this close to the chamber. {min} to {max} m.",
+    "photoProof": "Require photo proof",
+    "photoProofHint": "MPOs must take a photo with every visit report.",
+    "frequencyTitle": "Visit frequency",
+    "frequencyDescription": "Expected visits per doctor per month, by doctor class. Used for coverage reports and tour plans.",
+    "classLabel": "Class {class}",
+    "samplesTitle": "Samples",
+    "samplesDescription": "Limit how many samples a doctor can receive.",
+    "sampleLimit": "Sample limit per doctor per month",
+    "sampleLimitHint": "Total units across all products. 0 means no samples.",
+    "saved": "Settings saved.",
+    "securityLink": "Your security settings (two-factor sign-in)",
+    "errors": {
+      "range": "Enter a whole number from {min} to {max}."
+    }
+  },
   "auditPage": {
     "title": "Audit log",
     "subtitle": "Who changed what, and when. Times are shown in Bangladesh time.",
@@ -400,7 +459,11 @@
       "territory_assignment_end": "Ended territory assignment",
       "manager_assignment_create": "Assigned managed unit",
       "manager_assignment_transfer": "Transferred managed unit",
-      "manager_assignment_end": "Ended manager assignment"
+      "manager_assignment_end": "Ended manager assignment",
+      "product_create": "Created product",
+      "product_update": "Updated product",
+      "product_delete": "Deleted product",
+      "settings_update": "Updated company settings"
     },
     "entities": {
       "User": "User",
@@ -408,7 +471,8 @@
       "Tenant": "Company",
       "OrgNode": "Org unit",
       "TerritoryAssignment": "Territory assignment",
-      "ManagerAssignment": "Manager assignment"
+      "ManagerAssignment": "Manager assignment",
+      "Product": "Product"
     }
   },
   "tenantsPage": {

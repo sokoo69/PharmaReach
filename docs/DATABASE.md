@@ -7,7 +7,9 @@ Core: Tenant, Plan, Subscription, User(deviceId, twoFactorSecret), Role, RolePer
 
 Org: OrgNode(type ZONE|REGION|AREA|TERRITORY|MARKET, parentId, code unique per tenant, name; type and parentId fixed after create), TerritoryAssignment(userId, territoryId, startDate, endDate), ManagerAssignment(managerId, nodeId, startDate, endDate).
 
-Master: Product(code, price, isFocus), Doctor(specialty, degree, class A|B|C, chambers Json with lat/lng/visitingHours, birthday, anniversary, territoryId), Pharmacy(lat, lng, territoryId, creditLimit, dueAmount), VisitFrequencyRule(class, visitsPerMonth).
+Master: Product(code unique per tenant, name, price Decimal, isFocus, literatureUrl), Doctor(specialty, degree, class A|B|C, chambers Json with lat/lng/visitingHours, birthday, anniversary, territoryId), Pharmacy(lat, lng, territoryId, creditLimit, dueAmount).
+
+Settings: Tenant.settings Json (src/modules/settings/schema.ts): gpsRadiusM, photoProofRequired, visitsPerMonth per doctor class A|B|C, sampleLimitPerDoctorPerMonth (units, all products). Read with getCompanySettings(); missing/invalid fields fall back to defaults.
 
 Field: TourPlan(mpoId, month, status DRAFT|SUBMITTED|APPROVED|REJECTED, approvedById), TourPlanItem(planId, date, doctorId?, pharmacyId?, status), Dcr(mpoId, doctorId?, pharmacyId?, planItemId?, checkInAt, checkInLat, checkInLng, checkOutAt, distanceM, valid, photoUrl, deviceId, flags Json), DcrProduct(dcrId, productId, detailed, feedback).
 

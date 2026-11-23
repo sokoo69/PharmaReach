@@ -73,6 +73,7 @@ export const baseApi = createApi({
     "Notification",
     "Audit",
     "Tenant",
+    "Settings",
   ],
   endpoints: () => ({}),
 });
