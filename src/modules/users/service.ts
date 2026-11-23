@@ -2,13 +2,13 @@ import type { SessionUser } from "@/lib/api";
 import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { skipTake, type ListQuery } from "@/lib/pagination";
+import { skipTake } from "@/lib/pagination";
 import { missingPermissions } from "@/lib/rbac";
-import type { UserListItem } from "./schema";
+import type { UserListItem, UserListQuery } from "./schema";
 
 type Meta = RequestMeta;
 
-const userSelect = {
+export const userSelect = {
   id: true,
   name: true,
   email: true,
@@ -17,20 +17,21 @@ const userSelect = {
   userRoles: { select: { role: { select: { id: true, key: true, name: true } } } },
 } as const;
 
-type UserRow = Omit<UserListItem, "roles"> & {
+export type UserRow = Omit<UserListItem, "roles"> & {
   userRoles: { role: UserListItem["roles"][number] }[];
 };
 
-const toItem = ({ userRoles, ...user }: UserRow): UserListItem => ({
+export const toItem = ({ userRoles, ...user }: UserRow): UserListItem => ({
   ...user,
   roles: userRoles.map((ur) => ur.role).sort((a, b) => a.name.localeCompare(b.name)),
 });
 
 export async function listUsers(
-  query: ListQuery,
+  query: UserListQuery,
 ): Promise<{ items: UserListItem[]; total: number }> {
   const where = {
     deletedAt: null,
+    ...(query.status && { status: query.status }),
     ...(query.q && {
       OR: [
         { name: { contains: query.q, mode: "insensitive" as const } },
@@ -44,6 +45,24 @@ export async function listUsers(
     db.user.count({ where }),
   ]);
   return { items: rows.map(toItem), total };
+}
+
+/** Actors may only add or remove roles whose permissions they hold themselves. */
+export async function assertRolesGrantable(actor: SessionUser, roleIds: string[]): Promise<void> {
+  if (!roleIds.length) return;
+  const touched = await db.role.findMany({
+    where: { id: { in: roleIds } },
+    select: { permissions: { select: { permission: true } } },
+  });
+  const missing = missingPermissions(
+    actor,
+    touched.flatMap((r) => r.permissions.map((p) => p.permission)),
+  );
+  if (missing.length) {
+    throw new AppError("FORBIDDEN", "You can only assign roles whose permissions you have", {
+      missing: [...new Set(missing)],
+    });
+  }
 }
 
 /**
@@ -76,19 +95,7 @@ export async function setUserRoles(
   const removed = currentIds.filter((id) => !roleIds.includes(id));
   if (!added.length && !removed.length) return toItem(user);
 
-  const touched = await db.role.findMany({
-    where: { id: { in: [...added, ...removed] } },
-    select: { permissions: { select: { permission: true } } },
-  });
-  const missing = missingPermissions(
-    actor,
-    touched.flatMap((r) => r.permissions.map((p) => p.permission)),
-  );
-  if (missing.length) {
-    throw new AppError("FORBIDDEN", "You can only assign roles whose permissions you have", {
-      missing: [...new Set(missing)],
-    });
-  }
+  await assertRolesGrantable(actor, [...added, ...removed]);
 
   await db.$transaction(async (tx) => {
     if (removed.length)

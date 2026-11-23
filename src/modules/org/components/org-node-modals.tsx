@@ -141,8 +141,13 @@ export function DeleteOrgNodeModal({ node, onClose }: { node: OrgNodeDto; onClos
     if ("data" in result) onClose();
   };
 
+  const reason = errorReason(error);
   const message =
-    errorReason(error) === "has_children" ? t("errors.hasChildren") : errorMessage(error);
+    reason === "has_children"
+      ? t("errors.hasChildren")
+      : reason === "has_assignments"
+        ? t("errors.hasAssignments")
+        : errorMessage(error);
   return (
     <Modal
       open

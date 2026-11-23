@@ -59,6 +59,7 @@ export const baseApi = createApi({
     "User",
     "Role",
     "OrgNode",
+    "Assignment",
     "Product",
     "Doctor",
     "Pharmacy",

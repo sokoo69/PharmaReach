@@ -17,6 +17,8 @@ export default async function UsersPage() {
     <UsersTable
       actorId={user.id}
       canAssign={can(user, PERMS.role.assign)}
+      canCreate={can(user, PERMS.user.create)}
+      canUpdate={can(user, PERMS.user.update)}
       actorPermissions={user.permissions}
     />
   );

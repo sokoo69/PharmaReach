@@ -251,7 +251,8 @@
       "code": "Use 1 to 20 letters, numbers, - or _.",
       "name": "Enter a name of 2 to 80 characters.",
       "codeTaken": "This code is already used (deleted units keep their codes).",
-      "hasChildren": "This unit still has units under it. Delete those first."
+      "hasChildren": "This unit still has units under it. Delete those first.",
+      "hasAssignments": "People are still assigned to this unit. End or transfer their assignments first."
     }
   },
   "usersPage": {
@@ -271,6 +272,87 @@
       "INVITED": "Invited",
       "ACTIVE": "Active",
       "DISABLED": "Disabled"
+    },
+    "newUser": "New user",
+    "actions": "Actions",
+    "edit": "Edit",
+    "createTitle": "New user",
+    "editTitle": "Edit {name}",
+    "name": "Full name",
+    "email": "Email",
+    "emailHint": "For password sign-in. A temporary password is shown once.",
+    "phone": "Mobile number",
+    "phoneHint": "Bangladeshi mobile, for SMS code sign-in.",
+    "statusHint": "Only active users can sign in.",
+    "allStatuses": "All statuses",
+    "createdTitle": "User created",
+    "createdBody": "Share these sign-in details with {name}. They should change the password after signing in.",
+    "tempPassword": "Temporary password",
+    "passwordOnce": "This password is shown only once.",
+    "copy": "Copy details",
+    "copied": "Copied",
+    "errors": {
+      "name": "Enter a name of 2 to 80 characters.",
+      "email": "Enter a valid email address.",
+      "phone": "Enter a valid Bangladeshi mobile number, e.g. 01712345678.",
+      "contactRequired": "Enter an email or a mobile number.",
+      "emailTaken": "This email is already in use.",
+      "phoneTaken": "This mobile number is already in use.",
+      "contactTaken": "This email or mobile number is already in use.",
+      "ownStatus": "You cannot change your own status.",
+      "higherPrivilege": "This user has permissions you do not have, so you cannot edit them."
+    }
+  },
+  "assignments": {
+    "TERRITORY": {
+      "title": "Territory",
+      "none": "No territory assigned today.",
+      "assignTitle": "Assign territory",
+      "transferTitle": "Transfer to another territory",
+      "endTitle": "End territory assignment"
+    },
+    "MANAGER": {
+      "title": "Managed unit",
+      "none": "Not managing any unit today.",
+      "assignTitle": "Assign managed unit",
+      "transferTitle": "Transfer to another unit",
+      "endTitle": "End manager assignment"
+    },
+    "currentlyAt": "Currently: {unit}",
+    "assign": "Assign",
+    "transfer": "Transfer",
+    "end": "End",
+    "colUnit": "Unit",
+    "colFrom": "From",
+    "colLastDay": "Last day",
+    "colStatus": "Status",
+    "present": "Present",
+    "status": {
+      "CURRENT": "Current",
+      "UPCOMING": "Upcoming",
+      "PAST": "Past"
+    },
+    "deletedUnit": "Deleted",
+    "noHistory": "No assignments yet.",
+    "unit": "Unit",
+    "chooseUnit": "Choose a unit…",
+    "noUnits": "No units of this level. Add them on the Organization page.",
+    "startDate": "Start date",
+    "transferDate": "Transfer date",
+    "transferFrom": "Currently at {unit}. That assignment closes on the transfer date and the history is kept.",
+    "transferHint": "First day in the new unit.",
+    "lastDay": "Last day",
+    "endBody": "End the assignment to {unit}. The history is kept.",
+    "errors": {
+      "unit": "Choose a unit.",
+      "date": "Enter a valid date.",
+      "before_current": "The date must be after the current assignment's start date.",
+      "overlap": "This date overlaps an earlier assignment. Choose a later date.",
+      "same_node": "Already assigned to this unit.",
+      "user_disabled": "Disabled users cannot be assigned.",
+      "node_type": "This unit is not the right level.",
+      "no_open": "There is no open assignment to end.",
+      "retry": "Assignments changed at the same time. Please try again."
     }
   },
   "auditPage": {
@@ -311,13 +393,22 @@
       "tenant_activate": "Activated company",
       "org_node_create": "Created org unit",
       "org_node_update": "Updated org unit",
-      "org_node_delete": "Deleted org unit"
+      "org_node_delete": "Deleted org unit",
+      "user_update": "Updated user",
+      "territory_assignment_create": "Assigned territory",
+      "territory_assignment_transfer": "Transferred territory",
+      "territory_assignment_end": "Ended territory assignment",
+      "manager_assignment_create": "Assigned managed unit",
+      "manager_assignment_transfer": "Transferred managed unit",
+      "manager_assignment_end": "Ended manager assignment"
     },
     "entities": {
       "User": "User",
       "Role": "Role",
       "Tenant": "Company",
-      "OrgNode": "Org unit"
+      "OrgNode": "Org unit",
+      "TerritoryAssignment": "Territory assignment",
+      "ManagerAssignment": "Manager assignment"
     }
   },
   "tenantsPage": {

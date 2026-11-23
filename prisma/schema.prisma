@@ -48,14 +48,16 @@ model Tenant {
   updatedAt DateTime     @updatedAt
   deletedAt DateTime?
 
-  subscriptions   Subscription[]
-  users           User[]
-  roles           Role[]
-  rolePermissions RolePermission[]
-  userRoles       UserRole[]
-  auditLogs       AuditLog[]
-  notifications   Notification[]
-  orgNodes        OrgNode[]
+  subscriptions        Subscription[]
+  users                User[]
+  roles                Role[]
+  rolePermissions      RolePermission[]
+  userRoles            UserRole[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
+  orgNodes             OrgNode[]
+  territoryAssignments TerritoryAssignment[]
+  managerAssignments   ManagerAssignment[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -116,10 +118,12 @@ model User {
   updatedAt            DateTime   @updatedAt
   deletedAt            DateTime?
 
-  tenant        Tenant?        @relation(fields: [tenantId], references: [id])
-  userRoles     UserRole[]
-  auditLogs     AuditLog[]
-  notifications Notification[]
+  tenant               Tenant?               @relation(fields: [tenantId], references: [id])
+  userRoles            UserRole[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
+  territoryAssignments TerritoryAssignment[]
+  managerAssignments   ManagerAssignment[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -229,11 +233,53 @@ model OrgNode {
   updatedAt DateTime    @updatedAt
   deletedAt DateTime?
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id])
-  parent   OrgNode?  @relation("OrgNodeTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children OrgNode[] @relation("OrgNodeTree")
+  tenant               Tenant                @relation(fields: [tenantId], references: [id])
+  parent               OrgNode?              @relation("OrgNodeTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children             OrgNode[]             @relation("OrgNodeTree")
+  territoryAssignments TerritoryAssignment[]
+  managerAssignments   ManagerAssignment[]
 
   @@unique([tenantId, code])
   @@index([tenantId, parentId])
   @@index([tenantId, type, deletedAt])
+}
+
+/// Effective-dated (CLAUDE.md rule 3). Dates are Dhaka calendar days; endDate is exclusive:
+/// active on day d when startDate <= d AND (endDate IS NULL OR endDate > d).
+/// Rows are never edited except to close them (set endDate). A transfer on day D closes the open row
+/// at D and inserts a new row starting D. One user has at most one territory on any day.
+model TerritoryAssignment {
+  id          String    @id @default(cuid())
+  tenantId    String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId      String
+  territoryId String
+  startDate   DateTime  @db.Date
+  endDate     DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  user      User    @relation(fields: [userId], references: [id])
+  territory OrgNode @relation(fields: [territoryId], references: [id])
+
+  @@index([tenantId, userId, startDate])
+  @@index([tenantId, territoryId, startDate])
+}
+
+/// Same effective-dating rules as TerritoryAssignment. nodeId is a ZONE, REGION or AREA;
+/// one manager manages at most one unit on any day.
+model ManagerAssignment {
+  id        String    @id @default(cuid())
+  tenantId  String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  managerId String
+  nodeId    String
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+  createdAt DateTime  @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  manager User    @relation(fields: [managerId], references: [id])
+  node    OrgNode @relation(fields: [nodeId], references: [id])
+
+  @@index([tenantId, managerId, startDate])
+  @@index([tenantId, nodeId, startDate])
 }

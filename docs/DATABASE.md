@@ -22,6 +22,7 @@ HR: Expense(mpoId, date, type DA|TA, km, amount, status), Attendance(mpoId, date
 Rules:
 
 - Effective-dated lookup: startDate <= date AND (endDate IS NULL OR endDate > date).
+- Assignment dates are Dhaka calendar days (@db.Date), endDate exclusive. A transfer on day D closes the open row at D and inserts a new row from D. One person holds at most one territory (and one managed unit) on any day. Lookup: getTerritoryAt(userId, at) in src/modules/assignments/service.ts.
 - Primary sale = distributor buys from company. Secondary = MPO pharmacy order.
 - Sample issue is blocked when batch stock for that MPO is zero.
 - One active device per MPO.
