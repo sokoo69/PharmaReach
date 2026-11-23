@@ -66,6 +66,28 @@
     "subtitle": "আপনার ফিল্ড টিমের সারসংক্ষেপ",
     "empty": "মাঠের তথ্য আসা শুরু হলে লাইভ পরিসংখ্যান এখানে দেখা যাবে।"
   },
+  "visitPlan": {
+    "title": "এই মাসের বাকি ভিজিট",
+    "subtitle": "{territory} · {month}",
+    "loading": "লোড হচ্ছে…",
+    "overdue": "বিলম্বিত",
+    "due": "বাকি",
+    "completed": "সম্পন্ন",
+    "allDone": "এই মাসে সব ডাক্তারের ভিজিট হয়ে গেছে।",
+    "visits": "{required}টির মধ্যে {done}টি ভিজিট",
+    "dueBy": "{date}-এর মধ্যে",
+    "showAll": "সব {count}টি দেখুন",
+    "showLess": "কম দেখুন",
+    "occasionsTitle": "জন্মদিন ও বিবাহবার্ষিকী",
+    "occasionsSubtitle": "আগামী ৭ দিন",
+    "noOccasions": "আগামী ৭ দিনে কোনো জন্মদিন বা বিবাহবার্ষিকী নেই।",
+    "today": "আজ",
+    "tomorrow": "আগামীকাল",
+    "birthday": "জন্মদিন",
+    "birthdayYears": "জন্মদিন, {years} বছরে পা",
+    "anniversary": "বিবাহবার্ষিকী",
+    "anniversaryYears": "{years}তম বিবাহবার্ষিকী"
+  },
   "auth": {
     "title": "সাইন ইন",
     "subtitle": "আপনার অ্যাকাউন্টে সাইন ইন করুন।",

@@ -66,6 +66,28 @@
     "subtitle": "Overview of your field force",
     "empty": "Live metrics will appear here once field data starts coming in."
   },
+  "visitPlan": {
+    "title": "Visits due this month",
+    "subtitle": "{territory} · {month}",
+    "loading": "Loading…",
+    "overdue": "Overdue",
+    "due": "Due",
+    "completed": "Done",
+    "allDone": "All doctors have had their visits this month.",
+    "visits": "{done} of {required} visits",
+    "dueBy": "by {date}",
+    "showAll": "Show all {count}",
+    "showLess": "Show less",
+    "occasionsTitle": "Birthdays and anniversaries",
+    "occasionsSubtitle": "Next 7 days",
+    "noOccasions": "No birthdays or anniversaries in the next 7 days.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "birthday": "Birthday",
+    "birthdayYears": "Birthday, turns {years}",
+    "anniversary": "Marriage anniversary",
+    "anniversaryYears": "{years, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} marriage anniversary"
+  },
   "auth": {
     "title": "Sign in",
     "subtitle": "Sign in to your account.",

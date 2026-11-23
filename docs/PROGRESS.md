@@ -7,6 +7,7 @@
 - [x] Products, company settings
 - [x] Doctors
 - [x] Pharmacies
+- [x] Visit frequency plan and doctor birthday/anniversary reminders (MPO home)
 - [ ] Tour plan and approval
 - [ ] PWA, DCR, GPS, offline sync
 - [ ] Samples

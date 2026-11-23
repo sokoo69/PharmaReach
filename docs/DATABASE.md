@@ -26,5 +26,6 @@ Rules:
 - Effective-dated lookup: startDate <= date AND (endDate IS NULL OR endDate > date).
 - Assignment dates are Dhaka calendar days (@db.Date), endDate exclusive. A transfer on day D closes the open row at D and inserts a new row from D. One person holds at most one territory (and one managed unit) on any day. Lookup: getTerritoryAt(userId, at) in src/modules/assignments/service.ts.
 - Primary sale = distributor buys from company. Secondary = MPO pharmacy order.
+- Visit plan (src/modules/visit-plan/plan.ts): a doctor needing N visits/month (settings, by class) has visit k due by day ceil(k × daysInMonth / N); OVERDUE once that day has passed. Visit counts come from countDoctorVisits(), which returns 0 until DCR exists.
 - Sample issue is blocked when batch stock for that MPO is zero.
 - One active device per MPO.
