@@ -8,6 +8,7 @@
 - [x] Doctors
 - [x] Pharmacies
 - [x] Visit frequency plan and doctor birthday/anniversary reminders (MPO home)
+- [x] CSV import for doctors and pharmacies (BullMQ worker)
 - [ ] Tour plan and approval
 - [ ] PWA, DCR, GPS, offline sync
 - [ ] Samples

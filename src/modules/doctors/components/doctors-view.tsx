@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, MapPin, Plus, Search } from "lucide-react";
+import { Download, FileUp, MapPin, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -104,6 +104,12 @@ export function DoctorsView({ canCreate }: { canCreate: boolean }) {
               <Download className="size-4" aria-hidden />
               {t("export")}
             </a>
+            {canCreate && (
+              <Link href="/doctors/import" className={buttonClasses({ variant: "secondary" })}>
+                <FileUp className="size-4" aria-hidden />
+                {t("importCsv")}
+              </Link>
+            )}
             {canCreate && (
               <Link href="/doctors/new" className={buttonClasses()}>
                 <Plus className="size-4" aria-hidden />

@@ -13,12 +13,14 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "test": "vitest run"
+    "test": "vitest run",
+    "worker": "tsx --env-file-if-exists=.env src/worker/index.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@reduxjs/toolkit": "^2.15.0",
+    "bullmq": "^5.81.6",
     "clsx": "^2.1.1",
     "ioredis": "^6.0.0",
     "leaflet": "^1.9.4",
@@ -27,6 +29,7 @@
     "next-auth": "5.0.0-beta.32",
     "next-intl": "^4.15.3",
     "otpauth": "^9.6.0",
+    "papaparse": "^5.7.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -40,6 +43,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^20",
+    "@types/papaparse": "^5.5.2",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",

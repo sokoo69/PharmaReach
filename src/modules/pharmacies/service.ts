@@ -155,6 +155,10 @@ const columns = (data: PharmacyData, terms: { creditLimit: string; status: Pharm
   status: terms.status,
 });
 
+/** Prisma data for a new pharmacy (defaults: limit 0, ACTIVE). Shared with CSV import. */
+export const pharmacyCreateData = (data: PharmacyData) =>
+  columns(data, { creditLimit: data.creditLimit ?? "0", status: data.status ?? "ACTIVE" });
+
 const snapshot = (p: PharmacyDto) => ({ ...p, id: undefined, territory: p.territory.code });
 
 const auditPharmacy = (

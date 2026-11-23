@@ -80,3 +80,28 @@ export async function audit(
     },
   });
 }
+
+/** Many audit rows in one insert (bulk operations such as CSV import), same rules as audit(). */
+export async function auditMany(
+  actor: AuditActor,
+  meta: RequestMeta,
+  inputs: readonly AuditInput[],
+): Promise<void> {
+  if (!inputs.length) return;
+  await unscopedDb.auditLog.createMany({
+    data: inputs.map((input) => {
+      const { before, after } = diffSnapshots(input.before, input.after);
+      return {
+        tenantId: input.tenantId === undefined ? actor.tenantId : input.tenantId,
+        actorId: actor.id,
+        entity: input.entity,
+        entityId: input.entityId,
+        action: input.action,
+        before: toJson(before) ?? undefined,
+        after: toJson(after) ?? undefined,
+        ip: meta.ip,
+        userAgent: meta.userAgent?.slice(0, 500) ?? null,
+      };
+    }),
+  });
+}

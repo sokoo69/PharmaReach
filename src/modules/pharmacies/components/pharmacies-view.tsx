@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Download, Plus, Search } from "lucide-react";
+import { AlertTriangle, Download, FileUp, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -116,6 +116,12 @@ export function PharmaciesView({ canCreate }: { canCreate: boolean }) {
               <Download className="size-4" aria-hidden />
               {t("export")}
             </a>
+            {canCreate && (
+              <Link href="/pharmacies/import" className={buttonClasses({ variant: "secondary" })}>
+                <FileUp className="size-4" aria-hidden />
+                {t("importCsv")}
+              </Link>
+            )}
             {canCreate && (
               <Link href="/pharmacies/new" className={buttonClasses()}>
                 <Plus className="size-4" aria-hidden />

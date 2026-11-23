@@ -146,6 +146,9 @@ const columns = (data: DoctorData, chambers: Chamber[]) => ({
   chambers,
 });
 
+/** Prisma data for a new doctor; chamber ids are generated. Shared with CSV import. */
+export const doctorCreateData = (data: DoctorData) => columns(data, withChamberIds(data.chambers));
+
 const snapshot = (d: DoctorDto) => ({
   name: d.name,
   specialty: d.specialty,

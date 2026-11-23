@@ -43,6 +43,10 @@ prisma/schema.prisma, prisma/seed.ts
 
 Queues: notifications, reports, reminders, ai, imports.
 
+- Worker process: `npm run worker` (src/worker/index.ts), run beside the web server. Producers: src/lib/queue.ts.
+- Job data always carries tenantId; handlers run inside runWithTenant(tenantId) and re-load the acting user's current permissions (loadUserAccess), never trusting rights captured at enqueue time.
+- imports: CSV import of doctors/pharmacies (src/modules/imports). Upload validates into an ImportJob (PREVIEW); confirm enqueues; the worker re-validates and inserts in chunks of 200 with one audit row per record. Not auto-retried; re-uploading is safe because duplicates (same name + territory) are skipped.
+
 ## Realtime
 
 Server-sent events for the live manager dashboard.

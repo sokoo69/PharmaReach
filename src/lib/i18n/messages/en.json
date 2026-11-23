@@ -489,7 +489,8 @@
       "pin": "Place the pin inside Bangladesh.",
       "hours": "Pick at least one day, and the end time must be after the start time.",
       "outOfScope": "You can only add doctors to your own territories."
-    }
+    },
+    "importCsv": "Import CSV"
   },
   "pharmaciesPage": {
     "title": "Pharmacies",
@@ -542,6 +543,86 @@
       "out_of_scope": "You can only add pharmacies to your own territories.",
       "credit_forbidden": "You cannot change the credit limit or status.",
       "has_dues": "This pharmacy still has dues, so it cannot be deleted."
+    },
+    "importCsv": "Import CSV"
+  },
+  "imports": {
+    "back": "Back",
+    "DOCTOR": {
+      "title": "Import doctors",
+      "subtitle": "Add many doctors at once from a CSV file.",
+      "rules": "Dates as YYYY-MM-DD or DD/MM/YYYY. class is A, B or C. chamber_hours like \"SAT,MON 17:00-21:00; FRI 10:00-13:00\". One chamber per row; add more chambers on the doctor page.",
+      "viewList": "View doctors"
+    },
+    "PHARMACY": {
+      "title": "Import pharmacies",
+      "subtitle": "Add many pharmacies at once from a CSV file.",
+      "rules": "phone is a Bangladeshi mobile number. credit_limit and status (ACTIVE, INACTIVE, BLOCKED) can be left empty; other values need the credit permission.",
+      "viewList": "View pharmacies"
+    },
+    "step1": "1. Prepare the file",
+    "templateHint": "Download the template, replace the example row with your data, and save it as CSV (UTF-8). Excel: File > Save As > CSV UTF-8.",
+    "downloadTemplate": "Download template",
+    "rules": {
+      "required": "Required columns: {columns}.",
+      "columns": "All columns: {columns}.",
+      "limits": "Up to {maxRows} rows and 2 MB per file.",
+      "duplicates": "A row with the same name and territory as an existing record is skipped, so uploading a file again is safe."
+    },
+    "step2": "2. Upload and check",
+    "file": "CSV file",
+    "uploadAndCheck": "Upload and check",
+    "history": "Your recent imports",
+    "historyCounts": "{created} created · {failed} failed",
+    "status": {
+      "PREVIEW": "Checked",
+      "QUEUED": "Waiting",
+      "PROCESSING": "Importing",
+      "DONE": "Finished",
+      "FAILED": "Failed"
+    },
+    "queued": "Waiting for the import worker…",
+    "processing": "Imported {done} of {total} rows…",
+    "done": "Import finished: {created} records created.",
+    "failures": {
+      "uploader_access": "The import stopped: your account can no longer sign in to this company.",
+      "permission": "The import stopped: you no longer have permission to add these records.",
+      "internal": "The import stopped because of a server error. Rows created before the error are kept; upload the file again to add the rest."
+    },
+    "importValid": "Import {count} valid rows",
+    "chooseAnother": "Upload a different file",
+    "importAnother": "Import another file",
+    "stats": {
+      "created": "Created",
+      "failed": "Failed while importing",
+      "skipped": "Skipped (errors)",
+      "total": "Rows",
+      "valid": "Ready to import",
+      "invalid": "With errors"
+    },
+    "errorsTitle": "Rows with problems ({count})",
+    "downloadErrors": "Download error rows (CSV)",
+    "colRow": "Row",
+    "colName": "Name",
+    "colProblems": "Problems",
+    "moreErrors": "Showing {shown} of {total} rows with problems. Download the error CSV for all of them.",
+    "codes": {
+      "required": "is required",
+      "invalid": "is not valid",
+      "invalid_date": "is not a valid date (use YYYY-MM-DD or DD/MM/YYYY)",
+      "invalid_hours": "is not in the format \"SAT,MON 17:00-21:00\"",
+      "unknown_territory": "no territory has this code",
+      "out_of_scope": "this territory is outside your area",
+      "duplicate_in_file": "appears earlier in this file (same name and territory)",
+      "duplicate_existing": "already exists in this territory",
+      "credit_forbidden": "you cannot set credit terms; leave it empty"
+    },
+    "fileErrors": {
+      "missing_columns": "The file is missing required columns: {columns}. Start from the template.",
+      "empty_file": "The file has no data rows.",
+      "too_many_rows": "The file has more than {maxRows} rows. Split it into smaller files.",
+      "file_too_large": "The file is larger than 2 MB. Split it into smaller files.",
+      "not_csv": "Only CSV files can be imported. In Excel use File > Save As > CSV UTF-8."
     }
   },
   "companySettings": {
@@ -621,7 +702,11 @@
       "doctor_delete": "Deleted doctor",
       "pharmacy_create": "Created pharmacy",
       "pharmacy_update": "Updated pharmacy",
-      "pharmacy_delete": "Deleted pharmacy"
+      "pharmacy_delete": "Deleted pharmacy",
+      "import_upload": "Uploaded import file",
+      "import_confirm": "Started import",
+      "doctor_import": "Imported doctor",
+      "pharmacy_import": "Imported pharmacy"
     },
     "entities": {
       "User": "User",
@@ -632,7 +717,8 @@
       "ManagerAssignment": "Manager assignment",
       "Product": "Product",
       "Doctor": "Doctor",
-      "Pharmacy": "Pharmacy"
+      "Pharmacy": "Pharmacy",
+      "ImportJob": "Import"
     }
   },
   "tenantsPage": {

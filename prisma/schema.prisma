@@ -45,6 +45,19 @@ enum PharmacyStatus {
   BLOCKED
 }
 
+enum ImportType {
+  DOCTOR
+  PHARMACY
+}
+
+enum ImportStatus {
+  PREVIEW
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -75,6 +88,7 @@ model Tenant {
   products             Product[]
   doctors              Doctor[]
   pharmacies           Pharmacy[]
+  importJobs           ImportJob[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -141,6 +155,7 @@ model User {
   notifications        Notification[]
   territoryAssignments TerritoryAssignment[]
   managerAssignments   ManagerAssignment[]
+  importJobs           ImportJob[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -378,4 +393,35 @@ model Pharmacy {
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
   @@index([tenantId, status])
+}
+
+/// CSV import of doctors or pharmacies (src/modules/imports). Upload parses + validates into `rows`
+/// (PREVIEW); confirm queues a BullMQ job (QUEUED); the worker re-validates and inserts the valid rows
+/// (PROCESSING -> DONE | FAILED). Rows that fail at that point go to processErrors.
+model ImportJob {
+  id            String       @id @default(cuid())
+  tenantId      String       @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  type          ImportType
+  status        ImportStatus @default(PREVIEW)
+  fileName      String
+  createdById   String
+  totalRows     Int
+  validRows     Int
+  processedRows Int          @default(0)
+  createdCount  Int          @default(0)
+  failedCount   Int          @default(0)
+  /// [{ row, values: { column: text }, errors: [{ column, code }] }] from the upload.
+  rows          Json
+  /// Same shape, for rows that failed during processing.
+  processErrors Json         @default("[]")
+  /// Job-level failure (e.g. uploader lost access); not a row error.
+  failureCode   String?
+  createdAt     DateTime     @default(now())
+  startedAt     DateTime?
+  finishedAt    DateTime?
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id])
+  createdBy User   @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId, createdById, createdAt])
 }
