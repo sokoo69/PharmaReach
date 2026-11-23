@@ -218,6 +218,42 @@
     "nameInvalid": "Enter a name of 2 to 60 characters.",
     "saved": "Role saved."
   },
+  "orgPage": {
+    "title": "Organization",
+    "subtitle": "Zone > Region > Area > Territory > Market. Each unit belongs to a unit one level up.",
+    "types": {
+      "ZONE": "Zone",
+      "REGION": "Region",
+      "AREA": "Area",
+      "TERRITORY": "Territory",
+      "MARKET": "Market"
+    },
+    "type": "Level",
+    "parent": "Parent",
+    "parentCode": "Parent code",
+    "code": "Code",
+    "codeHint": "Unique in your company. Letters, numbers, - and _.",
+    "name": "Name",
+    "addChild": "Add {type}",
+    "createTitle": "New {type}",
+    "editTitle": "Edit unit",
+    "moveNote": "Level and parent cannot be changed here.",
+    "deleteTitle": "Delete unit",
+    "deleteConfirm": "Delete “{name}”? Its code stays reserved.",
+    "export": "Export CSV",
+    "searchPlaceholder": "Code or name",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "empty": "No units yet. Start by adding a zone.",
+    "errors": {
+      "code": "Use 1 to 20 letters, numbers, - or _.",
+      "name": "Enter a name of 2 to 80 characters.",
+      "codeTaken": "This code is already used (deleted units keep their codes).",
+      "hasChildren": "This unit still has units under it. Delete those first."
+    }
+  },
   "usersPage": {
     "title": "Users",
     "subtitle": "People in your company and the roles they hold.",
@@ -272,12 +308,16 @@
       "role_delete": "Deleted role",
       "tenant_create": "Created company",
       "tenant_suspend": "Suspended company",
-      "tenant_activate": "Activated company"
+      "tenant_activate": "Activated company",
+      "org_node_create": "Created org unit",
+      "org_node_update": "Updated org unit",
+      "org_node_delete": "Deleted org unit"
     },
     "entities": {
       "User": "User",
       "Role": "Role",
-      "Tenant": "Company"
+      "Tenant": "Company",
+      "OrgNode": "Org unit"
     }
   },
   "tenantsPage": {

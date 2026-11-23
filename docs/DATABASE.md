@@ -5,7 +5,7 @@ Index (tenantId, ...) everywhere. clientUuid unique per tenant on offline-writte
 
 Core: Tenant, Plan, Subscription, User(deviceId, twoFactorSecret), Role, RolePermission, UserRole, AuditLog(entity, entityId, action, before, after), Notification.
 
-Org: OrgNode(type ZONE|REGION|AREA|TERRITORY|MARKET, parentId, code), TerritoryAssignment(userId, territoryId, startDate, endDate), ManagerAssignment(managerId, nodeId, startDate, endDate).
+Org: OrgNode(type ZONE|REGION|AREA|TERRITORY|MARKET, parentId, code unique per tenant, name; type and parentId fixed after create), TerritoryAssignment(userId, territoryId, startDate, endDate), ManagerAssignment(managerId, nodeId, startDate, endDate).
 
 Master: Product(code, price, isFocus), Doctor(specialty, degree, class A|B|C, chambers Json with lat/lng/visitingHours, birthday, anniversary, territoryId), Pharmacy(lat, lng, territoryId, creditLimit, dueAmount), VisitFrequencyRule(class, visitsPerMonth).
 

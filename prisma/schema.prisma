@@ -25,6 +25,14 @@ enum SubscriptionStatus {
   CANCELED
 }
 
+enum OrgNodeType {
+  ZONE
+  REGION
+  AREA
+  TERRITORY
+  MARKET
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -47,6 +55,7 @@ model Tenant {
   userRoles       UserRole[]
   auditLogs       AuditLog[]
   notifications   Notification[]
+  orgNodes        OrgNode[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -204,4 +213,27 @@ model Notification {
 
   @@index([tenantId, userId, readAt])
   @@index([tenantId, createdAt])
+}
+
+/// Zone > Region > Area > Territory > Market. Parent type rules: src/modules/org/schema.ts.
+/// type and parentId are fixed after create: moves must be effective-dated (see CLAUDE.md rule 3).
+/// code stays reserved after a soft delete so history and imports never point at a different unit.
+model OrgNode {
+  id        String      @id @default(cuid())
+  tenantId  String      @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  type      OrgNodeType
+  parentId  String?
+  code      String
+  name      String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  deletedAt DateTime?
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  parent   OrgNode?  @relation("OrgNodeTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children OrgNode[] @relation("OrgNodeTree")
+
+  @@unique([tenantId, code])
+  @@index([tenantId, parentId])
+  @@index([tenantId, type, deletedAt])
 }

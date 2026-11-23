@@ -2,7 +2,8 @@
 
 - [x] Setup, Prisma, i18n, store
 - [x] Auth, 2FA, RBAC, audit
-- [ ] Org hierarchy, users, assignments
+- [x] Org hierarchy
+- [ ] Users, assignments
 - [ ] Products, doctors, pharmacies
 - [ ] Tour plan and approval
 - [ ] PWA, DCR, GPS, offline sync
