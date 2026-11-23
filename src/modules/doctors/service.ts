@@ -11,6 +11,7 @@ import {
   assertTerritoryInScope,
   getTerritoryScope,
   inScope,
+  listScopeTerritories,
   territoryWhere,
   type TerritoryScope,
 } from "@/modules/assignments/scope";
@@ -222,15 +223,7 @@ export async function deleteDoctor(
 export async function getDoctorOptions(user: SessionUser): Promise<DoctorOptions> {
   const scope = await getTerritoryScope(user);
   const [territories, specialties] = await Promise.all([
-    db.orgNode.findMany({
-      where: {
-        type: "TERRITORY",
-        deletedAt: null,
-        ...(scope.all ? {} : { id: { in: scope.territoryIds } }),
-      },
-      select: { id: true, code: true, name: true },
-      orderBy: { code: "asc" },
-    }),
+    listScopeTerritories(scope),
     db.doctor.groupBy({
       by: ["specialty"],
       where: { deletedAt: null, ...territoryWhere(scope) },

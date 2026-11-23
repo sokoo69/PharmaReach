@@ -1,13 +1,12 @@
 "use client";
 
 // Leaflet touches `window`, so this file is only ever loaded through next/dynamic with ssr: false
-// (see ./chamber-editor.tsx).
+// (see ./location-field.tsx).
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
-
-export type LatLng = { lat: number; lng: number };
+import type { LatLng } from "@/lib/geo";
 
 /** Dhaka; the map opens here when a chamber has no pin yet. */
 const DEFAULT_CENTER: LatLng = { lat: 23.8103, lng: 90.4125 };

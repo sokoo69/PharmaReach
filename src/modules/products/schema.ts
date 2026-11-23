@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { amountSchema } from "@/lib/money";
 import { listQuerySchema } from "@/lib/pagination";
 
-/** BDT with up to 2 decimals, kept as a string end to end (Decimal on the server, never float). */
-export const priceSchema = z
-  .union([z.string(), z.number()])
-  .transform((v) => String(v).trim())
-  .refine((v) => /^\d{1,10}(\.\d{1,2})?$/.test(v), { message: "invalid_price" })
+/** Positive BDT price, a decimal string (never float). At most 10 integer digits: Decimal(12, 2). */
+export const priceSchema = amountSchema
+  .refine((v) => /^\d{1,10}(\.|$)/.test(v), { message: "invalid_price" })
   .refine((v) => Number(v) > 0, { message: "invalid_price" });
 
 /** "" or missing → null. http(s) only, so a stored link can never run script. */

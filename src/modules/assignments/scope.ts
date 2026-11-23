@@ -86,3 +86,18 @@ export function assertTerritoryInScope(scope: TerritoryScope, territoryId: strin
     });
   }
 }
+
+/** TERRITORY units inside the scope, for pickers and filters. */
+export async function listScopeTerritories(
+  scope: TerritoryScope,
+): Promise<{ id: string; code: string; name: string }[]> {
+  return db.orgNode.findMany({
+    where: {
+      type: "TERRITORY",
+      deletedAt: null,
+      ...(scope.all ? {} : { id: { in: scope.territoryIds } }),
+    },
+    select: { id: true, code: true, name: true },
+    orderBy: { code: "asc" },
+  });
+}

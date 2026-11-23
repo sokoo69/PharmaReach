@@ -39,6 +39,12 @@ enum DoctorClass {
   C
 }
 
+enum PharmacyStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -68,6 +74,7 @@ model Tenant {
   managerAssignments   ManagerAssignment[]
   products             Product[]
   doctors              Doctor[]
+  pharmacies           Pharmacy[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -249,6 +256,7 @@ model OrgNode {
   territoryAssignments TerritoryAssignment[]
   managerAssignments   ManagerAssignment[]
   doctors              Doctor[]
+  pharmacies           Pharmacy[]
 
   @@unique([tenantId, code])
   @@index([tenantId, parentId])
@@ -341,4 +349,33 @@ model Doctor {
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
   @@index([tenantId, specialty])
+}
+
+/// Master data (soft delete). Same territory scope as Doctor (src/modules/assignments/scope.ts).
+/// creditLimit and status need pharmacy:credit. dueAmount is maintained by orders/payments, never by
+/// the pharmacy form. BLOCKED = no new orders (credit hold).
+model Pharmacy {
+  id          String         @id @default(cuid())
+  tenantId    String         @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  territoryId String
+  name        String
+  ownerName   String?
+  /// E.164 (+8801XXXXXXXXX).
+  phone       String?
+  address     String         @default("")
+  lat         Float
+  lng         Float
+  creditLimit Decimal        @default(0) @db.Decimal(14, 2)
+  dueAmount   Decimal        @default(0) @db.Decimal(14, 2)
+  status      PharmacyStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  territory OrgNode @relation(fields: [territoryId], references: [id])
+
+  @@index([tenantId, territoryId, deletedAt])
+  @@index([tenantId, deletedAt, name])
+  @@index([tenantId, status])
 }

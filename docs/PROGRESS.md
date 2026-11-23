@@ -6,7 +6,7 @@
 - [x] Users, assignments
 - [x] Products, company settings
 - [x] Doctors
-- [ ] Pharmacies
+- [x] Pharmacies
 - [ ] Tour plan and approval
 - [ ] PWA, DCR, GPS, offline sync
 - [ ] Samples

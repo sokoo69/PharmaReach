@@ -23,6 +23,16 @@
     "forbiddenTitle": "No access",
     "forbiddenBody": "You do not have permission to view this page. Ask your administrator if you need access."
   },
+  "map": {
+    "location": "Location",
+    "useMyLocation": "Use my location",
+    "pinAt": "Pin at {lat}, {lng}. Drag it or tap the map to adjust.",
+    "pinHint": "Tap the map to place the pin.",
+    "noPin": "No location set.",
+    "noGeolocation": "This device cannot share its location.",
+    "outsideBangladesh": "Your location is outside Bangladesh. Place the pin on the map.",
+    "locationDenied": "Location is blocked. Allow it in the browser or place the pin on the map."
+  },
   "locales": {
     "bn": "বাংলা",
     "en": "English"
@@ -175,7 +185,8 @@
       "deliver": "Confirm delivery",
       "import": "Import",
       "export": "Export",
-      "national": "See all territories"
+      "national": "See all territories",
+      "credit": "Set credit limit and status"
     }
   },
   "roles": {
@@ -254,7 +265,8 @@
       "codeTaken": "This code is already used (deleted units keep their codes).",
       "hasChildren": "This unit still has units under it. Delete those first.",
       "hasAssignments": "People are still assigned to this unit. End or transfer their assignments first.",
-      "hasDoctors": "This unit still has doctors. Move or delete them first."
+      "hasDoctors": "This unit still has doctors. Move or delete them first.",
+      "hasPharmacies": "This unit still has pharmacies. Move or delete them first."
     }
   },
   "usersPage": {
@@ -426,10 +438,6 @@
     "chamberName": "Chamber name",
     "chamberNamePlaceholder": "e.g. Popular Diagnostic, Dhanmondi",
     "address": "Address",
-    "location": "Location",
-    "useMyLocation": "Use my location",
-    "pinAt": "Pin at {lat}, {lng}. Drag it or tap the map to adjust.",
-    "pinHint": "Tap the map to place the chamber pin.",
     "visitingHours": "Visiting hours",
     "noHours": "No visiting hours yet.",
     "days": "Days",
@@ -458,10 +466,60 @@
       "chamberName": "Enter a chamber name.",
       "pin": "Place the pin inside Bangladesh.",
       "hours": "Pick at least one day, and the end time must be after the start time.",
-      "outOfScope": "You can only add doctors to your own territories.",
-      "noGeolocation": "This device cannot share its location.",
-      "pinOutside": "Your location is outside Bangladesh. Place the pin on the map.",
-      "locationDenied": "Location is blocked. Allow it in the browser or place the pin on the map."
+      "outOfScope": "You can only add doctors to your own territories."
+    }
+  },
+  "pharmaciesPage": {
+    "title": "Pharmacies",
+    "subtitle": "Pharmacies in your territories, with credit limits and dues.",
+    "newPharmacy": "New pharmacy",
+    "export": "Export CSV",
+    "searchPlaceholder": "Name, owner, phone or address",
+    "allStatuses": "All statuses",
+    "allTerritories": "All territories",
+    "onlyOverLimit": "Only dues over credit limit",
+    "overLimit": "Over credit limit:",
+    "noTerritories": "You are not assigned to any territory yet, so no pharmacies are shown.",
+    "name": "Pharmacy name",
+    "ownerName": "Owner",
+    "phone": "Mobile number",
+    "address": "Address",
+    "territory": "Territory",
+    "status": "Status",
+    "statuses": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "BLOCKED": "Blocked"
+    },
+    "statusHints": {
+      "ACTIVE": "Can place orders.",
+      "INACTIVE": "Closed or no longer served.",
+      "BLOCKED": "Credit hold: no new orders."
+    },
+    "creditTitle": "Credit",
+    "creditLimit": "Credit limit (BDT)",
+    "creditLimitHint": "Maximum unpaid amount allowed. 0 = cash only.",
+    "creditReadOnly": "Only finance or senior managers can change credit terms.",
+    "dueAmount": "Current due",
+    "dueHint": "Updated from orders and payments.",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "profile": "Pharmacy details",
+    "createTitle": "New pharmacy",
+    "editTitle": "Edit pharmacy",
+    "deleteTitle": "Delete pharmacy",
+    "deleteConfirm": "Delete {name}? Past orders keep the pharmacy.",
+    "errors": {
+      "name": "Enter a name of 2 to 120 characters.",
+      "ownerName": "Use at most 120 characters.",
+      "phone": "Enter a valid Bangladeshi mobile number, e.g. 01712345678.",
+      "address": "Use at most 300 characters.",
+      "territoryId": "Choose a territory.",
+      "creditLimit": "Enter an amount of 0 or more, with at most 2 decimals.",
+      "pin": "Place the pin inside Bangladesh.",
+      "out_of_scope": "You can only add pharmacies to your own territories.",
+      "credit_forbidden": "You cannot change the credit limit or status.",
+      "has_dues": "This pharmacy still has dues, so it cannot be deleted."
     }
   },
   "companySettings": {
@@ -538,7 +596,10 @@
       "settings_update": "Updated company settings",
       "doctor_create": "Created doctor",
       "doctor_update": "Updated doctor",
-      "doctor_delete": "Deleted doctor"
+      "doctor_delete": "Deleted doctor",
+      "pharmacy_create": "Created pharmacy",
+      "pharmacy_update": "Updated pharmacy",
+      "pharmacy_delete": "Deleted pharmacy"
     },
     "entities": {
       "User": "User",
@@ -548,7 +609,8 @@
       "TerritoryAssignment": "Territory assignment",
       "ManagerAssignment": "Manager assignment",
       "Product": "Product",
-      "Doctor": "Doctor"
+      "Doctor": "Doctor",
+      "Pharmacy": "Pharmacy"
     }
   },
   "tenantsPage": {

@@ -149,7 +149,9 @@ export function DeleteOrgNodeModal({ node, onClose }: { node: OrgNodeDto; onClos
         ? t("errors.hasAssignments")
         : reason === "has_doctors"
           ? t("errors.hasDoctors")
-          : errorMessage(error);
+          : reason === "has_pharmacies"
+            ? t("errors.hasPharmacies")
+            : errorMessage(error);
   return (
     <Modal
       open

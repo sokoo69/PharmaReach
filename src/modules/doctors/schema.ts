@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isIsoDay } from "@/lib/dates";
+import { latSchema, lngSchema } from "@/lib/geo";
 import { listQuerySchema } from "@/lib/pagination";
 
 export const DOCTOR_CLASSES = ["A", "B", "C"] as const;
@@ -9,8 +10,6 @@ export type DoctorClass = (typeof DOCTOR_CLASSES)[number];
 export const WEEKDAYS = ["SAT", "SUN", "MON", "TUE", "WED", "THU", "FRI"] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
-/** Pins must fall inside Bangladesh (with a small margin), which catches swapped lat/lng. */
-export const BD_BOUNDS = { minLat: 20.5, maxLat: 26.7, minLng: 88.0, maxLng: 92.7 } as const;
 export const MAX_CHAMBERS = 5;
 export const MAX_SLOTS = 7;
 
@@ -34,8 +33,8 @@ export const chamberSchema = z.object({
   id: z.string().max(40).optional(),
   name: z.string().trim().min(2).max(120),
   address: z.string().trim().max(300).default(""),
-  lat: z.number().min(BD_BOUNDS.minLat).max(BD_BOUNDS.maxLat),
-  lng: z.number().min(BD_BOUNDS.minLng).max(BD_BOUNDS.maxLng),
+  lat: latSchema,
+  lng: lngSchema,
   hours: z.array(hoursSlotSchema).max(MAX_SLOTS).default([]),
 });
 export type ChamberInput = z.input<typeof chamberSchema>;

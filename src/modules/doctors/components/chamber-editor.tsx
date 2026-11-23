@@ -1,19 +1,13 @@
 "use client";
 
-import { LocateFixed, Plus, Trash2, X } from "lucide-react";
-import dynamic from "next/dynamic";
+import { Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { LocationField } from "@/components/map/location-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
-import { BD_BOUNDS, MAX_SLOTS, WEEKDAYS, type Weekday } from "../schema";
-import type { LatLng } from "./map-picker";
-
-const MapPicker = dynamic(() => import("./map-picker"), {
-  ssr: false,
-  loading: () => <div className="h-64 animate-pulse rounded-md bg-slate-100" />,
-});
+import type { LatLng } from "@/lib/geo";
+import { MAX_SLOTS, WEEKDAYS, type Weekday } from "../schema";
 
 export type SlotForm = { days: Weekday[]; from: string; to: string };
 export type ChamberForm = {
@@ -26,12 +20,6 @@ export type ChamberForm = {
   hours: SlotForm[];
 };
 export type ChamberErrors = { name?: string; pin?: string; hours?: string };
-
-const inBangladesh = (p: LatLng) =>
-  p.lat >= BD_BOUNDS.minLat &&
-  p.lat <= BD_BOUNDS.maxLat &&
-  p.lng >= BD_BOUNDS.minLng &&
-  p.lng <= BD_BOUNDS.maxLng;
 
 type Props = {
   index: number;
@@ -53,32 +41,7 @@ export function ChamberEditor({
   onRemove,
 }: Props) {
   const t = useTranslations("doctorsPage");
-  const [locating, setLocating] = useState(false);
-  const [locateError, setLocateError] = useState<string | null>(null);
   const set = (patch: Partial<ChamberForm>) => onChange({ ...chamber, ...patch });
-
-  const setPin = (p: LatLng) => {
-    setLocateError(null);
-    set({ pin: { lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) } });
-  };
-
-  const locate = () => {
-    if (!navigator.geolocation) return setLocateError(t("errors.noGeolocation"));
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (inBangladesh(p)) setPin(p);
-        else setLocateError(t("errors.pinOutside"));
-      },
-      () => {
-        setLocating(false);
-        setLocateError(t("errors.locationDenied"));
-      },
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
-  };
 
   const setSlot = (i: number, patch: Partial<SlotForm>) =>
     set({ hours: chamber.hours.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
@@ -121,32 +84,12 @@ export function ChamberEditor({
           maxLength={300}
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-slate-700">{t("location")}</span>
-          {!readOnly && (
-            <Button variant="secondary" size="sm" onClick={locate} loading={locating}>
-              <LocateFixed className="size-4" aria-hidden />
-              {t("useMyLocation")}
-            </Button>
-          )}
-        </div>
-        <MapPicker
-          value={chamber.pin}
-          onChange={setPin}
-          readOnly={readOnly}
-          label={t("location")}
-        />
-        <p
-          className={cn("text-sm", errors?.pin || locateError ? "text-red-600" : "text-slate-500")}
-        >
-          {locateError ??
-            errors?.pin ??
-            (chamber.pin
-              ? t("pinAt", { lat: chamber.pin.lat.toFixed(5), lng: chamber.pin.lng.toFixed(5) })
-              : t("pinHint"))}
-        </p>
-      </div>
+      <LocationField
+        value={chamber.pin}
+        onChange={(pin) => set({ pin })}
+        readOnly={readOnly}
+        error={errors?.pin}
+      />
       <div className="flex flex-col gap-3">
         <span className="text-sm font-medium text-slate-700">{t("visitingHours")}</span>
         {chamber.hours.length === 0 && <p className="text-sm text-slate-500">{t("noHours")}</p>}
