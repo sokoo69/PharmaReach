@@ -33,6 +33,12 @@ enum OrgNodeType {
   MARKET
 }
 
+enum DoctorClass {
+  A
+  B
+  C
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -61,6 +67,7 @@ model Tenant {
   territoryAssignments TerritoryAssignment[]
   managerAssignments   ManagerAssignment[]
   products             Product[]
+  doctors              Doctor[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -241,6 +248,7 @@ model OrgNode {
   children             OrgNode[]             @relation("OrgNodeTree")
   territoryAssignments TerritoryAssignment[]
   managerAssignments   ManagerAssignment[]
+  doctors              Doctor[]
 
   @@unique([tenantId, code])
   @@index([tenantId, parentId])
@@ -306,4 +314,31 @@ model Product {
   @@unique([tenantId, code])
   @@index([tenantId, deletedAt, name])
   @@index([tenantId, isFocus])
+}
+
+/// Master data (soft delete). territoryId is a TERRITORY node; MPOs see only their own territory
+/// (src/modules/assignments/scope.ts). chambers: JSON array, shape and rules in
+/// src/modules/doctors/schema.ts (id, name, address, lat, lng, hours[{ days, from, to }]).
+model Doctor {
+  id          String      @id @default(cuid())
+  tenantId    String      @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  territoryId String
+  name        String
+  specialty   String
+  degree      String
+  doctorClass DoctorClass @map("class")
+  /// Dhaka calendar days.
+  birthday    DateTime?   @db.Date
+  anniversary DateTime?   @db.Date
+  chambers    Json
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  territory OrgNode @relation(fields: [territoryId], references: [id])
+
+  @@index([tenantId, territoryId, deletedAt])
+  @@index([tenantId, deletedAt, name])
+  @@index([tenantId, specialty])
 }

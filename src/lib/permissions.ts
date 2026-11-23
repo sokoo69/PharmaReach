@@ -7,7 +7,8 @@ export const PERMISSION_MODULES = {
   user: ["read", "create", "update", "delete"],
   role: ["read", "manage", "assign"],
   audit: ["read"],
-  org: ["read", "manage"],
+  /** national: see data of every territory (else limited to own assignments, see scope.ts). */
+  org: ["read", "manage", "national"],
   product: ["read", "manage"],
   doctor: ["read", "create", "update", "delete"],
   pharmacy: ["read", "create", "update", "delete"],
@@ -119,6 +120,7 @@ export const SYSTEM_ROLES: Record<
         ...READ_ALL,
         ...LINE_MANAGER,
         P.org.manage,
+        P.org.national,
         P.target.manage,
         P.incentive.manage,
         P.return.approve,
@@ -160,6 +162,7 @@ export const SYSTEM_ROLES: Record<
   PRODUCT_MANAGER: {
     name: "Product Manager",
     permissions: [
+      P.org.national,
       P.product.read,
       P.product.manage,
       P.doctor.read,
@@ -208,6 +211,7 @@ export const SYSTEM_ROLES: Record<
   ACCOUNTS_HR: {
     name: "Accounts / HR",
     permissions: [
+      P.org.national,
       P.user.read,
       P.pharmacy.read,
       P.order.read,

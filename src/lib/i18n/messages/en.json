@@ -174,7 +174,8 @@
       "dispatch": "Dispatch",
       "deliver": "Confirm delivery",
       "import": "Import",
-      "export": "Export"
+      "export": "Export",
+      "national": "See all territories"
     }
   },
   "roles": {
@@ -252,7 +253,8 @@
       "name": "Enter a name of 2 to 80 characters.",
       "codeTaken": "This code is already used (deleted units keep their codes).",
       "hasChildren": "This unit still has units under it. Delete those first.",
-      "hasAssignments": "People are still assigned to this unit. End or transfer their assignments first."
+      "hasAssignments": "People are still assigned to this unit. End or transfer their assignments first.",
+      "hasDoctors": "This unit still has doctors. Move or delete them first."
     }
   },
   "usersPage": {
@@ -392,6 +394,76 @@
       "codeTaken": "This code is already used (deleted products keep their codes)."
     }
   },
+  "doctorsPage": {
+    "title": "Doctors",
+    "subtitle": "Doctors in your territories, with chambers and visiting hours.",
+    "newDoctor": "New doctor",
+    "export": "Export CSV",
+    "searchPlaceholder": "Name, specialty or degree",
+    "allClasses": "All classes",
+    "allSpecialties": "All specialties",
+    "allTerritories": "All territories",
+    "noTerritories": "You are not assigned to any territory yet, so no doctors are shown.",
+    "name": "Doctor's name",
+    "specialty": "Specialty",
+    "degree": "Degrees",
+    "degreePlaceholder": "e.g. MBBS, FCPS (Medicine)",
+    "class": "Class",
+    "classHint": "A = highest prescription potential.",
+    "classLabel": "Class {class}",
+    "territory": "Territory",
+    "birthday": "Birthday",
+    "anniversary": "Marriage anniversary",
+    "chambers": "Chambers",
+    "profile": "Profile",
+    "createTitle": "New doctor",
+    "editTitle": "Edit doctor",
+    "deleteTitle": "Delete doctor",
+    "deleteConfirm": "Delete {name}? Past visit records keep the doctor.",
+    "addChamber": "Add chamber",
+    "chamberN": "Chamber {n}",
+    "removeChamber": "Remove",
+    "chamberName": "Chamber name",
+    "chamberNamePlaceholder": "e.g. Popular Diagnostic, Dhanmondi",
+    "address": "Address",
+    "location": "Location",
+    "useMyLocation": "Use my location",
+    "pinAt": "Pin at {lat}, {lng}. Drag it or tap the map to adjust.",
+    "pinHint": "Tap the map to place the chamber pin.",
+    "visitingHours": "Visiting hours",
+    "noHours": "No visiting hours yet.",
+    "days": "Days",
+    "weekdays": {
+      "SAT": "Sat",
+      "SUN": "Sun",
+      "MON": "Mon",
+      "TUE": "Tue",
+      "WED": "Wed",
+      "THU": "Thu",
+      "FRI": "Fri"
+    },
+    "from": "From",
+    "to": "To",
+    "removeSlot": "Remove time slot",
+    "addSlot": "Add visiting hours",
+    "errors": {
+      "name": "Enter a name of 2 to 120 characters.",
+      "specialty": "Enter a specialty.",
+      "degree": "Enter the doctor's degrees.",
+      "doctorClass": "Choose a class.",
+      "territoryId": "Choose a territory.",
+      "birthday": "Enter a valid date.",
+      "anniversary": "Enter a valid date.",
+      "chambers": "Add at least one chamber (at most 5).",
+      "chamberName": "Enter a chamber name.",
+      "pin": "Place the pin inside Bangladesh.",
+      "hours": "Pick at least one day, and the end time must be after the start time.",
+      "outOfScope": "You can only add doctors to your own territories.",
+      "noGeolocation": "This device cannot share its location.",
+      "pinOutside": "Your location is outside Bangladesh. Place the pin on the map.",
+      "locationDenied": "Location is blocked. Allow it in the browser or place the pin on the map."
+    }
+  },
   "companySettings": {
     "title": "Company settings",
     "subtitle": "Rules that apply to everyone in your company.",
@@ -463,7 +535,10 @@
       "product_create": "Created product",
       "product_update": "Updated product",
       "product_delete": "Deleted product",
-      "settings_update": "Updated company settings"
+      "settings_update": "Updated company settings",
+      "doctor_create": "Created doctor",
+      "doctor_update": "Updated doctor",
+      "doctor_delete": "Deleted doctor"
     },
     "entities": {
       "User": "User",
@@ -472,7 +547,8 @@
       "OrgNode": "Org unit",
       "TerritoryAssignment": "Territory assignment",
       "ManagerAssignment": "Manager assignment",
-      "Product": "Product"
+      "Product": "Product",
+      "Doctor": "Doctor"
     }
   },
   "tenantsPage": {

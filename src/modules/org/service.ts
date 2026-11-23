@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
 import { countLiveAssignments } from "@/modules/assignments/service";
+import { countDoctorsInTerritory } from "@/modules/doctors/service";
 import {
   PARENT_TYPE,
   type OrgNodeCreateData,
@@ -124,7 +125,7 @@ export async function updateOrgNode(
   return after;
 }
 
-/** Soft delete. Blocked while the unit has active child units or current/future assignments. */
+/** Soft delete. Blocked while the unit has active child units, current/future assignments or doctors. */
 export async function deleteOrgNode(
   actor: SessionUser,
   id: string,
@@ -143,6 +144,13 @@ export async function deleteOrgNode(
     throw new AppError("CONFLICT", "End or transfer the current assignments first", {
       reason: "has_assignments",
       assignments,
+    });
+  }
+  const doctors = await countDoctorsInTerritory(id);
+  if (doctors > 0) {
+    throw new AppError("CONFLICT", "Move or delete the doctors in this unit first", {
+      reason: "has_doctors",
+      doctors,
     });
   }
   await db.orgNode.update({ where: { id }, data: { deletedAt: new Date() } });

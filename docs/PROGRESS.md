@@ -5,7 +5,8 @@
 - [x] Org hierarchy
 - [x] Users, assignments
 - [x] Products, company settings
-- [ ] Doctors, pharmacies
+- [x] Doctors
+- [ ] Pharmacies
 - [ ] Tour plan and approval
 - [ ] PWA, DCR, GPS, offline sync
 - [ ] Samples
