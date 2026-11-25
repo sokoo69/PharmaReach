@@ -105,6 +105,7 @@ model Tenant {
   tourPlans            TourPlan[]
   tourPlanItems        TourPlanItem[]
   tourPlanEvents       TourPlanEvent[]
+  dcrs                 Dcr[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -175,6 +176,7 @@ model User {
   tourPlans            TourPlan[]            @relation("TourPlanOwner")
   tourPlansToApprove   TourPlan[]            @relation("TourPlanApprover")
   tourPlanEvents       TourPlanEvent[]
+  dcrs                 Dcr[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -380,6 +382,7 @@ model Doctor {
   tenant        Tenant         @relation(fields: [tenantId], references: [id])
   territory     OrgNode        @relation(fields: [territoryId], references: [id])
   tourPlanItems TourPlanItem[]
+  dcrs          Dcr[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -410,6 +413,7 @@ model Pharmacy {
   tenant        Tenant         @relation(fields: [tenantId], references: [id])
   territory     OrgNode        @relation(fields: [territoryId], references: [id])
   tourPlanItems TourPlanItem[]
+  dcrs          Dcr[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -498,7 +502,8 @@ model TourPlanEvent {
 }
 
 /// One planned call on a Dhaka day: exactly one of doctorId / pharmacyId (CHECK constraint in the
-/// migration). status tracks planned vs actual once DCR exists.
+/// migration). Ids stay stable across plan saves so Dcr.planItemId keeps pointing at them.
+/// Planned vs actual is derived from Dcr (src/modules/plan-deviation); `status` is not used for it.
 model TourPlanItem {
   id         String             @id @default(cuid())
   tenantId   String             @default(dbgenerated("current_setting('app.tenant_id', true)"))
@@ -513,9 +518,46 @@ model TourPlanItem {
   plan     TourPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
   doctor   Doctor?   @relation(fields: [doctorId], references: [id])
   pharmacy Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  dcrs     Dcr[]
 
   @@unique([planId, date, doctorId])
   @@unique([planId, date, pharmacyId])
   @@index([tenantId, doctorId, date])
   @@index([tenantId, pharmacyId, date])
+}
+
+/// Daily call report: one visit (check-in) by an MPO to a doctor or pharmacy. Written by the DCR
+/// feature (PWA, GPS check-in, offline sync: idempotent on clientUuid). Defined ahead of it so plan
+/// deviation can read planned vs actual through planItemId. valid = check-in inside the GPS radius.
+model Dcr {
+  id         String    @id @default(cuid())
+  tenantId   String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  clientUuid String
+  mpoId      String
+  doctorId   String?
+  pharmacyId String?
+  /// The tour plan item this visit fulfils; null = unplanned visit.
+  planItemId String?
+  checkInAt  DateTime
+  checkInLat Float
+  checkInLng Float
+  checkOutAt DateTime?
+  distanceM  Int?
+  valid      Boolean   @default(false)
+  photoUrl   String?
+  deviceId   String?
+  flags      Json      @default("{}")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id])
+  mpo      User          @relation(fields: [mpoId], references: [id])
+  doctor   Doctor?       @relation(fields: [doctorId], references: [id])
+  pharmacy Pharmacy?     @relation(fields: [pharmacyId], references: [id])
+  planItem TourPlanItem? @relation(fields: [planItemId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, clientUuid])
+  @@index([tenantId, mpoId, checkInAt])
+  @@index([tenantId, planItemId])
+  @@index([tenantId, doctorId, checkInAt])
 }

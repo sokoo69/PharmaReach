@@ -174,7 +174,7 @@ async function assertTargets(user: SessionUser, items: PlanItem[]): Promise<void
   }
 }
 
-/** Save the draft (creates the plan on first save). Items replace the previous ones. */
+/** Save the draft (creates the plan on first save). The given items become the plan's items. */
 export async function saveMyPlan(
   user: SessionUser,
   month: string,
@@ -193,14 +193,29 @@ export async function saveMyPlan(
     const plan =
       before ??
       (await tx.tourPlan.create({ data: { ownerId: user.id, month }, select: { id: true } }));
-    await tx.tourPlanItem.deleteMany({ where: { planId: plan.id } });
+    // Diff instead of replace: unchanged items keep their ids, so visits (Dcr.planItemId) stay
+    // linked when a rejected plan is edited. A removed item's visits become unplanned (SetNull).
+    const key = (i: { date: string; doctorId: string | null; pharmacyId: string | null }) =>
+      `${i.date}|${i.doctorId ?? ""}|${i.pharmacyId ?? ""}`;
+    const existing = await tx.tourPlanItem.findMany({
+      where: { planId: plan.id },
+      select: { id: true, date: true, doctorId: true, pharmacyId: true },
+    });
+    const wanted = new Set(items.map(key));
+    const have = new Set(existing.map((e) => key({ ...e, date: dateToDay(e.date) })));
+    const removed = existing.filter((e) => !wanted.has(key({ ...e, date: dateToDay(e.date) })));
+    if (removed.length) {
+      await tx.tourPlanItem.deleteMany({ where: { id: { in: removed.map((e) => e.id) } } });
+    }
     await tx.tourPlanItem.createMany({
-      data: items.map((i) => ({
-        planId: plan.id,
-        date: dayToDate(i.date),
-        doctorId: i.doctorId ?? null,
-        pharmacyId: i.pharmacyId ?? null,
-      })),
+      data: items
+        .filter((i) => !have.has(key(i)))
+        .map((i) => ({
+          planId: plan.id,
+          date: dayToDate(i.date),
+          doctorId: i.doctorId ?? null,
+          pharmacyId: i.pharmacyId ?? null,
+        })),
     });
     return plan.id;
   });

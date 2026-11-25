@@ -11,6 +11,7 @@
 - [x] CSV import for doctors and pharmacies (BullMQ worker)
 - [x] Tour plan (monthly calendar, draft, submit, frequency warnings)
 - [x] Tour plan approval chain
+- [x] Plan deviation (planned vs actual per day; reads Dcr.planItemId; Dcr table defined ahead of the DCR feature)
 - [ ] PWA, DCR, GPS, offline sync
 - [ ] Samples
 - [ ] Depot, orders, inventory
