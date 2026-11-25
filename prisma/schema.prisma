@@ -104,6 +104,7 @@ model Tenant {
   importJobs           ImportJob[]
   tourPlans            TourPlan[]
   tourPlanItems        TourPlanItem[]
+  tourPlanEvents       TourPlanEvent[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -171,7 +172,9 @@ model User {
   territoryAssignments TerritoryAssignment[]
   managerAssignments   ManagerAssignment[]
   importJobs           ImportJob[]
-  tourPlans            TourPlan[]
+  tourPlans            TourPlan[]            @relation("TourPlanOwner")
+  tourPlansToApprove   TourPlan[]            @relation("TourPlanApprover")
+  tourPlanEvents       TourPlanEvent[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -445,23 +448,53 @@ model ImportJob {
 }
 
 /// Monthly tour plan of one person (MPO, or a manager in the approval chain). month = "YYYY-MM"
-/// (Dhaka). Editable while DRAFT; items are replaced as a whole on save. Rules: src/modules/tour-plans.
+/// (Dhaka). Editable while DRAFT or REJECTED; items are replaced as a whole on save.
+/// approverId is resolved on submit (nearest manager above the owner's unit). Rules: src/modules/tour-plans.
 model TourPlan {
   id          String         @id @default(cuid())
   tenantId    String         @default(dbgenerated("current_setting('app.tenant_id', true)"))
   ownerId     String
   month       String
   status      TourPlanStatus @default(DRAFT)
+  approverId  String?
   submittedAt DateTime?
+  decidedAt   DateTime?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
-  tenant Tenant         @relation(fields: [tenantId], references: [id])
-  owner  User           @relation(fields: [ownerId], references: [id])
-  items  TourPlanItem[]
+  tenant   Tenant          @relation(fields: [tenantId], references: [id])
+  owner    User            @relation("TourPlanOwner", fields: [ownerId], references: [id])
+  approver User?           @relation("TourPlanApprover", fields: [approverId], references: [id])
+  items    TourPlanItem[]
+  events   TourPlanEvent[]
 
   @@unique([tenantId, ownerId, month])
   @@index([tenantId, status])
+  @@index([tenantId, approverId, status])
+}
+
+enum TourPlanEventType {
+  SUBMITTED
+  WITHDRAWN
+  APPROVED
+  REJECTED
+}
+
+/// Status history of a tour plan (append-only). comment is required for REJECTED.
+model TourPlanEvent {
+  id        String            @id @default(cuid())
+  tenantId  String            @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  planId    String
+  actorId   String
+  type      TourPlanEventType
+  comment   String?
+  createdAt DateTime          @default(now())
+
+  tenant Tenant   @relation(fields: [tenantId], references: [id])
+  plan   TourPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  actor  User     @relation(fields: [actorId], references: [id])
+
+  @@index([tenantId, planId, createdAt])
 }
 
 /// One planned call on a Dhaka day: exactly one of doctorId / pharmacyId (CHECK constraint in the

@@ -10,7 +10,8 @@ import type { PlanItem, PlanningOptions } from "../schema";
 type Props = {
   day: string;
   items: PlanItem[];
-  options: PlanningOptions;
+  /** Name lookups only: the planning options, or the names sent with a plan under review. */
+  options: Pick<PlanningOptions, "doctors" | "pharmacies">;
   editable: boolean;
   onAdd: (kind: "doctor" | "pharmacy") => void;
   onRemove: (item: PlanItem) => void;

@@ -644,7 +644,7 @@
       "DRAFT": "This month can no longer be planned.",
       "SUBMITTED": "Submitted for approval. It cannot be changed now.",
       "APPROVED": "Approved. It cannot be changed.",
-      "REJECTED": "Rejected."
+      "REJECTED": "Rejected. Change the plan and submit it again."
     },
     "calendar": "Month calendar",
     "dayLabel": "Day {day}: {count, plural, =0 {no calls} one {# call} other {# calls}}",
@@ -676,8 +676,35 @@
       "day_limit": "At most 30 calls per day.",
       "empty": "Add at least one call before submitting.",
       "not_editable": "This plan can no longer be changed.",
-      "month_closed": "This month can no longer be planned."
-    }
+      "month_closed": "This month can no longer be planned.",
+      "no_unit": "You are not assigned to a territory or unit, so the plan cannot be routed for approval.",
+      "no_approver": "No manager above you is assigned yet. Ask your administrator to assign one.",
+      "not_submitted": "Only a submitted plan can be withdrawn.",
+      "not_pending": "This plan is no longer waiting for your decision.",
+      "comment_required": "Write at least a short reason (3 characters or more)."
+    },
+    "history": "History",
+    "events": {
+      "SUBMITTED": "Submitted",
+      "WITHDRAWN": "Withdrawn",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "rejectedBy": "Rejected by {name}:",
+    "fixAndResubmit": "Change the plan and submit it again.",
+    "waitingFor": "Waiting for approval by {name}.",
+    "withdraw": "Withdraw",
+    "resubmit": "Resubmit",
+    "toReview": "Plans to review",
+    "nothingToReview": "No plans are waiting for your approval.",
+    "reviewTitle": "{name}: {month}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveTitle": "Approve plan",
+    "rejectTitle": "Reject plan",
+    "cancel": "Cancel",
+    "approveComment": "Comment (optional)",
+    "rejectComment": "What should be changed? (required)"
   },
   "companySettings": {
     "title": "Company settings",
@@ -763,7 +790,10 @@
       "pharmacy_import": "Imported pharmacy",
       "tourplan_create": "Created tour plan",
       "tourplan_update": "Updated tour plan",
-      "tourplan_submit": "Submitted tour plan"
+      "tourplan_submit": "Submitted tour plan",
+      "tourplan_withdraw": "Withdrew tour plan",
+      "tourplan_approve": "Approved tour plan",
+      "tourplan_reject": "Rejected tour plan"
     },
     "entities": {
       "User": "User",

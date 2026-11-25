@@ -1,9 +1,18 @@
 import { baseApi, type ApiEnvelope } from "@/store/api";
-import type { PlanItem, PlanningOptions, TourPlanDto, TourPlanSummary } from "./schema";
+import type {
+  ApprovalQueueItem,
+  DecisionInput,
+  PlanItem,
+  PlanningOptions,
+  ReviewPlanDto,
+  TourPlanDto,
+  TourPlanSummary,
+} from "./schema";
 
 const unwrap = <T>(res: ApiEnvelope<T>) => res.data;
 const LIST = { type: "TourPlan" as const, id: "LIST" };
 const mine = (month: string) => ({ type: "TourPlan" as const, id: `my-${month}` });
+const APPROVALS = { type: "TourPlan" as const, id: "APPROVALS" };
 
 export const tourPlansApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -36,6 +45,26 @@ export const tourPlansApi = baseApi.injectEndpoints({
       transformResponse: unwrap<TourPlanDto>,
       invalidatesTags: (_res, _err, month) => [mine(month), LIST],
     }),
+    withdrawMyPlan: build.mutation<TourPlanDto, string>({
+      query: (month) => ({ url: `tour-plans/my/${month}/withdraw`, method: "POST" }),
+      transformResponse: unwrap<TourPlanDto>,
+      invalidatesTags: (_res, _err, month) => [mine(month), LIST],
+    }),
+    listApprovals: build.query<ApprovalQueueItem[], void>({
+      query: () => "tour-plans/approvals",
+      transformResponse: unwrap<ApprovalQueueItem[]>,
+      providesTags: [APPROVALS],
+    }),
+    getPlanForReview: build.query<ReviewPlanDto, string>({
+      query: (id) => `tour-plans/${id}`,
+      transformResponse: unwrap<ReviewPlanDto>,
+      providesTags: (_res, _err, id) => [{ type: "TourPlan", id }],
+    }),
+    decidePlan: build.mutation<ReviewPlanDto, { id: string; body: DecisionInput }>({
+      query: ({ id, body }) => ({ url: `tour-plans/${id}/decision`, method: "POST", body }),
+      transformResponse: unwrap<ReviewPlanDto>,
+      invalidatesTags: (_res, _err, { id }) => [{ type: "TourPlan", id }, APPROVALS],
+    }),
   }),
 });
 
@@ -45,4 +74,8 @@ export const {
   useGetMyPlanQuery,
   useSaveMyPlanMutation,
   useSubmitMyPlanMutation,
+  useWithdrawMyPlanMutation,
+  useListApprovalsQuery,
+  useGetPlanForReviewQuery,
+  useDecidePlanMutation,
 } = tourPlansApi;

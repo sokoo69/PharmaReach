@@ -9,6 +9,8 @@ import { getTerritoryAt } from "@/modules/assignments/service";
 import { chamberSchema, WEEKDAYS, type Weekday } from "@/modules/doctors/schema";
 import { getCompanySettings } from "@/modules/settings/service";
 import { z } from "zod";
+import { findApprover } from "./approver";
+import { planHistory } from "./history";
 import { frequencyWarnings, normalizeItems, plannableMonths } from "./rules";
 import {
   MAX_ITEMS_PER_DAY,
@@ -19,8 +21,8 @@ import {
   type TourPlanSummary,
 } from "./schema";
 
-/** Statuses in which the owner may change items. */
-const EDITABLE: ReadonlySet<TourPlanStatus> = new Set(["DRAFT"]);
+/** Statuses in which the owner may change items (a rejected plan is fixed and resubmitted). */
+export const EDITABLE: ReadonlySet<TourPlanStatus> = new Set(["DRAFT", "REJECTED"]);
 
 const chamberDays = z.array(chamberSchema.pick({ hours: true })).catch([]);
 
@@ -82,8 +84,9 @@ export async function getPlanningOptions(user: SessionUser): Promise<PlanningOpt
   };
 }
 
-async function warningsFor(user: SessionUser, items: PlanItem[]) {
-  const own = await getTerritoryAt(user.id, new Date());
+/** Frequency warnings for the plan owner's own territory (none for managers). */
+export async function warningsFor(ownerId: string, items: PlanItem[]) {
+  const own = await getTerritoryAt(ownerId, new Date());
   if (!own) return [];
   const [doctors, settings] = await Promise.all([
     db.doctor.findMany({
@@ -100,6 +103,7 @@ const planSelect = {
   month: true,
   status: true,
   submittedAt: true,
+  approver: { select: { id: true, name: true } },
   items: {
     select: { date: true, doctorId: true, pharmacyId: true },
     orderBy: [{ date: "asc" }, { createdAt: "asc" }],
@@ -121,7 +125,9 @@ export async function getMyPlan(user: SessionUser, month: string): Promise<TourP
     submittedAt: plan?.submittedAt?.toISOString() ?? null,
     editable: EDITABLE.has(status) && plannableMonths(dhakaDate(new Date())).includes(month),
     items,
-    warnings: await warningsFor(user, items),
+    warnings: await warningsFor(user.id, items),
+    approver: plan?.approver ?? null,
+    history: plan ? await planHistory(plan.id) : [],
   };
 }
 
@@ -208,7 +214,10 @@ export async function saveMyPlan(
   return getMyPlan(user, month);
 }
 
-/** DRAFT → SUBMITTED. Frequency warnings do not block; an empty plan does. */
+/**
+ * DRAFT / REJECTED → SUBMITTED, routed to the nearest manager above the owner (./approver.ts).
+ * Frequency warnings do not block; an empty plan does.
+ */
 export async function submitMyPlan(
   user: SessionUser,
   month: string,
@@ -221,19 +230,57 @@ export async function submitMyPlan(
       reason: "empty",
     });
   }
-  const moved = await db.tourPlan.updateMany({
-    where: { id: plan.id, status: { in: [...EDITABLE] } },
-    data: { status: "SUBMITTED", submittedAt: new Date() },
+  const approverId = await findApprover(user.id);
+  await db.$transaction(async (tx) => {
+    const moved = await tx.tourPlan.updateMany({
+      where: { id: plan.id, status: { in: [...EDITABLE] } },
+      data: { status: "SUBMITTED", submittedAt: new Date(), approverId, decidedAt: null },
+    });
+    if (moved.count === 0) {
+      throw new AppError("CONFLICT", "This plan was already submitted", { reason: "not_editable" });
+    }
+    await tx.tourPlanEvent.create({
+      data: { planId: plan.id, actorId: user.id, type: "SUBMITTED" },
+    });
   });
-  if (moved.count === 0) {
-    throw new AppError("CONFLICT", "This plan was already submitted", { reason: "not_editable" });
-  }
   await audit(user, meta, {
     entity: "TourPlan",
     entityId: plan.id,
     action: "tourplan.submit",
     before: { status: plan.status },
-    after: { status: "SUBMITTED" },
+    after: { status: "SUBMITTED", approverId },
+  });
+  return getMyPlan(user, month);
+}
+
+/** SUBMITTED → DRAFT by the owner (e.g. to change it, or when the approver has moved on). */
+export async function withdrawMyPlan(
+  user: SessionUser,
+  month: string,
+  meta: RequestMeta,
+): Promise<TourPlanDto> {
+  const plan = await findMine(user, month);
+  if (!plan) throw new AppError("NOT_FOUND", "Plan not found");
+  await db.$transaction(async (tx) => {
+    const moved = await tx.tourPlan.updateMany({
+      where: { id: plan.id, status: "SUBMITTED" },
+      data: { status: "DRAFT", approverId: null },
+    });
+    if (moved.count === 0) {
+      throw new AppError("CONFLICT", "Only a submitted plan can be withdrawn", {
+        reason: "not_submitted",
+      });
+    }
+    await tx.tourPlanEvent.create({
+      data: { planId: plan.id, actorId: user.id, type: "WITHDRAWN" },
+    });
+  });
+  await audit(user, meta, {
+    entity: "TourPlan",
+    entityId: plan.id,
+    action: "tourplan.withdraw",
+    before: { status: "SUBMITTED" },
+    after: { status: "DRAFT" },
   });
   return getMyPlan(user, month);
 }

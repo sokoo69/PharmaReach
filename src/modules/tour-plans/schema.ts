@@ -42,6 +42,56 @@ export type TourPlanDto = {
   editable: boolean;
   items: PlanItem[];
   warnings: FrequencyWarning[];
+  /** Set while SUBMITTED and after a decision. */
+  approver: { id: string; name: string } | null;
+  history: PlanEventDto[];
+};
+
+export type PlanEventType = "SUBMITTED" | "WITHDRAWN" | "APPROVED" | "REJECTED";
+export type PlanEventDto = {
+  type: PlanEventType;
+  comment: string | null;
+  actor: string;
+  createdAt: string;
+};
+
+/** Approver's decision. A rejection must explain what to change. */
+export const decisionSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT"]),
+    comment: z.string().trim().max(500).optional().default(""),
+  })
+  .refine((d) => d.decision === "APPROVE" || d.comment.length >= 3, {
+    message: "comment_required",
+    path: ["comment"],
+  });
+export type DecisionInput = z.input<typeof decisionSchema>;
+
+/** A plan as the approver sees it: items with names, warnings, history. */
+export type ReviewPlanDto = {
+  id: string;
+  month: string;
+  status: TourPlanStatus;
+  owner: { id: string; name: string };
+  approver: { id: string; name: string } | null;
+  submittedAt: string | null;
+  /** The viewer is the assigned approver and the plan awaits a decision. */
+  canDecide: boolean;
+  items: PlanItem[];
+  doctors: PlanningOptions["doctors"];
+  pharmacies: PlanningOptions["pharmacies"];
+  warnings: FrequencyWarning[];
+  history: PlanEventDto[];
+};
+
+export type ApprovalQueueItem = {
+  id: string;
+  month: string;
+  status: TourPlanStatus;
+  owner: string;
+  itemCount: number;
+  submittedAt: string | null;
+  decidedAt: string | null;
 };
 
 export type TourPlanSummary = {

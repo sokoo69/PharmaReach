@@ -11,7 +11,7 @@ Master: Product(code unique per tenant, name, price Decimal, isFocus, literature
 
 Settings: Tenant.settings Json (src/modules/settings/schema.ts): gpsRadiusM, photoProofRequired, visitsPerMonth per doctor class A|B|C, sampleLimitPerDoctorPerMonth (units, all products). Read with getCompanySettings(); missing/invalid fields fall back to defaults.
 
-Field: TourPlan(ownerId, month "YYYY-MM", status DRAFT|SUBMITTED|APPROVED|REJECTED; unique per owner+month), TourPlanItem(planId, date Dhaka day, exactly one of doctorId/pharmacyId (DB CHECK), status PLANNED|VISITED|MISSED), Dcr(mpoId, doctorId?, pharmacyId?, planItemId?, checkInAt, checkInLat, checkInLng, checkOutAt, distanceM, valid, photoUrl, deviceId, flags Json), DcrProduct(dcrId, productId, detailed, feedback).
+Field: TourPlan(ownerId, month "YYYY-MM", status DRAFT|SUBMITTED|APPROVED|REJECTED; unique per owner+month), TourPlanItem(planId, date Dhaka day, exactly one of doctorId/pharmacyId (DB CHECK), status PLANNED|VISITED|MISSED), TourPlanEvent(planId, actorId, type SUBMITTED|WITHDRAWN|APPROVED|REJECTED, comment) append-only history. TourPlan.approverId is set on submit: the nearest manager above the owner's unit (MPO territory → Area Manager, Area Manager → Regional Manager; a vacant level escalates up), Dcr(mpoId, doctorId?, pharmacyId?, planItemId?, checkInAt, checkInLat, checkInLng, checkOutAt, distanceM, valid, photoUrl, deviceId, flags Json), DcrProduct(dcrId, productId, detailed, feedback).
 
 Samples: SampleBatch(productId, batchNo, expiry), SampleAllocation(mpoId, month, productId, qty), SampleLedger(mpoId, batchId, doctorId?, dcrId?, type ISSUE|ALLOCATE|RETURN|ADJUST, qty).
 

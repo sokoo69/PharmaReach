@@ -15,12 +15,14 @@ import {
   useGetPlanningOptionsQuery,
   useSaveMyPlanMutation,
   useSubmitMyPlanMutation,
+  useWithdrawMyPlanMutation,
 } from "../api";
 import { frequencyWarnings } from "../rules";
 import type { PlanItem, PlanningOptions, TourPlanDto } from "../schema";
 import { DayPanel } from "./day-panel";
 import { PlanCalendar } from "./plan-calendar";
 import { TargetPicker } from "./target-picker";
+import { HistoryPanel } from "./history-panel";
 import { WarningsPanel } from "./warnings-panel";
 
 export const STATUS_TONE = {
@@ -69,6 +71,7 @@ function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [save, saveState] = useSaveMyPlanMutation();
   const [submit, submitState] = useSubmitMyPlanMutation();
+  const [withdraw, withdrawState] = useWithdrawMyPlanMutation();
 
   const counts = useMemo(() => {
     const m = new Map<string, number>();
@@ -121,18 +124,28 @@ function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions
     setConfirmSubmit(false);
   };
 
-  const failure = saveState.error ?? submitState.error;
+  const failure = saveState.error ?? submitState.error ?? withdrawState.error;
   const reason = isApiQueryError(failure)
     ? (failure.data as { details?: { reason?: string } }).details?.reason
     : undefined;
   const failureText =
     reason &&
-    ["target_out_of_scope", "day_limit", "empty", "not_editable", "month_closed"].includes(reason)
+    [
+      "target_out_of_scope",
+      "day_limit",
+      "empty",
+      "not_editable",
+      "month_closed",
+      "no_unit",
+      "no_approver",
+      "not_submitted",
+    ].includes(reason)
       ? t(`errors.${reason as "empty"}`)
       : failure
         ? errorMessage(failure)
         : null;
 
+  const lastRejection = [...plan.history].reverse().find((e) => e.type === "REJECTED");
   const monthLabel = format.dateTime(dayToDate(`${plan.month}-01`), {
     month: "long",
     year: "numeric",
@@ -158,7 +171,29 @@ function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions
           </span>
         }
       />
-      {!plan.editable && (
+      {plan.status === "REJECTED" && lastRejection && (
+        <div role="status" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm">
+          <p className="font-medium text-red-800">
+            {t("rejectedBy", { name: lastRejection.actor })}
+          </p>
+          <p className="mt-1 whitespace-pre-line text-red-900">{lastRejection.comment}</p>
+          <p className="mt-1 text-red-800">{t("fixAndResubmit")}</p>
+        </div>
+      )}
+      {plan.status === "SUBMITTED" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span>{t("waitingFor", { name: plan.approver?.name ?? "—" })}</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void withdraw(plan.month)}
+            loading={withdrawState.isLoading}
+          >
+            {t("withdraw")}
+          </Button>
+        </div>
+      )}
+      {!plan.editable && plan.status !== "SUBMITTED" && (
         <p className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">
           {t(`locked.${plan.status}`)}
         </p>
@@ -186,6 +221,7 @@ function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions
             onRemove={(item) => update(items.filter((i) => !sameTarget(i, item)))}
           />
           <WarningsPanel warnings={warnings} checked={frequencyDoctors.length > 0} />
+          <HistoryPanel history={plan.history} />
         </div>
       </div>
       {plan.editable && (
@@ -207,7 +243,7 @@ function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions
             onClick={() => setConfirmSubmit(true)}
             disabled={items.length === 0}
           >
-            {t("submit")}
+            {plan.status === "REJECTED" ? t("resubmit") : t("submit")}
           </Button>
         </div>
       )}

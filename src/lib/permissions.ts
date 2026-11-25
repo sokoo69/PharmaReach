@@ -83,6 +83,8 @@ const LINE_MANAGER: Permission[] = [
   P.pharmacy.create,
   P.pharmacy.update,
   P.tourplan.read,
+  // Managers plan their own field days too; their plans go one level up (src/modules/tour-plans).
+  P.tourplan.create,
   P.tourplan.approve,
   P.dcr.read,
   P.sample.read,
