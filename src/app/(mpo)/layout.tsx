@@ -1,0 +1,24 @@
+import type { Metadata, Viewport } from "next";
+import { getTranslations } from "next-intl/server";
+import { requireSession } from "@/lib/auth";
+import { MpoShell } from "@/modules/mpo/components/mpo-shell";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("app");
+  return {
+    applicationName: t("name"),
+    appleWebApp: { capable: true, title: t("name"), statusBarStyle: "black-translucent" },
+    icons: { apple: "/icons/apple-touch-icon.png" },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0f766e",
+  viewportFit: "cover",
+};
+
+/** Mobile-first MPO app (PWA). Pages read offline data from IndexedDB where they can. */
+export default async function MpoLayout({ children }: { children: React.ReactNode }) {
+  const [, t] = await Promise.all([requireSession(), getTranslations("app")]);
+  return <MpoShell appName={t("name")}>{children}</MpoShell>;
+}

@@ -6,6 +6,7 @@ export default NextAuth(authConfig).auth;
 
 export const config = {
   matcher: [
-    "/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // PWA files (service worker, manifest, offline page) must load without a session.
+    "/((?!api/auth|_next/static|_next/image|favicon.ico|serwist/|manifest.webmanifest|offline$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -1,0 +1,53 @@
+"use client";
+
+/**
+ * IndexedDB for the MPO PWA (idb). Holds one user's data only: syncOffline() wipes it when a
+ * different user (or company) signs in on the same device, and clearOfflineData() runs on sign-out.
+ * Writes queued for offline sync (DCR, orders) will get their own store when those features land.
+ */
+import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { OfflineDayPlan, OfflineDoctor, OfflineProduct } from "@/modules/mpo/schema";
+
+export const OFFLINE_DB_NAME = "pharmareach";
+const VERSION = 1;
+
+export type SyncMeta = {
+  userId: string;
+  tenantId: string;
+  /** When this device last synced (ISO). */
+  syncedAt: string;
+  counts: { doctors: number; products: number; todayItems: number };
+};
+
+interface OfflineSchema extends DBSchema {
+  doctors: { key: string; value: OfflineDoctor; indexes: { byName: string } };
+  products: { key: string; value: OfflineProduct; indexes: { byName: string } };
+  /** Keyed by Dhaka day; only today's plan is kept. */
+  plans: { key: string; value: OfflineDayPlan };
+  meta: { key: "sync"; value: SyncMeta };
+}
+
+export type OfflineDb = IDBPDatabase<OfflineSchema>;
+
+let dbPromise: Promise<OfflineDb> | null = null;
+
+export function offlineSupported(): boolean {
+  return typeof indexedDB !== "undefined";
+}
+
+export function getOfflineDb(): Promise<OfflineDb> {
+  dbPromise ??= openDB<OfflineSchema>(OFFLINE_DB_NAME, VERSION, {
+    upgrade(db) {
+      db.createObjectStore("doctors", { keyPath: "id" }).createIndex("byName", "name");
+      db.createObjectStore("products", { keyPath: "id" }).createIndex("byName", "name");
+      db.createObjectStore("plans", { keyPath: "date" });
+      db.createObjectStore("meta");
+    },
+    // Another tab upgraded the schema: drop this connection so it can proceed.
+    blocking() {
+      void dbPromise?.then((db) => db.close());
+      dbPromise = null;
+    },
+  });
+  return dbPromise;
+}

@@ -12,7 +12,8 @@
 - [x] Tour plan (monthly calendar, draft, submit, frequency warnings)
 - [x] Tour plan approval chain
 - [x] Plan deviation (planned vs actual per day; reads Dcr.planItemId; Dcr table defined ahead of the DCR feature)
-- [ ] PWA, DCR, GPS, offline sync
+- [x] MPO PWA shell (manifest, Serwist service worker, offline page, install prompt, bottom nav, IndexedDB cache of doctors/products/today's plan)
+- [ ] DCR, GPS check-in, offline write queue + sync
 - [ ] Samples
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense

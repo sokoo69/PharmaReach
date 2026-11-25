@@ -35,7 +35,9 @@ prisma/schema.prisma, prisma/seed.ts
 
 ## Offline (MPO PWA)
 
-- Service worker caches shell and master data (doctors, products, plan).
+- MPO app lives at /m (src/app/(mpo)); people holding a territory today are sent there from /dashboard.
+- Service worker: Serwist via @serwist/turbopack, source src/app/sw.ts, served by src/app/serwist/[path]/route.ts (built at runtime on first request because cacheComponents blocks the static segment config; esbuild + serwist are runtime dependencies). It precaches the app shell and /offline, caches pages network-first, and never caches /api/* (tenant data must not outlive the user in Cache Storage).
+- Master data offline: IndexedDB via idb (src/lib/offline): doctors (own scope), products, today's plan, from GET /api/v1/me/offline-bundle. Synced on open (max every 15 min), on reconnect and on demand. A sync replaces every store, so another user's data never mixes; sign-out (and a 401) wipes IndexedDB and runtime caches.
 - Writes go to an IndexedDB queue (idb). Each record has clientUuid. Server is idempotent on clientUuid.
 - Sync on reconnect, oldest first. Conflicts: drafts last-write-wins; stock or order conflicts are rejected and shown in a conflict list for the user.
 

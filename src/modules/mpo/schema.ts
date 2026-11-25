@@ -1,0 +1,54 @@
+import type { DoctorClass, Weekday } from "@/modules/doctors/schema";
+import type { TourPlanStatus } from "@/modules/tour-plans/schema";
+
+/** Everything the MPO app keeps offline, fetched in one request (GET /api/v1/me/offline-bundle). */
+export type OfflineBundle = {
+  userId: string;
+  tenantId: string;
+  /** ISO time the server built it. */
+  generatedAt: string;
+  doctors: OfflineDoctor[];
+  products: OfflineProduct[];
+  today: OfflineDayPlan;
+};
+
+export type OfflineDoctor = {
+  id: string;
+  name: string;
+  specialty: string;
+  degree: string;
+  doctorClass: DoctorClass;
+  territoryCode: string;
+  chambers: {
+    id: string;
+    name: string;
+    address: string;
+    lat: number;
+    lng: number;
+    hours: { days: Weekday[]; from: string; to: string }[];
+  }[];
+};
+
+export type OfflineProduct = {
+  id: string;
+  code: string;
+  name: string;
+  /** Decimal string. */
+  price: string;
+  isFocus: boolean;
+};
+
+export type OfflineDayPlan = {
+  /** Dhaka day "YYYY-MM-DD". */
+  date: string;
+  planStatus: TourPlanStatus | null;
+  items: {
+    /** TourPlanItem id: the DCR check-in will link to it (Dcr.planItemId). */
+    id: string;
+    kind: "DOCTOR" | "PHARMACY";
+    targetId: string;
+    name: string;
+    detail: string;
+    doctorClass: DoctorClass | null;
+  }[];
+};
