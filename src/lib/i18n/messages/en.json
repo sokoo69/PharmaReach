@@ -116,8 +116,53 @@
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
     "plannedVsActual": "Planned vs actual",
-    "visitSoon": "GPS check-in for visits is coming soon. Meanwhile, look up doctors and their chamber hours, even offline.",
-    "ordersSoon": "Pharmacy orders are coming soon. Meanwhile, here is the price list, available offline."
+    "ordersSoon": "Pharmacy orders are coming soon. Meanwhile, here is the price list, available offline.",
+    "checkIn": "Check in"
+  },
+  "dcr": {
+    "checkInTitle": "Check in: {name}",
+    "checkOutTitle": "Check out: {name}",
+    "cancel": "Cancel",
+    "confirmCheckIn": "Check in here",
+    "confirmCheckOut": "Check out here",
+    "locate": {
+      "unsupported": "This phone cannot share its location.",
+      "denied": "Location is blocked. Allow location for this app in the phone settings, then try again.",
+      "unavailable": "Could not get a GPS fix. Go outside or near a window and try again.",
+      "timeout": "GPS is taking too long. Try again near a window or outside."
+    },
+    "locating": "Finding your location…",
+    "accuracy": "GPS accuracy",
+    "distance": "From the chamber",
+    "willCount": "You are close enough: this visit will count.",
+    "willNotCount": "This visit will be recorded as invalid:",
+    "reasons": {
+      "OUTSIDE_RADIUS": "{distance} m away (must be within {radius} m)",
+      "LOW_ACCURACY": "GPS accuracy ±{accuracy} m (needs ±{limit} m or better)"
+    },
+    "waitHint": "Wait a few seconds for a better GPS fix, or move closer.",
+    "noPreview": "Sync once to see the distance before checking in. The server will still check it.",
+    "errors": {
+      "open_visit": "Check out of your current visit first.",
+      "no_location": "This doctor has no chamber location yet. Add the pin on the doctor page.",
+      "plan_item_mismatch": "This call is not in today's plan."
+    },
+    "needsInternet": "Check-in needs an internet connection for now. Offline check-in is coming.",
+    "visiting": "Visiting now",
+    "since": "since {time}",
+    "checkOut": "Check out",
+    "fromPlan": "Today's plan",
+    "visited": "Visited",
+    "checkIn": "Check in",
+    "anyDoctor": "Other doctors",
+    "todayVisits": "Today's visits",
+    "signals": {
+      "zeroAccuracy": "GPS reported zero accuracy",
+      "repeatedCoords": "Same exact location as another visit"
+    },
+    "valid": "Valid",
+    "invalid": "Invalid",
+    "metersAway": "{distance} m away"
   },
   "visitPlan": {
     "title": "Visits due this month",
@@ -817,7 +862,9 @@
     "securityLink": "Your security settings (two-factor sign-in)",
     "errors": {
       "range": "Enter a whole number from {min} to {max}."
-    }
+    },
+    "gpsAccuracy": "GPS accuracy limit (meters)",
+    "gpsAccuracyHint": "A check-in counts only when the phone reports this accuracy or better. {min} to {max} m."
   },
   "auditPage": {
     "title": "Audit log",
@@ -884,7 +931,9 @@
       "tourplan_submit": "Submitted tour plan",
       "tourplan_withdraw": "Withdrew tour plan",
       "tourplan_approve": "Approved tour plan",
-      "tourplan_reject": "Rejected tour plan"
+      "tourplan_reject": "Rejected tour plan",
+      "dcr_check_in": "Checked in at a visit",
+      "dcr_check_out": "Checked out of a visit"
     },
     "entities": {
       "User": "User",
@@ -897,7 +946,8 @@
       "Doctor": "Doctor",
       "Pharmacy": "Pharmacy",
       "ImportJob": "Import",
-      "TourPlan": "Tour plan"
+      "TourPlan": "Tour plan",
+      "Dcr": "Visit"
     }
   },
   "tenantsPage": {

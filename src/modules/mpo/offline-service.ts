@@ -3,6 +3,7 @@ import type { SessionUser } from "@/lib/api";
 import { dayToDate, dhakaDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getTerritoryScope, territoryWhere } from "@/modules/assignments/scope";
+import { getCompanySettings } from "@/modules/settings/service";
 import { chamberSchema } from "@/modules/doctors/schema";
 import type { OfflineBundle, OfflineDayPlan } from "./schema";
 
@@ -20,7 +21,7 @@ async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan>
         select: {
           id: true,
           doctor: { select: { id: true, name: true, specialty: true, doctorClass: true } },
-          pharmacy: { select: { id: true, name: true, address: true } },
+          pharmacy: { select: { id: true, name: true, address: true, lat: true, lng: true } },
         },
       },
     },
@@ -39,6 +40,8 @@ async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan>
             name: d.name,
             detail: d.specialty,
             doctorClass: d.doctorClass,
+            lat: null,
+            lng: null,
           },
         ];
       }
@@ -52,6 +55,8 @@ async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan>
             name: p.name,
             detail: p.address,
             doctorClass: null,
+            lat: p.lat,
+            lng: p.lng,
           },
         ];
       }
@@ -67,7 +72,7 @@ async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan>
 export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle> {
   const scope = await getTerritoryScope(user);
   const today = dhakaDate(new Date());
-  const [doctors, products, plan] = await Promise.all([
+  const [doctors, products, plan, settings] = await Promise.all([
     db.doctor.findMany({
       where: { deletedAt: null, ...territoryWhere(scope) },
       select: {
@@ -87,6 +92,7 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
       orderBy: [{ isFocus: "desc" }, { name: "asc" }],
     }),
     todayPlan(user.id, today),
+    getCompanySettings(),
   ]);
   return {
     userId: user.id,
@@ -103,5 +109,6 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
     })),
     products: products.map((p) => ({ ...p, price: p.price.toFixed(2) })),
     today: plan,
+    rules: { radiusM: settings.gpsRadiusM, maxAccuracyM: settings.gpsAccuracyM },
   };
 }

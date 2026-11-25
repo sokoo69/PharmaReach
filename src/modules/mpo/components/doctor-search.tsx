@@ -7,12 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { dhakaDate } from "@/lib/dates";
 import { useOfflineDoctors } from "@/lib/offline/hooks";
+import type { OfflineDoctor } from "@/modules/mpo/schema";
+import { Button } from "@/components/ui/button";
 import { weekdayOf } from "@/modules/tour-plans/rules";
 
 const LIMIT = 50;
 
 /** Offline doctor lookup (saved in IndexedDB): who sits where, and when, today. */
-export function DoctorSearch() {
+export function DoctorSearch({ onCheckIn }: { onCheckIn?: (doctor: OfflineDoctor) => void } = {}) {
   const t = useTranslations("mpo");
   const { data: doctors, loading } = useOfflineDoctors();
   const [q, setQ] = useState("");
@@ -59,7 +61,12 @@ export function DoctorSearch() {
                 <li key={d.id} className="rounded-lg border border-slate-200 bg-white p-3">
                   <div className="flex items-center gap-2">
                     <Badge>{d.doctorClass}</Badge>
-                    <span className="font-medium text-slate-900">{d.name}</span>
+                    <span className="flex-1 font-medium text-slate-900">{d.name}</span>
+                    {onCheckIn && (
+                      <Button size="sm" onClick={() => onCheckIn(d)}>
+                        {t("checkIn")}
+                      </Button>
+                    )}
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">
                     {d.specialty} · {d.degree} · {d.territoryCode}

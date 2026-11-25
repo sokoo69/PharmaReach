@@ -10,6 +10,8 @@ export type OfflineBundle = {
   doctors: OfflineDoctor[];
   products: OfflineProduct[];
   today: OfflineDayPlan;
+  /** Company GPS rules, for the check-in preview (the server re-checks). */
+  rules: { radiusM: number; maxAccuracyM: number };
 };
 
 export type OfflineDoctor = {
@@ -50,5 +52,8 @@ export type OfflineDayPlan = {
     name: string;
     detail: string;
     doctorClass: DoctorClass | null;
+    /** Pharmacy location (doctor chambers are in `doctors`). */
+    lat: number | null;
+    lng: number | null;
   }[];
 };

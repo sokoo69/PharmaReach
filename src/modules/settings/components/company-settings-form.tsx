@@ -18,14 +18,16 @@ import {
 /** Number fields are edited as text so a cleared field does not snap to 0. */
 type FormState = {
   gpsRadiusM: string;
+  gpsAccuracyM: string;
   photoProofRequired: boolean;
   visitsPerMonth: Record<(typeof DOCTOR_CLASSES)[number], string>;
   sampleLimitPerDoctorPerMonth: string;
 };
-type ErrorKey = "gpsRadiusM" | "visitsPerMonth" | "sampleLimitPerDoctorPerMonth";
+type ErrorKey = "gpsRadiusM" | "gpsAccuracyM" | "visitsPerMonth" | "sampleLimitPerDoctorPerMonth";
 
 const toForm = (s: CompanySettings): FormState => ({
   gpsRadiusM: String(s.gpsRadiusM),
+  gpsAccuracyM: String(s.gpsAccuracyM),
   photoProofRequired: s.photoProofRequired,
   visitsPerMonth: {
     A: String(s.visitsPerMonth.A),
@@ -93,6 +95,7 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
     e.preventDefault();
     const parsed = companySettingsSchema.safeParse({
       gpsRadiusM: num(form.gpsRadiusM),
+      gpsAccuracyM: num(form.gpsAccuracyM),
       photoProofRequired: form.photoProofRequired,
       visitsPerMonth: {
         A: num(form.visitsPerMonth.A),
@@ -129,6 +132,19 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
             value={form.gpsRadiusM}
             onChange={(e) => update({ gpsRadiusM: e.target.value })}
             error={errors.gpsRadiusM ? t("errors.range", L.gpsRadiusM) : undefined}
+          />
+        </div>
+        <div className="max-w-xs">
+          <Input
+            type="number"
+            inputMode="numeric"
+            label={t("gpsAccuracy")}
+            hint={t("gpsAccuracyHint", L.gpsAccuracyM)}
+            min={L.gpsAccuracyM.min}
+            max={L.gpsAccuracyM.max}
+            value={form.gpsAccuracyM}
+            onChange={(e) => update({ gpsAccuracyM: e.target.value })}
+            error={errors.gpsAccuracyM ? t("errors.range", L.gpsAccuracyM) : undefined}
           />
         </div>
         <Checkbox

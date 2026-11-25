@@ -5,6 +5,7 @@ export type DoctorClass = (typeof DOCTOR_CLASSES)[number];
 
 export const SETTINGS_LIMITS = {
   gpsRadiusM: { min: 20, max: 2000 },
+  gpsAccuracyM: { min: 5, max: 500 },
   visitsPerMonth: { min: 0, max: 31 },
   sampleLimit: { min: 0, max: 1000 },
 } as const;
@@ -17,6 +18,8 @@ export const companySettingsSchema = z
   .object({
     /** DCR check-in counts only within this distance of the chamber/pharmacy. */
     gpsRadiusM: int(L.gpsRadiusM.min, L.gpsRadiusM.max),
+    /** A check-in counts only when the phone reports GPS accuracy this good or better. */
+    gpsAccuracyM: int(L.gpsAccuracyM.min, L.gpsAccuracyM.max),
     /** MPO must attach a photo to every DCR. */
     photoProofRequired: z.boolean(),
     /** Expected visits per doctor per month, by doctor class. */
@@ -35,6 +38,7 @@ export type CompanySettings = z.output<typeof companySettingsSchema>;
 
 export const DEFAULT_SETTINGS: CompanySettings = {
   gpsRadiusM: 100,
+  gpsAccuracyM: 50,
   photoProofRequired: false,
   visitsPerMonth: { A: 4, B: 2, C: 1 },
   sampleLimitPerDoctorPerMonth: 10,
@@ -51,6 +55,7 @@ const D = DEFAULT_SETTINGS;
 const storedSettingsSchema = z
   .object({
     gpsRadiusM: shape.gpsRadiusM.catch(D.gpsRadiusM),
+    gpsAccuracyM: shape.gpsAccuracyM.catch(D.gpsAccuracyM),
     photoProofRequired: shape.photoProofRequired.catch(D.photoProofRequired),
     visitsPerMonth: z
       .object({

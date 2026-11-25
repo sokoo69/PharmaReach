@@ -17,6 +17,8 @@ export type SyncMeta = {
   /** When this device last synced (ISO). */
   syncedAt: string;
   counts: { doctors: number; products: number; todayItems: number };
+  /** Company GPS rules at sync time (absent in data saved by older app versions). */
+  rules?: { radiusM: number; maxAccuracyM: number };
 };
 
 interface OfflineSchema extends DBSchema {

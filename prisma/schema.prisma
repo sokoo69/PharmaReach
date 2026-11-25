@@ -530,25 +530,35 @@ model TourPlanItem {
 /// feature (PWA, GPS check-in, offline sync: idempotent on clientUuid). Defined ahead of it so plan
 /// deviation can read planned vs actual through planItemId. valid = check-in inside the GPS radius.
 model Dcr {
-  id         String    @id @default(cuid())
-  tenantId   String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
-  clientUuid String
-  mpoId      String
-  doctorId   String?
-  pharmacyId String?
+  id                String    @id @default(cuid())
+  tenantId          String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  clientUuid        String
+  mpoId             String
+  doctorId          String?
+  pharmacyId        String?
   /// The tour plan item this visit fulfils; null = unplanned visit.
-  planItemId String?
-  checkInAt  DateTime
-  checkInLat Float
-  checkInLng Float
-  checkOutAt DateTime?
-  distanceM  Int?
-  valid      Boolean   @default(false)
-  photoUrl   String?
-  deviceId   String?
-  flags      Json      @default("{}")
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  planItemId        String?
+  /// Doctor visits: id of the chamber (Doctor.chambers[].id) the check-in was measured against.
+  chamberId         String?
+  /// Server time. Coordinates and accuracy are what the phone reported (WGS84, metres).
+  checkInAt         DateTime
+  checkInLat        Float
+  checkInLng        Float
+  checkInAccuracyM  Float
+  checkOutAt        DateTime?
+  checkOutLat       Float?
+  checkOutLng       Float?
+  checkOutAccuracyM Float?
+  /// Check-in distance to the chamber/pharmacy (m). valid = within the radius at the required accuracy.
+  distanceM         Int?
+  checkOutDistanceM Int?
+  valid             Boolean   @default(false)
+  photoUrl          String?
+  deviceId          String?
+  /// Mock-location signals and invalid reasons; shape in src/modules/dcr/schema.ts.
+  flags             Json      @default("{}")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   tenant   Tenant        @relation(fields: [tenantId], references: [id])
   mpo      User          @relation(fields: [mpoId], references: [id])
