@@ -55,7 +55,7 @@ Server-sent events for the live manager dashboard.
 
 ## Files
 
-Photo proof and literature go to S3-compatible storage. Store only URL + timestamp in DB.
+Photo proof and literature go to private storage (src/lib/storage: StorageDriver interface; "local" disk driver now, S3-compatible driver to add for multi-server). Store only the key + timestamp in DB; files are streamed through authenticated routes after the same access check as their record, never public URLs. Uploads are type-checked by magic bytes.
 
 ## AI
 

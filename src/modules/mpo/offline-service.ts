@@ -109,6 +109,10 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
     })),
     products: products.map((p) => ({ ...p, price: p.price.toFixed(2) })),
     today: plan,
-    rules: { radiusM: settings.gpsRadiusM, maxAccuracyM: settings.gpsAccuracyM },
+    rules: {
+      radiusM: settings.gpsRadiusM,
+      maxAccuracyM: settings.gpsAccuracyM,
+      photoRequired: settings.photoProofRequired,
+    },
   };
 }

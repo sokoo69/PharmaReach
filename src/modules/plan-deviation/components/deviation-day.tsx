@@ -1,6 +1,7 @@
 "use client";
 
 import { Stethoscope, Store } from "lucide-react";
+import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { dayToDate } from "@/lib/dates";
@@ -94,9 +95,13 @@ export function DeviationDay({ day, names }: { day: DayDeviation; names: Names }
                 key={a.id}
                 className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1.5"
               >
-                <span className="w-12 shrink-0 font-mono text-xs text-slate-500">
+                <Link
+                  href={`/dcr/${a.id}`}
+                  className="text-brand-700 w-12 shrink-0 font-mono text-xs hover:underline"
+                  aria-label={t("openReport")}
+                >
                   {format.dateTime(new Date(a.checkInAt), { timeStyle: "short" })}
-                </span>
+                </Link>
                 <Target names={names} doctorId={a.doctorId} pharmacyId={a.pharmacyId} />
                 <span className="flex flex-wrap gap-1">
                   {a.unplanned && <Badge tone="warning">{t("unplanned")}</Badge>}

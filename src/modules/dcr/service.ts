@@ -9,6 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { chamberSchema } from "@/modules/doctors/schema";
 import { getCompanySettings } from "@/modules/settings/service";
 import { repeatedCoordsOf, resolvePlanItem, resolveTarget } from "./lookup";
+import { assertPhotoIfRequired } from "./report";
 import { evaluateFix, sameCoords, type Fix, type GpsRules } from "./rules";
 import {
   dcrFlagsSchema,
@@ -36,6 +37,7 @@ const select = {
   distanceM: true,
   checkOutDistanceM: true,
   flags: true,
+  photoUrl: true,
   doctor: { select: { name: true, chambers: true } },
   pharmacy: { select: { name: true, address: true, lat: true, lng: true } },
 } satisfies Prisma.DcrSelect;
@@ -177,6 +179,7 @@ export async function checkOut(
   const visit = await db.dcr.findFirst({ where: { id, mpoId: user.id }, select });
   if (!visit) throw new AppError("NOT_FOUND", "Visit not found");
   if (visit.checkOutAt) return toDto(visit); // repeated tap / retry
+  await assertPhotoIfRequired(visit.photoUrl);
 
   const flags = dcrFlagsSchema.parse(visit.flags);
   const place: LatLng | null = visit.pharmacy

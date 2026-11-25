@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarDays,
   ChevronRight,
+  FileText,
   KeyRound,
   LayoutDashboard,
   Stethoscope,
@@ -49,6 +50,7 @@ export const MORE_ITEMS = {
   pharmacies: { href: "/pharmacies", key: "pharmacies", icon: Store },
   plans: { href: "/tour-plans", key: "plans", icon: CalendarDays },
   deviation: { href: "/tour-plans/deviation", key: "deviation", icon: BarChart3 },
+  daily: { href: "/dcr/daily", key: "daily", icon: FileText },
   security: { href: "/settings/security", key: "security", icon: KeyRound },
   web: { href: "/dashboard?web=1", key: "web", icon: LayoutDashboard },
 } as const satisfies Record<string, Item>;

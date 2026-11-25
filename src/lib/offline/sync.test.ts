@@ -19,7 +19,7 @@ const bundle = (userId: string, doctors: string[]): OfflineBundle => ({
   })),
   products: [{ id: "p1", code: "NAP", name: "Napa", price: "1.20", isFocus: true }],
   today: { date: "2026-11-25", planStatus: "APPROVED", items: [] },
-  rules: { radiusM: 100, maxAccuracyM: 50 },
+  rules: { radiusM: 100, maxAccuracyM: 50, photoRequired: false },
 });
 
 const serve = (body: OfflineBundle | null, status = 200) =>

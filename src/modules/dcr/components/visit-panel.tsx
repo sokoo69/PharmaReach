@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, LogIn, LogOut, Stethoscope, Store } from "lucide-react";
+import { CheckCircle2, LogIn, Stethoscope, Store } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { useCheckInMutation, useCheckOutMutation, useGetTodayVisitsQuery } from 
 import type { Fix } from "../rules";
 import type { VisitDto } from "../schema";
 import { LocateSheet } from "./locate-sheet";
+import { VisitReport } from "./visit-report";
 import { deviceId } from "./use-best-fix";
 
 type Target =
@@ -27,7 +28,7 @@ type Target =
     }
   | { mode: "out"; name: string; places: LatLng[]; visitId: string };
 
-const REASONS = ["open_visit", "no_location", "plan_item_mismatch"] as const;
+const REASONS = ["open_visit", "no_location", "plan_item_mismatch", "photo_required"] as const;
 
 /** Visit tab: open visit with check-out, today's plan to check in from, doctor search, today's visits. */
 export function VisitPanel() {
@@ -100,17 +101,15 @@ export function VisitPanel() {
             {t("since", { time: time(open.checkInAt) })}
           </p>
           <VisitVerdict visit={open} />
-          <Button
-            size="lg"
-            onClick={() => {
+          {/* The report (products, feedback, notes, photo) is saved before checking out. */}
+          <VisitReport
+            visitId={open.id}
+            onCheckOut={() => {
               outState.reset();
               const places = open.target.kind === "DOCTOR" ? chambersOf(open.target.id) : [];
               setTarget({ mode: "out", name: open.target.name, places, visitId: open.id });
             }}
-          >
-            <LogOut className="size-4" aria-hidden />
-            {t("checkOut")}
-          </Button>
+          />
         </section>
       )}
 

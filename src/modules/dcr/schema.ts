@@ -96,3 +96,115 @@ export type VisitDto = {
 };
 
 export type TodayVisits = { open: VisitDto | null; visits: VisitDto[] };
+
+// ---- Report (after check-in) ----
+
+export const DCR_RESPONSES = ["POSITIVE", "NEUTRAL", "NEGATIVE"] as const;
+export type DcrResponse = (typeof DCR_RESPONSES)[number];
+export const MAX_REPORT_PRODUCTS = 20;
+export const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+
+/** Replaces the report of an open visit. Products are for doctor visits only. */
+export const reportSchema = z.object({
+  products: z
+    .array(
+      z.object({
+        productId: z.string().min(1).max(40),
+        detailed: z.boolean().default(true),
+        response: z.enum(DCR_RESPONSES).nullish(),
+        feedback: z.string().trim().max(500).nullish(),
+      }),
+    )
+    .max(MAX_REPORT_PRODUCTS)
+    .refine((list) => new Set(list.map((p) => p.productId)).size === list.length, {
+      message: "duplicate_product",
+    }),
+  notes: z.string().trim().max(2000).nullish(),
+});
+export type ReportInput = z.input<typeof reportSchema>;
+
+export type ReportProduct = {
+  productId: string;
+  code: string;
+  name: string;
+  detailed: boolean;
+  response: DcrResponse | null;
+  feedback: string | null;
+};
+
+export type DcrDetail = VisitDto & {
+  mpo: { id: string; name: string };
+  target: VisitDto["target"] & {
+    territoryCode: string;
+    doctorClass: "A" | "B" | "C" | null;
+    specialty: string | null;
+  };
+  checkIn: { lat: number; lng: number; accuracyM: number };
+  checkOut: { lat: number; lng: number; accuracyM: number | null } | null;
+  /** Minutes between check-in and check-out. */
+  durationMin: number | null;
+  /** The tour plan item this visit fulfils (its planned day). */
+  plan: { itemId: string; date: string } | null;
+  products: ReportProduct[];
+  notes: string | null;
+  photo: { at: string } | null;
+  /** Own visit, still open: the report can be changed. */
+  editable: boolean;
+};
+
+// ---- Lists ----
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const bool = z
+  .enum(["true", "false"])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === "true"));
+
+export const dcrListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  from: day.optional(),
+  to: day.optional(),
+  userId: z.string().max(40).optional(),
+  kind: z.enum(["DOCTOR", "PHARMACY"]).optional(),
+  valid: bool,
+  planned: bool,
+  q: z.string().trim().max(100).optional(),
+});
+export type DcrListQuery = z.output<typeof dcrListQuerySchema>;
+
+export type DcrListItem = {
+  id: string;
+  checkInAt: string;
+  checkOutAt: string | null;
+  mpo: string;
+  target: { kind: "DOCTOR" | "PHARMACY"; name: string; territoryCode: string };
+  valid: boolean;
+  planned: boolean;
+  productCount: number;
+  hasPhoto: boolean;
+  /** Any mock-location signal. */
+  flagged: boolean;
+};
+
+export type DailyReport = {
+  mpo: { id: string; name: string };
+  date: string;
+  summary: {
+    calls: number;
+    doctorCalls: number;
+    pharmacyCalls: number;
+    valid: number;
+    invalid: number;
+    planned: number;
+    unplanned: number;
+    /** Planned calls for the day (tour plan), visited or not. */
+    plannedForDay: number;
+    productsDetailed: number;
+    firstCheckIn: string | null;
+    lastCheckOut: string | null;
+    /** Sum of visit durations. */
+    visitMinutes: number;
+  };
+  calls: DcrDetail[];
+};

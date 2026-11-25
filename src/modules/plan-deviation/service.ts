@@ -13,7 +13,7 @@ import type { DeviationReport, FieldPerson } from "./schema";
  * the territory that person holds today (managers above them; org:national sees everyone).
  * Anyone else gets NOT_FOUND.
  */
-async function assertCanView(viewer: SessionUser, personId: string): Promise<void> {
+export async function assertCanViewPerson(viewer: SessionUser, personId: string): Promise<void> {
   if (viewer.id === personId) return;
   const scope = await getTerritoryScope(viewer);
   if (scope.all) return;
@@ -57,7 +57,7 @@ export async function getDeviation(
   personId: string,
   month: string,
 ): Promise<DeviationReport> {
-  await assertCanView(viewer, personId);
+  await assertCanViewPerson(viewer, personId);
   const person = await db.user.findFirst({
     where: { id: personId },
     select: { id: true, name: true },

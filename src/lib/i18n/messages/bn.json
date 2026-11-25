@@ -111,7 +111,8 @@
       "deviation": "পরিকল্পিত বনাম প্রকৃত",
       "security": "নিরাপত্তা",
       "web": "ওয়েব ড্যাশবোর্ড",
-      "language": "ভাষা"
+      "language": "ভাষা",
+      "daily": "দৈনিক রিপোর্ট"
     },
     "hello": "হ্যালো, {name}",
     "monthlyPlan": "মাসিক প্ল্যান",
@@ -145,7 +146,8 @@
     "errors": {
       "open_visit": "আগে বর্তমান ভিজিট থেকে চেক-আউট করুন।",
       "no_location": "এই ডাক্তারের চেম্বারের অবস্থান এখনো নেই। ডাক্তারের পাতায় পিন বসান।",
-      "plan_item_mismatch": "এই কল আজকের প্ল্যানে নেই।"
+      "plan_item_mismatch": "এই কল আজকের প্ল্যানে নেই।",
+      "photo_required": "চেক-আউটের আগে ছবি তুলুন।"
     },
     "needsInternet": "আপাতত চেক-ইনের জন্য ইন্টারনেট লাগবে। অফলাইন চেক-ইন আসছে।",
     "visiting": "এখন ভিজিট চলছে",
@@ -163,6 +165,106 @@
     "valid": "বৈধ",
     "invalid": "অবৈধ",
     "metersAway": "{distance} মি. দূরে"
+  },
+  "dcrReport": {
+    "pickProducts": "আলোচিত পণ্য ({count})",
+    "done": "হয়েছে",
+    "searchProducts": "পণ্য খুঁজুন",
+    "noProducts": "এখনো কোনো পণ্য সংরক্ষিত নেই। অনলাইনে সিঙ্ক করুন।",
+    "focus": "ফোকাস পণ্য",
+    "photo": "ছবি প্রমাণ",
+    "required": "(আবশ্যক)",
+    "optional": "(ঐচ্ছিক)",
+    "retake": "আবার তুলুন",
+    "takePhoto": "ছবি তুলুন",
+    "photoAlt": "{name}-এ তোলা ছবি প্রমাণ",
+    "photoTaken": "{time}-এ ছবি তোলা হয়েছে",
+    "errors": {
+      "photo_too_large": "ছবিটি অনেক বড়। আবার চেষ্টা করুন।",
+      "photo_type": "এটি ছবি নয়।",
+      "visit_closed": "এই ভিজিট থেকে চেক-আউট হয়েছে; রিপোর্ট আর বদলানো যাবে না।",
+      "upload": "ছবি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "photo_required": "চেক-আউটের আগে ছবি তুলুন।"
+    },
+    "products": "পণ্য",
+    "addProducts": "যোগ",
+    "noProductsYet": "এখনো কোনো পণ্য যোগ হয়নি।",
+    "remove": "{name} সরান",
+    "detailingKind": "ডিটেইলিং",
+    "detailed": "বিস্তারিত",
+    "reminder": "রিমাইন্ডার",
+    "response": "ডাক্তারের প্রতিক্রিয়া",
+    "responses": {
+      "POSITIVE": "ইতিবাচক",
+      "NEUTRAL": "নিরপেক্ষ",
+      "NEGATIVE": "নেতিবাচক"
+    },
+    "feedbackPlaceholder": "ডাক্তার কী বললেন? (ঐচ্ছিক)",
+    "feedback": "{name} সম্পর্কে মতামত",
+    "notes": "নোট",
+    "notesPlaceholder": "এই ভিজিট সম্পর্কে যা মনে রাখার",
+    "save": "সংরক্ষণ",
+    "checkOut": "চেক-আউট",
+    "photoNeeded": "আপনার কোম্পানিতে প্রতিটি ভিজিটে ছবি বাধ্যতামূলক।"
+  },
+  "dcrList": {
+    "title": "দৈনিক কল রিপোর্ট",
+    "subtitle": "মাঠে রেকর্ড করা ভিজিট, GPS যাচাই ও আলোচিত বিষয়সহ।",
+    "dailyReport": "দৈনিক রিপোর্ট",
+    "export": "CSV এক্সপোর্ট",
+    "from": "থেকে",
+    "to": "পর্যন্ত",
+    "colPerson": "ব্যক্তি",
+    "everyone": "সবাই",
+    "searchPlaceholder": "ডাক্তার, ফার্মেসি বা ব্যক্তি",
+    "colKind": "ধরন",
+    "allKinds": "ডাক্তার ও ফার্মেসি",
+    "kinds": {
+      "DOCTOR": "ডাক্তার",
+      "PHARMACY": "ফার্মেসি"
+    },
+    "colValid": "অবস্থা",
+    "allValidity": "বৈধ ও অবৈধ",
+    "colPlanned": "প্ল্যান",
+    "allPlanned": "পরিকল্পিত ও অপরিকল্পিত",
+    "planned": "পরিকল্পিত",
+    "unplanned": "অপরিকল্পিত",
+    "open": "চলমান",
+    "colFlagged": "অবস্থান সংকেত",
+    "colProducts": "পণ্য",
+    "colPhoto": "ছবি",
+    "colCheckIn": "চেক-ইন",
+    "colCheckOut": "চেক-আউট",
+    "colTarget": "ভিজিট",
+    "colTerritory": "টেরিটরি",
+    "yes": "হ্যাঁ",
+    "no": "না",
+    "back": "ফিরে যান",
+    "detailTitle": "ভিজিট রিপোর্ট",
+    "minutes": "{count} মিনিট",
+    "plannedFor": "{date}-এর জন্য পরিকল্পিত",
+    "checkInAt": "চেক-ইন:",
+    "checkOutAt": "চেক-আউট:"
+  },
+  "dcrDaily": {
+    "title": "দৈনিক রিপোর্ট",
+    "subtitle": "একদিনে মাঠে যা যা হয়েছে।",
+    "back": "ফিরে যান",
+    "print": "প্রিন্ট",
+    "person": "ব্যক্তি",
+    "previousDay": "আগের দিন",
+    "nextDay": "পরের দিন",
+    "date": "তারিখ",
+    "calls": "কল",
+    "split": "{doctors}জন ডাক্তার · {pharmacies}টি ফার্মেসি",
+    "valid": "বৈধ",
+    "invalidCount": "{count}টি অবৈধ",
+    "planned": "পরিকল্পিত সম্পন্ন",
+    "unplannedCount": "{count}টি অপরিকল্পিত",
+    "productsDetailed": "বিস্তারিত পণ্য",
+    "fieldTime": "প্রথম চেক-ইন – শেষ চেক-আউট",
+    "inVisits": "ভিজিটে {count} মিনিট",
+    "noCalls": "এই দিনে কোনো ভিজিট রেকর্ড হয়নি।"
   },
   "visitPlan": {
     "title": "এই মাসের বাকি ভিজিট",
@@ -840,7 +942,8 @@
     "noVisits": "এই দিনে কোনো ভিজিট নেই।",
     "unplanned": "অপরিকল্পিত",
     "plannedFor": "{date}-এর জন্য পরিকল্পিত",
-    "invalidVisit": "GPS সীমার বাইরে"
+    "invalidVisit": "GPS সীমার বাইরে",
+    "openReport": "ভিজিট রিপোর্ট খুলুন"
   },
   "companySettings": {
     "title": "কোম্পানি সেটিংস",
@@ -933,7 +1036,9 @@
       "tourplan_approve": "ট্যুর প্ল্যান অনুমোদন",
       "tourplan_reject": "ট্যুর প্ল্যান প্রত্যাখ্যান",
       "dcr_check_in": "ভিজিটে চেক-ইন",
-      "dcr_check_out": "ভিজিট থেকে চেক-আউট"
+      "dcr_check_out": "ভিজিট থেকে চেক-আউট",
+      "dcr_report": "ভিজিট রিপোর্ট সংরক্ষণ",
+      "dcr_photo": "ভিজিটের ছবি যোগ"
     },
     "entities": {
       "User": "ব্যবহারকারী",

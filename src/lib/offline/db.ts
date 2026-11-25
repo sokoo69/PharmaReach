@@ -18,7 +18,7 @@ export type SyncMeta = {
   syncedAt: string;
   counts: { doctors: number; products: number; todayItems: number };
   /** Company GPS rules at sync time (absent in data saved by older app versions). */
-  rules?: { radiusM: number; maxAccuracyM: number };
+  rules?: { radiusM: number; maxAccuracyM: number; photoRequired?: boolean };
 };
 
 interface OfflineSchema extends DBSchema {

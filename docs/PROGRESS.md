@@ -14,7 +14,8 @@
 - [x] Plan deviation (planned vs actual per day; reads Dcr.planItemId; Dcr table defined ahead of the DCR feature)
 - [x] MPO PWA shell (manifest, Serwist service worker, offline page, install prompt, bottom nav, IndexedDB cache of doctors/products/today's plan)
 - [x] GPS check-in / check-out (online)
-- [ ] DCR details (products, samples, feedback, photo), offline write queue + sync
+- [x] Daily call report (products detailed, doctor response/feedback, notes, photo proof, list/detail, daily compiled view)
+- [ ] DCR samples issued, offline write queue + sync
 - [ ] Samples
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense

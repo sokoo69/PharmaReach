@@ -111,7 +111,8 @@
       "deviation": "Planned vs actual",
       "security": "Security",
       "web": "Web dashboard",
-      "language": "Language"
+      "language": "Language",
+      "daily": "Daily report"
     },
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
@@ -145,7 +146,8 @@
     "errors": {
       "open_visit": "Check out of your current visit first.",
       "no_location": "This doctor has no chamber location yet. Add the pin on the doctor page.",
-      "plan_item_mismatch": "This call is not in today's plan."
+      "plan_item_mismatch": "This call is not in today's plan.",
+      "photo_required": "Take a photo before checking out."
     },
     "needsInternet": "Check-in needs an internet connection for now. Offline check-in is coming.",
     "visiting": "Visiting now",
@@ -163,6 +165,106 @@
     "valid": "Valid",
     "invalid": "Invalid",
     "metersAway": "{distance} m away"
+  },
+  "dcrReport": {
+    "pickProducts": "Products discussed ({count})",
+    "done": "Done",
+    "searchProducts": "Search products",
+    "noProducts": "No products saved yet. Sync while online.",
+    "focus": "Focus product",
+    "photo": "Photo proof",
+    "required": "(required)",
+    "optional": "(optional)",
+    "retake": "Retake",
+    "takePhoto": "Take photo",
+    "photoAlt": "Photo proof at {name}",
+    "photoTaken": "Photo taken at {time}",
+    "errors": {
+      "photo_too_large": "The photo is too large. Try again.",
+      "photo_type": "That file is not a photo.",
+      "visit_closed": "This visit is checked out; its report is locked.",
+      "upload": "Could not save the photo. Try again.",
+      "photo_required": "Take a photo before checking out."
+    },
+    "products": "Products",
+    "addProducts": "Add",
+    "noProductsYet": "No products added yet.",
+    "remove": "Remove {name}",
+    "detailingKind": "Detailing",
+    "detailed": "Detailed",
+    "reminder": "Reminder",
+    "response": "Doctor's response",
+    "responses": {
+      "POSITIVE": "Positive",
+      "NEUTRAL": "Neutral",
+      "NEGATIVE": "Negative"
+    },
+    "feedbackPlaceholder": "What did the doctor say? (optional)",
+    "feedback": "Feedback on {name}",
+    "notes": "Notes",
+    "notesPlaceholder": "Anything to remember about this visit",
+    "save": "Save",
+    "checkOut": "Check out",
+    "photoNeeded": "Your company requires a photo for every visit."
+  },
+  "dcrList": {
+    "title": "Daily call reports",
+    "subtitle": "Visits recorded in the field, with GPS checks and what was discussed.",
+    "dailyReport": "Daily report",
+    "export": "Export CSV",
+    "from": "From",
+    "to": "To",
+    "colPerson": "Person",
+    "everyone": "Everyone",
+    "searchPlaceholder": "Doctor, pharmacy or person",
+    "colKind": "Type",
+    "allKinds": "Doctors and pharmacies",
+    "kinds": {
+      "DOCTOR": "Doctor",
+      "PHARMACY": "Pharmacy"
+    },
+    "colValid": "Status",
+    "allValidity": "Valid and invalid",
+    "colPlanned": "Plan",
+    "allPlanned": "Planned and unplanned",
+    "planned": "Planned",
+    "unplanned": "Unplanned",
+    "open": "Open",
+    "colFlagged": "Location signal",
+    "colProducts": "Products",
+    "colPhoto": "Photo",
+    "colCheckIn": "Check-in",
+    "colCheckOut": "Check-out",
+    "colTarget": "Visited",
+    "colTerritory": "Territory",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "detailTitle": "Visit report",
+    "minutes": "{count} min",
+    "plannedFor": "Planned for {date}",
+    "checkInAt": "Check-in:",
+    "checkOutAt": "Check-out:"
+  },
+  "dcrDaily": {
+    "title": "Daily report",
+    "subtitle": "Everything done in the field on one day.",
+    "back": "Back",
+    "print": "Print",
+    "person": "Person",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "date": "Date",
+    "calls": "Calls",
+    "split": "{doctors} doctors · {pharmacies} pharmacies",
+    "valid": "Valid",
+    "invalidCount": "{count} invalid",
+    "planned": "Planned done",
+    "unplannedCount": "{count} unplanned",
+    "productsDetailed": "Products detailed",
+    "fieldTime": "First in – last out",
+    "inVisits": "{count} min in visits",
+    "noCalls": "No visits recorded on this day."
   },
   "visitPlan": {
     "title": "Visits due this month",
@@ -840,7 +942,8 @@
     "noVisits": "No visits recorded this day.",
     "unplanned": "Unplanned",
     "plannedFor": "Planned for {date}",
-    "invalidVisit": "Outside GPS radius"
+    "invalidVisit": "Outside GPS radius",
+    "openReport": "Open visit report"
   },
   "companySettings": {
     "title": "Company settings",
@@ -933,7 +1036,9 @@
       "tourplan_approve": "Approved tour plan",
       "tourplan_reject": "Rejected tour plan",
       "dcr_check_in": "Checked in at a visit",
-      "dcr_check_out": "Checked out of a visit"
+      "dcr_check_out": "Checked out of a visit",
+      "dcr_report": "Saved visit report",
+      "dcr_photo": "Added visit photo"
     },
     "entities": {
       "User": "User",

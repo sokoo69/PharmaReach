@@ -11,7 +11,7 @@ export type OfflineBundle = {
   products: OfflineProduct[];
   today: OfflineDayPlan;
   /** Company GPS rules, for the check-in preview (the server re-checks). */
-  rules: { radiusM: number; maxAccuracyM: number };
+  rules: { radiusM: number; maxAccuracyM: number; photoRequired: boolean };
 };
 
 export type OfflineDoctor = {

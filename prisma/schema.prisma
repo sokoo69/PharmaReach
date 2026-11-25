@@ -71,6 +71,12 @@ enum TourPlanItemStatus {
   MISSED
 }
 
+enum DcrResponse {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -106,6 +112,7 @@ model Tenant {
   tourPlanItems        TourPlanItem[]
   tourPlanEvents       TourPlanEvent[]
   dcrs                 Dcr[]
+  dcrProducts          DcrProduct[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -353,7 +360,8 @@ model Product {
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  dcrProducts DcrProduct[]
 
   @@unique([tenantId, code])
   @@index([tenantId, deletedAt, name])
@@ -553,7 +561,12 @@ model Dcr {
   distanceM         Int?
   checkOutDistanceM Int?
   valid             Boolean   @default(false)
+  /// Photo proof: storage key (src/lib/storage), served only through GET /api/v1/dcr/[id]/photo.
   photoUrl          String?
+  /// Server time the photo was received (the image itself carries a visible Dhaka timestamp).
+  photoAt           DateTime?
+  /// Free-text visit notes by the MPO.
+  notes             String?
   deviceId          String?
   /// Mock-location signals and invalid reasons; shape in src/modules/dcr/schema.ts.
   flags             Json      @default("{}")
@@ -565,9 +578,30 @@ model Dcr {
   doctor   Doctor?       @relation(fields: [doctorId], references: [id])
   pharmacy Pharmacy?     @relation(fields: [pharmacyId], references: [id])
   planItem TourPlanItem? @relation(fields: [planItemId], references: [id], onDelete: SetNull)
+  products DcrProduct[]
 
   @@unique([tenantId, clientUuid])
   @@index([tenantId, mpoId, checkInAt])
   @@index([tenantId, planItemId])
   @@index([tenantId, doctorId, checkInAt])
+}
+
+/// A product discussed on a doctor visit. detailed = full detailing (false = reminder mention).
+/// response / feedback = how the doctor reacted.
+model DcrProduct {
+  id        String       @id @default(cuid())
+  tenantId  String       @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  dcrId     String
+  productId String
+  detailed  Boolean      @default(true)
+  response  DcrResponse?
+  feedback  String?
+  createdAt DateTime     @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  dcr     Dcr     @relation(fields: [dcrId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([dcrId, productId])
+  @@index([tenantId, productId])
 }
