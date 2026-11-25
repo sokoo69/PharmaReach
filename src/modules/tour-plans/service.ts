@@ -1,0 +1,239 @@
+import type { SessionUser } from "@/lib/api";
+import { audit, type RequestMeta } from "@/lib/audit";
+import { dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
+import { db } from "@/lib/db";
+import { AppError } from "@/lib/errors";
+import type { Prisma } from "@/generated/prisma/client";
+import { getTerritoryScope, territoryWhere } from "@/modules/assignments/scope";
+import { getTerritoryAt } from "@/modules/assignments/service";
+import { chamberSchema, WEEKDAYS, type Weekday } from "@/modules/doctors/schema";
+import { getCompanySettings } from "@/modules/settings/service";
+import { z } from "zod";
+import { frequencyWarnings, normalizeItems, plannableMonths } from "./rules";
+import {
+  MAX_ITEMS_PER_DAY,
+  type PlanItem,
+  type PlanningOptions,
+  type TourPlanDto,
+  type TourPlanStatus,
+  type TourPlanSummary,
+} from "./schema";
+
+/** Statuses in which the owner may change items. */
+const EDITABLE: ReadonlySet<TourPlanStatus> = new Set(["DRAFT"]);
+
+const chamberDays = z.array(chamberSchema.pick({ hours: true })).catch([]);
+
+function assertPlannable(month: string): void {
+  if (!plannableMonths(dhakaDate(new Date())).includes(month)) {
+    throw new AppError("VALIDATION", "This month cannot be planned", { reason: "month_closed" });
+  }
+}
+
+/** Doctors and pharmacies the user may plan (their territory scope). */
+export async function getPlanningOptions(user: SessionUser): Promise<PlanningOptions> {
+  const scope = await getTerritoryScope(user);
+  const where = { deletedAt: null, ...territoryWhere(scope) };
+  const [doctors, pharmacies, settings, own] = await Promise.all([
+    db.doctor.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        specialty: true,
+        doctorClass: true,
+        chambers: true,
+        territoryId: true,
+        territory: { select: { code: true } },
+      },
+      orderBy: { name: "asc" },
+    }),
+    db.pharmacy.findMany({
+      where: { ...where, status: { not: "INACTIVE" } },
+      select: { id: true, name: true, address: true, territory: { select: { code: true } } },
+      orderBy: { name: "asc" },
+    }),
+    getCompanySettings(),
+    getTerritoryAt(user.id, new Date()),
+  ]);
+  return {
+    doctors: doctors.map((d) => {
+      const days = new Set<Weekday>(
+        chamberDays.parse(d.chambers).flatMap((c) => c.hours.flatMap((h) => h.days)),
+      );
+      return {
+        id: d.id,
+        name: d.name,
+        specialty: d.specialty,
+        doctorClass: d.doctorClass,
+        territoryCode: d.territory.code,
+        days: WEEKDAYS.filter((w) => days.has(w)),
+      };
+    }),
+    pharmacies: pharmacies.map((p) => ({
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      territoryCode: p.territory.code,
+    })),
+    visitsPerMonth: settings.visitsPerMonth,
+    // Frequency applies to the MPO's own territory; managers' plans are not checked.
+    frequencyDoctorIds: own ? doctors.filter((d) => d.territoryId === own.id).map((d) => d.id) : [],
+  };
+}
+
+async function warningsFor(user: SessionUser, items: PlanItem[]) {
+  const own = await getTerritoryAt(user.id, new Date());
+  if (!own) return [];
+  const [doctors, settings] = await Promise.all([
+    db.doctor.findMany({
+      where: { territoryId: own.id, deletedAt: null },
+      select: { id: true, name: true, doctorClass: true },
+    }),
+    getCompanySettings(),
+  ]);
+  return frequencyWarnings(doctors, items, settings.visitsPerMonth);
+}
+
+const planSelect = {
+  id: true,
+  month: true,
+  status: true,
+  submittedAt: true,
+  items: {
+    select: { date: true, doctorId: true, pharmacyId: true },
+    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+  },
+} satisfies Prisma.TourPlanSelect;
+
+async function findMine(user: SessionUser, month: string) {
+  return db.tourPlan.findFirst({ where: { ownerId: user.id, month }, select: planSelect });
+}
+
+export async function getMyPlan(user: SessionUser, month: string): Promise<TourPlanDto> {
+  const plan = await findMine(user, month);
+  const items: PlanItem[] = (plan?.items ?? []).map((i) => ({ ...i, date: dateToDay(i.date) }));
+  const status = plan?.status ?? "DRAFT";
+  return {
+    id: plan?.id ?? null,
+    month,
+    status,
+    submittedAt: plan?.submittedAt?.toISOString() ?? null,
+    editable: EDITABLE.has(status) && plannableMonths(dhakaDate(new Date())).includes(month),
+    items,
+    warnings: await warningsFor(user, items),
+  };
+}
+
+export async function listMyPlans(user: SessionUser): Promise<TourPlanSummary[]> {
+  const plans = await db.tourPlan.findMany({
+    where: { ownerId: user.id },
+    select: {
+      id: true,
+      month: true,
+      status: true,
+      submittedAt: true,
+      _count: { select: { items: true } },
+    },
+    orderBy: { month: "desc" },
+    take: 24,
+  });
+  return plans.map((p) => ({
+    id: p.id,
+    month: p.month,
+    status: p.status,
+    itemCount: p._count.items,
+    submittedAt: p.submittedAt?.toISOString() ?? null,
+  }));
+}
+
+/** Every doctor/pharmacy must be active and inside the user's territory scope. */
+async function assertTargets(user: SessionUser, items: PlanItem[]): Promise<void> {
+  const scope = territoryWhere(await getTerritoryScope(user));
+  const doctorIds = [...new Set(items.flatMap((i) => (i.doctorId ? [i.doctorId] : [])))];
+  const pharmacyIds = [...new Set(items.flatMap((i) => (i.pharmacyId ? [i.pharmacyId] : [])))];
+  const [doctors, pharmacies] = await Promise.all([
+    db.doctor.count({ where: { id: { in: doctorIds }, deletedAt: null, ...scope } }),
+    db.pharmacy.count({ where: { id: { in: pharmacyIds }, deletedAt: null, ...scope } }),
+  ]);
+  if (doctors !== doctorIds.length || pharmacies !== pharmacyIds.length) {
+    throw new AppError("VALIDATION", "Some doctors or pharmacies are not in your area", {
+      reason: "target_out_of_scope",
+    });
+  }
+  const perDay = new Map<string, number>();
+  for (const i of items) perDay.set(i.date, (perDay.get(i.date) ?? 0) + 1);
+  if ([...perDay.values()].some((n) => n > MAX_ITEMS_PER_DAY)) {
+    throw new AppError("VALIDATION", "Too many calls on one day", { reason: "day_limit" });
+  }
+}
+
+/** Save the draft (creates the plan on first save). Items replace the previous ones. */
+export async function saveMyPlan(
+  user: SessionUser,
+  month: string,
+  input: PlanItem[],
+  meta: RequestMeta,
+): Promise<TourPlanDto> {
+  assertPlannable(month);
+  const items = normalizeItems(month, input);
+  await assertTargets(user, items);
+
+  const before = await findMine(user, month);
+  if (before && !EDITABLE.has(before.status)) {
+    throw new AppError("CONFLICT", "This plan can no longer be edited", { reason: "not_editable" });
+  }
+  const planId = await db.$transaction(async (tx) => {
+    const plan =
+      before ??
+      (await tx.tourPlan.create({ data: { ownerId: user.id, month }, select: { id: true } }));
+    await tx.tourPlanItem.deleteMany({ where: { planId: plan.id } });
+    await tx.tourPlanItem.createMany({
+      data: items.map((i) => ({
+        planId: plan.id,
+        date: dayToDate(i.date),
+        doctorId: i.doctorId ?? null,
+        pharmacyId: i.pharmacyId ?? null,
+      })),
+    });
+    return plan.id;
+  });
+  await audit(user, meta, {
+    entity: "TourPlan",
+    entityId: planId,
+    action: before ? "tourplan.update" : "tourplan.create",
+    before: before ? { month, items: before.items.length } : null,
+    after: { month, items: items.length },
+  });
+  return getMyPlan(user, month);
+}
+
+/** DRAFT → SUBMITTED. Frequency warnings do not block; an empty plan does. */
+export async function submitMyPlan(
+  user: SessionUser,
+  month: string,
+  meta: RequestMeta,
+): Promise<TourPlanDto> {
+  assertPlannable(month);
+  const plan = await findMine(user, month);
+  if (!plan || plan.items.length === 0) {
+    throw new AppError("VALIDATION", "Add at least one call before submitting", {
+      reason: "empty",
+    });
+  }
+  const moved = await db.tourPlan.updateMany({
+    where: { id: plan.id, status: { in: [...EDITABLE] } },
+    data: { status: "SUBMITTED", submittedAt: new Date() },
+  });
+  if (moved.count === 0) {
+    throw new AppError("CONFLICT", "This plan was already submitted", { reason: "not_editable" });
+  }
+  await audit(user, meta, {
+    entity: "TourPlan",
+    entityId: plan.id,
+    action: "tourplan.submit",
+    before: { status: plan.status },
+    after: { status: "SUBMITTED" },
+  });
+  return getMyPlan(user, month);
+}

@@ -625,6 +625,60 @@
       "not_csv": "Only CSV files can be imported. In Excel use File > Save As > CSV UTF-8."
     }
   },
+  "tourPlans": {
+    "title": "Tour plans",
+    "subtitle": "Plan your doctor and pharmacy calls for each month.",
+    "myPlans": "My monthly plans",
+    "notStarted": "Not started",
+    "back": "Back",
+    "editorTitle": "Tour plan: {month}",
+    "callCount": "{count, plural, one {# call} other {# calls}}",
+    "unsaved": "Unsaved changes",
+    "status": {
+      "DRAFT": "Draft",
+      "SUBMITTED": "Submitted",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "locked": {
+      "DRAFT": "This month can no longer be planned.",
+      "SUBMITTED": "Submitted for approval. It cannot be changed now.",
+      "APPROVED": "Approved. It cannot be changed.",
+      "REJECTED": "Rejected."
+    },
+    "calendar": "Month calendar",
+    "dayLabel": "Day {day}: {count, plural, =0 {no calls} one {# call} other {# calls}}",
+    "noCalls": "No calls planned for this day.",
+    "unavailable": "No longer available",
+    "remove": "Remove {name}",
+    "addDoctors": "Doctors",
+    "addPharmacies": "Pharmacies",
+    "pickDoctors": "Doctors for this day ({count} chosen)",
+    "pickPharmacies": "Pharmacies for this day ({count} chosen)",
+    "search": "Search by name, specialty or territory",
+    "noTargets": "Nothing matches.",
+    "notInChamber": "No chamber hours this weekday",
+    "plannedOf": "{planned} of {required} planned",
+    "done": "Done",
+    "frequencyOk": "Every doctor in your territory is planned often enough for their class.",
+    "frequencyWarning": "{count, plural, one {# doctor is} other {# doctors are}} planned less than their class requires",
+    "showAll": "Show all {count}",
+    "showLess": "Show less",
+    "saveDraft": "Save draft",
+    "submit": "Submit",
+    "submitTitle": "Submit plan",
+    "keepEditing": "Keep editing",
+    "submitAnyway": "Submit",
+    "submitBody": "Submit {count, plural, one {# call} other {# calls}} for approval? You cannot change the plan while it is being reviewed.",
+    "submitWarnings": "{count, plural, one {# doctor is} other {# doctors are}} still below their class frequency. You can submit anyway.",
+    "errors": {
+      "target_out_of_scope": "Some doctors or pharmacies are no longer in your area. Reload and check the plan.",
+      "day_limit": "At most 30 calls per day.",
+      "empty": "Add at least one call before submitting.",
+      "not_editable": "This plan can no longer be changed.",
+      "month_closed": "This month can no longer be planned."
+    }
+  },
   "companySettings": {
     "title": "Company settings",
     "subtitle": "Rules that apply to everyone in your company.",
@@ -706,7 +760,10 @@
       "import_upload": "Uploaded import file",
       "import_confirm": "Started import",
       "doctor_import": "Imported doctor",
-      "pharmacy_import": "Imported pharmacy"
+      "pharmacy_import": "Imported pharmacy",
+      "tourplan_create": "Created tour plan",
+      "tourplan_update": "Updated tour plan",
+      "tourplan_submit": "Submitted tour plan"
     },
     "entities": {
       "User": "User",
@@ -718,7 +775,8 @@
       "Product": "Product",
       "Doctor": "Doctor",
       "Pharmacy": "Pharmacy",
-      "ImportJob": "Import"
+      "ImportJob": "Import",
+      "TourPlan": "Tour plan"
     }
   },
   "tenantsPage": {

@@ -58,6 +58,19 @@ enum ImportStatus {
   FAILED
 }
 
+enum TourPlanStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum TourPlanItemStatus {
+  PLANNED
+  VISITED
+  MISSED
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -89,6 +102,8 @@ model Tenant {
   doctors              Doctor[]
   pharmacies           Pharmacy[]
   importJobs           ImportJob[]
+  tourPlans            TourPlan[]
+  tourPlanItems        TourPlanItem[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -156,6 +171,7 @@ model User {
   territoryAssignments TerritoryAssignment[]
   managerAssignments   ManagerAssignment[]
   importJobs           ImportJob[]
+  tourPlans            TourPlan[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -358,8 +374,9 @@ model Doctor {
   updatedAt   DateTime    @updatedAt
   deletedAt   DateTime?
 
-  tenant    Tenant  @relation(fields: [tenantId], references: [id])
-  territory OrgNode @relation(fields: [territoryId], references: [id])
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  territory     OrgNode        @relation(fields: [territoryId], references: [id])
+  tourPlanItems TourPlanItem[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -387,8 +404,9 @@ model Pharmacy {
   updatedAt   DateTime       @updatedAt
   deletedAt   DateTime?
 
-  tenant    Tenant  @relation(fields: [tenantId], references: [id])
-  territory OrgNode @relation(fields: [territoryId], references: [id])
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  territory     OrgNode        @relation(fields: [territoryId], references: [id])
+  tourPlanItems TourPlanItem[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -424,4 +442,47 @@ model ImportJob {
   createdBy User   @relation(fields: [createdById], references: [id])
 
   @@index([tenantId, createdById, createdAt])
+}
+
+/// Monthly tour plan of one person (MPO, or a manager in the approval chain). month = "YYYY-MM"
+/// (Dhaka). Editable while DRAFT; items are replaced as a whole on save. Rules: src/modules/tour-plans.
+model TourPlan {
+  id          String         @id @default(cuid())
+  tenantId    String         @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  ownerId     String
+  month       String
+  status      TourPlanStatus @default(DRAFT)
+  submittedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  tenant Tenant         @relation(fields: [tenantId], references: [id])
+  owner  User           @relation(fields: [ownerId], references: [id])
+  items  TourPlanItem[]
+
+  @@unique([tenantId, ownerId, month])
+  @@index([tenantId, status])
+}
+
+/// One planned call on a Dhaka day: exactly one of doctorId / pharmacyId (CHECK constraint in the
+/// migration). status tracks planned vs actual once DCR exists.
+model TourPlanItem {
+  id         String             @id @default(cuid())
+  tenantId   String             @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  planId     String
+  date       DateTime           @db.Date
+  doctorId   String?
+  pharmacyId String?
+  status     TourPlanItemStatus @default(PLANNED)
+  createdAt  DateTime           @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  plan     TourPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  doctor   Doctor?   @relation(fields: [doctorId], references: [id])
+  pharmacy Pharmacy? @relation(fields: [pharmacyId], references: [id])
+
+  @@unique([planId, date, doctorId])
+  @@unique([planId, date, pharmacyId])
+  @@index([tenantId, doctorId, date])
+  @@index([tenantId, pharmacyId, date])
 }
