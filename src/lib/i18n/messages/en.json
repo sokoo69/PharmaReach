@@ -59,7 +59,8 @@
     "settings": "Settings",
     "audit": "Audit log",
     "tenants": "Companies",
-    "security": "Security"
+    "security": "Security",
+    "sampleReview": "Sample alerts"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -371,7 +372,8 @@
     "allocationsFor": "Allocations for {month}",
     "noAllocations": "No allocations for this month.",
     "by": "By",
-    "chooseMpo": "Choose an MPO…"
+    "chooseMpo": "Choose an MPO…",
+    "countLink": "Monthly count"
   },
   "visitPlan": {
     "title": "Visits due this month",
@@ -1075,7 +1077,11 @@
       "range": "Enter a whole number from {min} to {max}."
     },
     "gpsAccuracy": "GPS accuracy limit (meters)",
-    "gpsAccuracyHint": "A check-in counts only when the phone reports this accuracy or better. {min} to {max} m."
+    "gpsAccuracyHint": "A check-in counts only when the phone reports this accuracy or better. {min} to {max} m.",
+    "sampleAlertDoctorPct": "Doctor alert at (% of limit)",
+    "sampleAlertDoctorPctHint": "Managers get an alert when a doctor's samples this month reach this share of the monthly limit.",
+    "sampleAlertMismatchUnits": "Count mismatch alert (units)",
+    "sampleAlertMismatchUnitsHint": "Managers get an alert when an MPO's monthly count differs from the system by this many units or more."
   },
   "auditPage": {
     "title": "Audit log",
@@ -1238,5 +1244,71 @@
     "batch": "Batch",
     "qty": "Qty",
     "mpo": "MPO"
+  },
+  "sampleCount": {
+    "title": "Monthly sample count",
+    "intro": "Count the samples in your hand for {month} and enter the number for each batch.",
+    "batchSystem": "Batch {batch} · system {system}",
+    "systemCounted": "Batch {batch} · system {system}, counted {counted}",
+    "countedFor": "Counted for {product}, batch {batch}",
+    "nothingHeld": "The system shows no samples with you. Nothing to count.",
+    "offBy": "{count, plural, one {Off by # unit} other {Off by # units}} from the system.",
+    "matches": "Matches the system.",
+    "note": "Note (optional)",
+    "notePlaceholder": "Explain any difference",
+    "submit": "Submit count",
+    "resubmit": "Submit again",
+    "sent": "Sent to {name} for approval.",
+    "rejectedNote": "Your manager sent this back: “{note}”. Count again and resubmit.",
+    "status": {
+      "SUBMITTED": "Waiting for approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Sent back"
+    },
+    "errors": {
+      "count_incomplete": "Your stock changed (a sample was given or allocated). Reload the page and count again.",
+      "unknown_batch": "A batch is not in your stock. Reload the page and count again.",
+      "count_approved": "This month's count is already approved.",
+      "no_approver": "No Area Manager is assigned above you to approve the count.",
+      "no_unit": "You are not assigned to a territory.",
+      "not_pending": "This is no longer waiting for your decision.",
+      "not_open": "This alert is already resolved."
+    }
+  },
+  "sampleReview": {
+    "title": "Sample alerts",
+    "subtitle": "Possible sample misuse and monthly counts from your MPOs.",
+    "tabs": {
+      "alerts": "Alerts",
+      "counts": "Counts to approve"
+    },
+    "alertStatus": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "noOpenAlerts": "No open alerts.",
+    "noResolvedAlerts": "No resolved alerts yet.",
+    "kinds": {
+      "DOCTOR_EXCESS": "Too many samples to one doctor",
+      "STOCK_MISMATCH": "Stock mismatch"
+    },
+    "doctorExcess": "{doctor} has received {qty} samples this month (alert at {threshold}). Last given by {mpo}.",
+    "stockMismatch": "{mpo}'s count is off by {qty} units from the system (alert at {threshold}).",
+    "openDoctor": "Open doctor",
+    "resolveNote": "What did you find? (optional)",
+    "resolve": "Mark resolved",
+    "resolvedBy": "Resolved by {name} on {date}",
+    "noCounts": "No counts to approve.",
+    "countOf": "{mpo} · {month}",
+    "submittedAt": "Submitted {date}",
+    "product": "Product",
+    "batch": "Batch",
+    "system": "System",
+    "counted": "Counted",
+    "difference": "Difference",
+    "decisionNote": "Note to the MPO (optional)",
+    "reject": "Send back",
+    "approve": "Approve",
+    "approveAdjust": "Approve and adjust stock"
   }
 }

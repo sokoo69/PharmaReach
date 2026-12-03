@@ -9,6 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { chamberSchema } from "@/modules/doctors/schema";
 import { getCompanySettings } from "@/modules/settings/service";
 import { repeatedCoordsOf, resolvePlanItem, resolveTarget } from "./lookup";
+import { raiseDoctorExcess } from "@/modules/samples/alerts";
 import { issueForVisit } from "@/modules/samples/issue";
 import { assertPhotoIfRequired } from "./report";
 import { evaluateFix, sameCoords, type Fix, type GpsRules } from "./rules";
@@ -232,7 +233,8 @@ export async function checkOut(
     },
   };
   // Read before the transaction (see samples/issue.ts).
-  const sampleLimit = (await getCompanySettings()).sampleLimitPerDoctorPerMonth;
+  const settings = await getCompanySettings();
+  const sampleLimit = settings.sampleLimitPerDoctorPerMonth;
   // Check-out and the sample issue succeed or fail together.
   const { moved, issued } = await db.$transaction(async (tx) => {
     const moved = await tx.dcr.updateMany({
@@ -271,6 +273,12 @@ export async function checkOut(
         samplesIssued: issued,
       },
     });
+  }
+  if (issued && visit.doctorId) {
+    // Alerts are advisory: the check-out is already committed, so a failure here must not undo it.
+    await raiseDoctorExcess(user.id, visit.doctorId, visit.checkInAt, settings).catch((err) =>
+      console.error("sample alert failed", err),
+    );
   }
   return toDto(after);
 }

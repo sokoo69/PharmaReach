@@ -178,6 +178,7 @@ afterAll(async () => {
   if (!tenantId) return;
   const w = { tenantId };
   for (const m of [
+    "sampleAlert",
     "sampleLedger",
     "dcrSample",
     "sampleAllocation",

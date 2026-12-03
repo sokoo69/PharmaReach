@@ -8,6 +8,8 @@ export const SETTINGS_LIMITS = {
   gpsAccuracyM: { min: 5, max: 500 },
   visitsPerMonth: { min: 0, max: 31 },
   sampleLimit: { min: 0, max: 1000 },
+  sampleAlertDoctorPct: { min: 1, max: 100 },
+  sampleAlertMismatchUnits: { min: 1, max: 1000 },
 } as const;
 
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -32,6 +34,10 @@ export const companySettingsSchema = z
       .strict(),
     /** Max sample units one doctor may receive per month, all products together. 0 = none. */
     sampleLimitPerDoctorPerMonth: int(L.sampleLimit.min, L.sampleLimit.max),
+    /** Alert managers when a doctor's month total reaches this % of the monthly limit. */
+    sampleAlertDoctorPct: int(L.sampleAlertDoctorPct.min, L.sampleAlertDoctorPct.max),
+    /** Alert managers when a monthly count is off from the ledger by this many units or more. */
+    sampleAlertMismatchUnits: int(L.sampleAlertMismatchUnits.min, L.sampleAlertMismatchUnits.max),
   })
   .strict();
 export type CompanySettings = z.output<typeof companySettingsSchema>;
@@ -42,6 +48,8 @@ export const DEFAULT_SETTINGS: CompanySettings = {
   photoProofRequired: false,
   visitsPerMonth: { A: 4, B: 2, C: 1 },
   sampleLimitPerDoctorPerMonth: 10,
+  sampleAlertDoctorPct: 80,
+  sampleAlertMismatchUnits: 3,
 };
 
 const shape = companySettingsSchema.shape;
@@ -67,6 +75,8 @@ const storedSettingsSchema = z
     sampleLimitPerDoctorPerMonth: shape.sampleLimitPerDoctorPerMonth.catch(
       D.sampleLimitPerDoctorPerMonth,
     ),
+    sampleAlertDoctorPct: shape.sampleAlertDoctorPct.catch(D.sampleAlertDoctorPct),
+    sampleAlertMismatchUnits: shape.sampleAlertMismatchUnits.catch(D.sampleAlertMismatchUnits),
   })
   .catch(D);
 

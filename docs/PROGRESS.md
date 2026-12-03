@@ -19,7 +19,7 @@
 - [ ] DCR samples issued
 - [x] Sample batches and monthly allocation (MPO stock view)
 - [x] Sample issue at visit (ledger, zero-stock block, per-doctor monthly limit, doctor history)
-- [ ] Sample reconciliation, misuse alerts
+- [x] Sample reconciliation (monthly count, Area Manager approval) and misuse alerts
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense
 - [ ] Targets, incentives

@@ -17,6 +17,10 @@ Samples: SampleBatch(productId, batchNo unique per product, expiry Dhaka day, qt
 
 Sample issue: DcrSample(dcrId, batchId, qty; unique per dcr+batch) is the draft saved with the visit report (replaced on each save). At check-out, in the same transaction, the MPO and doctor rows are locked (FOR UPDATE), the rules re-checked (src/modules/samples/issue-rules.ts: held > 0, not expired, qty ≤ held, doctor month total + visit ≤ sampleLimitPerDoctorPerMonth, month by dcr.checkInAt in Dhaka), then one ISSUE ledger row per line (qty negative, doctorId, dcrId). A failed check rolls back the check-out. Doctor visits only.
 
+Sample reconciliation: SampleCount(mpoId, month, status SUBMITTED|APPROVED|REJECTED, approverId, unique per MPO+month) with SampleCountLine(batchId, systemQty, countedQty). The MPO counts every batch the ledger says they hold (non-zero, no others); systemQty is read under the MPO row lock at submit. The approver is the first manager above the MPO (tour-plans/approver.ts, normally the Area Manager). Approve writes one ADJUST ledger row per off batch (qty = counted − system, countId set); reject lets the MPO resubmit; approved is final.
+
+SampleAlert(key unique, kind DOCTOR_EXCESS|STOCK_MISMATCH, status OPEN|RESOLVED, month, mpoId, doctorId?, countId?, qty, threshold). DOCTOR_EXCESS: after a check-out issues samples, when the doctor's month total (all MPOs) ≥ settings.sampleAlertDoctorPct % of the limit (key doctor:<id>:<month>). STOCK_MISMATCH: a submitted count off by ≥ settings.sampleAlertMismatchUnits units in total (key count:<id>). Managers see alerts for MPOs in their scope (never their own) at /samples/review and resolve them with a note.
+
 Supply: Depot, Distributor, StockItem(depotId, productId, batchNo, expiry, qty), Order(pharmacyId, mpoId, depotId, status, total), OrderItem, Delivery, ReturnClaim, Payment.
 
 Performance: Target(scope, scopeId, productId?, period, type PRIMARY|SECONDARY, valueTarget), SalesImport(CSV rows for primary sales), IncentiveRule, IncentivePeriod(status OPEN|FROZEN), IncentiveResult(mpoId, breakdown Json).

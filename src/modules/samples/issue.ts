@@ -9,7 +9,7 @@ type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
 type Client = Db | Tx;
 
 /** Dhaka month [start, end) of a day, as instants. */
-function monthRange(day: string): { gte: Date; lt: Date } {
+export function monthRange(day: string): { gte: Date; lt: Date } {
   const first = `${day.slice(0, 7)}-01`;
   const [y, m] = first.split("-").map(Number);
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);

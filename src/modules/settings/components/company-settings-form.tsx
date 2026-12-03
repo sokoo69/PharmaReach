@@ -22,8 +22,16 @@ type FormState = {
   photoProofRequired: boolean;
   visitsPerMonth: Record<(typeof DOCTOR_CLASSES)[number], string>;
   sampleLimitPerDoctorPerMonth: string;
+  sampleAlertDoctorPct: string;
+  sampleAlertMismatchUnits: string;
 };
-type ErrorKey = "gpsRadiusM" | "gpsAccuracyM" | "visitsPerMonth" | "sampleLimitPerDoctorPerMonth";
+type ErrorKey =
+  | "gpsRadiusM"
+  | "gpsAccuracyM"
+  | "visitsPerMonth"
+  | "sampleLimitPerDoctorPerMonth"
+  | "sampleAlertDoctorPct"
+  | "sampleAlertMismatchUnits";
 
 const toForm = (s: CompanySettings): FormState => ({
   gpsRadiusM: String(s.gpsRadiusM),
@@ -35,6 +43,8 @@ const toForm = (s: CompanySettings): FormState => ({
     C: String(s.visitsPerMonth.C),
   },
   sampleLimitPerDoctorPerMonth: String(s.sampleLimitPerDoctorPerMonth),
+  sampleAlertDoctorPct: String(s.sampleAlertDoctorPct),
+  sampleAlertMismatchUnits: String(s.sampleAlertMismatchUnits),
 });
 
 /** "" → NaN, so an empty field fails validation instead of becoming 0. */
@@ -103,6 +113,8 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
         C: num(form.visitsPerMonth.C),
       },
       sampleLimitPerDoctorPerMonth: num(form.sampleLimitPerDoctorPerMonth),
+      sampleAlertDoctorPct: num(form.sampleAlertDoctorPct),
+      sampleAlertMismatchUnits: num(form.sampleAlertMismatchUnits),
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], true])));
@@ -190,6 +202,38 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
             onChange={(e) => update({ sampleLimitPerDoctorPerMonth: e.target.value })}
             error={
               errors.sampleLimitPerDoctorPerMonth ? t("errors.range", L.sampleLimit) : undefined
+            }
+          />
+        </div>
+        <div className="max-w-xs">
+          <Input
+            type="number"
+            inputMode="numeric"
+            label={t("sampleAlertDoctorPct")}
+            hint={t("sampleAlertDoctorPctHint")}
+            min={L.sampleAlertDoctorPct.min}
+            max={L.sampleAlertDoctorPct.max}
+            value={form.sampleAlertDoctorPct}
+            onChange={(e) => update({ sampleAlertDoctorPct: e.target.value })}
+            error={
+              errors.sampleAlertDoctorPct ? t("errors.range", L.sampleAlertDoctorPct) : undefined
+            }
+          />
+        </div>
+        <div className="max-w-xs">
+          <Input
+            type="number"
+            inputMode="numeric"
+            label={t("sampleAlertMismatchUnits")}
+            hint={t("sampleAlertMismatchUnitsHint")}
+            min={L.sampleAlertMismatchUnits.min}
+            max={L.sampleAlertMismatchUnits.max}
+            value={form.sampleAlertMismatchUnits}
+            onChange={(e) => update({ sampleAlertMismatchUnits: e.target.value })}
+            error={
+              errors.sampleAlertMismatchUnits
+                ? t("errors.range", L.sampleAlertMismatchUnits)
+                : undefined
             }
           />
         </div>

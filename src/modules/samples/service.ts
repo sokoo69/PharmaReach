@@ -270,7 +270,7 @@ export async function listAllocations(
     }));
 }
 
-async function mpoIdsInScope(territoryIds: string[]): Promise<string[]> {
+export async function mpoIdsInScope(territoryIds: string[]): Promise<string[]> {
   const t = dayToDate(today());
   const rows = await db.territoryAssignment.findMany({
     where: {

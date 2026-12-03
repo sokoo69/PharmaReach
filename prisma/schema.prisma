@@ -131,6 +131,9 @@ model Tenant {
   sampleAllocations    SampleAllocation[]
   sampleLedger         SampleLedger[]
   dcrSamples           DcrSample[]
+  sampleCounts         SampleCount[]
+  sampleCountLines     SampleCountLine[]
+  sampleAlerts         SampleAlert[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -206,6 +209,10 @@ model User {
   sampleAllocations    SampleAllocation[]
   sampleLedger         SampleLedger[]        @relation("SampleLedgerMpo")
   sampleLedgerCreated  SampleLedger[]        @relation("SampleLedgerBy")
+  sampleCounts         SampleCount[]         @relation("SampleCountMpo")
+  sampleCountsToReview SampleCount[]         @relation("SampleCountApprover")
+  sampleAlerts         SampleAlert[]         @relation("SampleAlertMpo")
+  sampleAlertsResolved SampleAlert[]         @relation("SampleAlertResolver")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -416,6 +423,7 @@ model Doctor {
   tourPlanItems TourPlanItem[]
   dcrs          Dcr[]
   sampleLedger  SampleLedger[]
+  sampleAlerts  SampleAlert[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -670,10 +678,11 @@ model SampleBatch {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  tenant     Tenant         @relation(fields: [tenantId], references: [id])
-  product    Product        @relation(fields: [productId], references: [id])
+  tenant     Tenant            @relation(fields: [tenantId], references: [id])
+  product    Product           @relation(fields: [productId], references: [id])
   ledger     SampleLedger[]
   dcrSamples DcrSample[]
+  countLines SampleCountLine[]
 
   @@unique([tenantId, productId, batchNo])
   @@index([tenantId, expiry])
@@ -713,16 +722,19 @@ model SampleLedger {
   month       String?
   doctorId    String?
   dcrId       String?
+  /// ADJUST rows from an approved monthly count.
+  countId     String?
   note        String?
   createdById String
   createdAt   DateTime         @default(now())
 
-  tenant    Tenant      @relation(fields: [tenantId], references: [id])
-  mpo       User        @relation("SampleLedgerMpo", fields: [mpoId], references: [id])
-  createdBy User        @relation("SampleLedgerBy", fields: [createdById], references: [id])
-  batch     SampleBatch @relation(fields: [batchId], references: [id])
-  doctor    Doctor?     @relation(fields: [doctorId], references: [id])
-  dcr       Dcr?        @relation(fields: [dcrId], references: [id])
+  tenant    Tenant       @relation(fields: [tenantId], references: [id])
+  mpo       User         @relation("SampleLedgerMpo", fields: [mpoId], references: [id])
+  createdBy User         @relation("SampleLedgerBy", fields: [createdById], references: [id])
+  batch     SampleBatch  @relation(fields: [batchId], references: [id])
+  doctor    Doctor?      @relation(fields: [doctorId], references: [id])
+  dcr       Dcr?         @relation(fields: [dcrId], references: [id])
+  count     SampleCount? @relation(fields: [countId], references: [id])
 
   @@index([tenantId, mpoId, batchId])
   @@index([tenantId, batchId, type])
@@ -743,4 +755,96 @@ model DcrSample {
   batch  SampleBatch @relation(fields: [batchId], references: [id])
 
   @@unique([dcrId, batchId])
+}
+
+enum SampleCountStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+/// Monthly physical count of an MPO's samples (one per MPO per month). systemQty is the ledger stock
+/// when the count was submitted; the difference (counted − system) becomes ADJUST ledger rows when
+/// the approver (the MPO's Area Manager, see tour-plans/approver.ts) approves. Rejected counts can be
+/// submitted again. Rules: src/modules/samples/reconcile.ts.
+model SampleCount {
+  id           String            @id @default(cuid())
+  tenantId     String            @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId        String
+  month        String
+  status       SampleCountStatus @default(SUBMITTED)
+  note         String?
+  approverId   String
+  submittedAt  DateTime          @default(now())
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id])
+  mpo      User              @relation("SampleCountMpo", fields: [mpoId], references: [id])
+  approver User              @relation("SampleCountApprover", fields: [approverId], references: [id])
+  lines    SampleCountLine[]
+  ledger   SampleLedger[]
+  alerts   SampleAlert[]
+
+  @@unique([tenantId, mpoId, month])
+  @@index([tenantId, approverId, status])
+}
+
+model SampleCountLine {
+  id         String @id @default(cuid())
+  tenantId   String @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  countId    String
+  batchId    String
+  systemQty  Int
+  countedQty Int
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id])
+  count  SampleCount @relation(fields: [countId], references: [id], onDelete: Cascade)
+  batch  SampleBatch @relation(fields: [batchId], references: [id])
+
+  @@unique([countId, batchId])
+}
+
+enum SampleAlertKind {
+  /// A doctor got close to (or reached) the monthly sample limit.
+  DOCTOR_EXCESS
+  /// A monthly count differs from the ledger by more than the threshold.
+  STOCK_MISMATCH
+}
+
+enum SampleAlertStatus {
+  OPEN
+  RESOLVED
+}
+
+/// Possible sample misuse, for managers whose scope covers the MPO. `key` makes raising idempotent
+/// (one alert per doctor per month, one per count); qty is the latest value that crossed threshold.
+model SampleAlert {
+  id           String            @id @default(cuid())
+  tenantId     String            @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  key          String
+  kind         SampleAlertKind
+  status       SampleAlertStatus @default(OPEN)
+  month        String
+  mpoId        String
+  doctorId     String?
+  countId      String?
+  qty          Int
+  threshold    Int
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolveNote  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  tenant     Tenant       @relation(fields: [tenantId], references: [id])
+  mpo        User         @relation("SampleAlertMpo", fields: [mpoId], references: [id])
+  resolvedBy User?        @relation("SampleAlertResolver", fields: [resolvedById], references: [id])
+  doctor     Doctor?      @relation(fields: [doctorId], references: [id])
+  count      SampleCount? @relation(fields: [countId], references: [id])
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status, createdAt])
 }

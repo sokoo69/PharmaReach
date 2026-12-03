@@ -7,7 +7,13 @@ import type {
   BatchDto,
   BatchInput,
   BatchUpdateInput,
+  CountDecisionInput,
+  CountInput,
   MpoStock,
+  MyCountScreen,
+  SampleAlertDto,
+  SampleAlertStatus,
+  SampleCountDto,
 } from "./schema";
 
 const unwrap = <T>(res: ApiEnvelope<T>) => res.data;
@@ -55,6 +61,40 @@ export const samplesApi = baseApi.injectEndpoints({
       transformResponse: unwrap<DoctorSampleHistory>,
       providesTags: [ALL],
     }),
+    getMyCount: build.query<MyCountScreen, void>({
+      query: () => "samples/counts/mine",
+      transformResponse: unwrap<MyCountScreen>,
+      providesTags: [ALL],
+    }),
+    submitCount: build.mutation<SampleCountDto, CountInput>({
+      query: (body) => ({ url: "samples/counts/mine", method: "POST", body }),
+      transformResponse: unwrap<SampleCountDto>,
+      invalidatesTags: [ALL],
+    }),
+    listCountsToReview: build.query<SampleCountDto[], void>({
+      query: () => "samples/counts",
+      transformResponse: unwrap<SampleCountDto[]>,
+      providesTags: [ALL],
+    }),
+    decideCount: build.mutation<SampleCountDto, { id: string; body: CountDecisionInput }>({
+      query: ({ id, body }) => ({ url: `samples/counts/${id}/decision`, method: "POST", body }),
+      transformResponse: unwrap<SampleCountDto>,
+      invalidatesTags: [ALL],
+    }),
+    listSampleAlerts: build.query<SampleAlertDto[], SampleAlertStatus>({
+      query: (status) => ({ url: "samples/alerts", params: { status } }),
+      transformResponse: unwrap<SampleAlertDto[]>,
+      providesTags: [ALL],
+    }),
+    resolveSampleAlert: build.mutation<SampleAlertDto, { id: string; note: string }>({
+      query: ({ id, note }) => ({
+        url: `samples/alerts/${id}/resolve`,
+        method: "POST",
+        body: { note },
+      }),
+      transformResponse: unwrap<SampleAlertDto>,
+      invalidatesTags: [ALL],
+    }),
     getSampleOptions: build.query<SampleOptions, void>({
       query: () => "samples/options",
       transformResponse: unwrap<SampleOptions>,
@@ -71,4 +111,10 @@ export const {
   useGetStockQuery,
   useGetSampleOptionsQuery,
   useGetDoctorSamplesQuery,
+  useGetMyCountQuery,
+  useSubmitCountMutation,
+  useListCountsToReviewQuery,
+  useDecideCountMutation,
+  useListSampleAlertsQuery,
+  useResolveSampleAlertMutation,
 } = samplesApi;
