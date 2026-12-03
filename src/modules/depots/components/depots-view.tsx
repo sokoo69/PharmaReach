@@ -1,8 +1,9 @@
 "use client";
 
-import { Pencil, Plus, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { MapPin, Pencil, Plus, Search, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,12 +17,19 @@ import {
   useDeleteDepotMutation,
   useEndDepotAssignmentMutation,
   useGetDepotOptionsQuery,
+  useSetDepotCoverageMutation,
   useListDepotsQuery,
   useUpdateDepotMutation,
 } from "../api";
 import { depotInputSchema, type DepotDto } from "../schema";
 
-const REASONS = ["code_taken", "depot_in_use", "already_assigned", "start_before_current"] as const;
+const REASONS = [
+  "code_taken",
+  "depot_in_use",
+  "already_assigned",
+  "start_before_current",
+  "node_taken",
+] as const;
 
 function useFailure() {
   const t = useTranslations("depotsPage");
@@ -41,6 +49,7 @@ export function DepotsView({ canManage }: { canManage: boolean }) {
   const { data, error } = useListDepotsQuery({});
   const [editing, setEditing] = useState<DepotDto | "new" | null>(null);
   const [staffOf, setStaffOf] = useState<DepotDto | null>(null);
+  const [coverageOf, setCoverageOf] = useState<DepotDto | null>(null);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -113,6 +122,24 @@ export function DepotsView({ canManage }: { canManage: boolean }) {
                   </Button>
                 )}
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-slate-600">{t("coverage")}:</span>
+                {d.coverage.length === 0 ? (
+                  <span className="text-amber-700">{t("noCoverage")}</span>
+                ) : (
+                  d.coverage.map((n) => (
+                    <span key={n.id} className="rounded bg-slate-100 px-2 py-0.5">
+                      {n.name}
+                    </span>
+                  ))
+                )}
+                {canManage && (
+                  <Button variant="secondary" size="sm" onClick={() => setCoverageOf(d)}>
+                    <MapPin className="size-4" aria-hidden />
+                    {t("manageCoverage")}
+                  </Button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -126,7 +153,109 @@ export function DepotsView({ canManage }: { canManage: boolean }) {
           onClose={() => setStaffOf(null)}
         />
       )}
+      {coverageOf && <CoverageModal depot={coverageOf} onClose={() => setCoverageOf(null)} />}
     </div>
+  );
+}
+
+/** Org units whose pharmacies order from this depot (a unit covers its whole subtree). */
+function CoverageModal({ depot, onClose }: { depot: DepotDto; onClose: () => void }) {
+  const t = useTranslations("depotsPage");
+  const tCommon = useTranslations("common");
+  const tType = useTranslations("orgPage.types");
+  const failure = useFailure();
+  const { data: options } = useGetDepotOptionsQuery();
+  const [save, state] = useSetDepotCoverageMutation();
+  const [picked, setPicked] = useState(() => new Set(depot.coverage.map((n) => n.id)));
+  const [q, setQ] = useState("");
+  const nodes = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return (options?.nodes ?? []).filter(
+      (n) => !term || `${n.code} ${n.name}`.toLowerCase().includes(term),
+    );
+  }, [options, q]);
+  const toggle = (id: string, on: boolean) =>
+    setPicked((s) => {
+      const next = new Set(s);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  return (
+    <Modal
+      open
+      size="lg"
+      onClose={onClose}
+      title={t("coverageTitle", { name: depot.name })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {tCommon("cancel")}
+          </Button>
+          <Button
+            loading={state.isLoading}
+            onClick={() =>
+              void save({ id: depot.id, nodeIds: [...picked] })
+                .unwrap()
+                .then(onClose, () => undefined)
+            }
+          >
+            {tCommon("save")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-slate-600">{t("coverageHint")}</p>
+        {state.error && (
+          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-700">
+            {failure(state.error)}
+          </p>
+        )}
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            aria-label={t("searchUnits")}
+            placeholder={t("searchUnits")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        {!options ? (
+          <p className="text-slate-500">{tCommon("loading")}</p>
+        ) : (
+          <ul className="flex max-h-[50vh] flex-col divide-y divide-slate-100 overflow-y-auto">
+            {nodes.map((n) => {
+              const other = n.depotId !== null && n.depotId !== depot.id;
+              return (
+                <li key={n.id} className="py-2">
+                  <Checkbox
+                    checked={picked.has(n.id)}
+                    disabled={other}
+                    onChange={(e) => toggle(n.id, e.target.checked)}
+                    label={
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{n.name}</span>
+                        <span className="font-mono text-xs text-slate-500">{n.code}</span>
+                        <span className="text-xs text-slate-500">
+                          {tType(n.type as "TERRITORY")}
+                        </span>
+                        {other && <span className="text-xs text-amber-700">{t("otherDepot")}</span>}
+                      </span>
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </Modal>
   );
 }
 

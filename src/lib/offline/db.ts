@@ -10,20 +10,21 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type {
   OfflineDayPlan,
   OfflineDoctor,
+  OfflinePharmacy,
   OfflineProduct,
   OfflineSampleLine,
 } from "@/modules/mpo/schema";
 import type { OutboxRecord } from "./outbox-types";
 
 export const OFFLINE_DB_NAME = "pharmareach";
-const VERSION = 2;
+const VERSION = 3;
 
 export type SyncMeta = {
   userId: string;
   tenantId: string;
   /** When this device last synced (ISO). */
   syncedAt: string;
-  counts: { doctors: number; products: number; todayItems: number };
+  counts: { doctors: number; products: number; todayItems: number; pharmacies?: number };
   /** Company GPS rules at sync time (absent in data saved by older app versions). */
   rules?: { radiusM: number; maxAccuracyM: number; photoRequired?: boolean; sampleLimit?: number };
   /** The MPO's own sample stock at sync time (small, so it lives with the sync record). */
@@ -33,6 +34,7 @@ export type SyncMeta = {
 interface OfflineSchema extends DBSchema {
   doctors: { key: string; value: OfflineDoctor; indexes: { byName: string } };
   products: { key: string; value: OfflineProduct; indexes: { byName: string } };
+  pharmacies: { key: string; value: OfflinePharmacy; indexes: { byName: string } };
   /** Keyed by Dhaka day; only today's plan is kept. */
   plans: { key: string; value: OfflineDayPlan };
   meta: { key: "sync"; value: SyncMeta };
@@ -67,6 +69,9 @@ export function getOfflineDb(): Promise<OfflineDb> {
       }
       if (oldVersion < 2) {
         db.createObjectStore("outbox", { keyPath: "opId" }).createIndex("byCreatedAt", "createdAt");
+      }
+      if (oldVersion < 3) {
+        db.createObjectStore("pharmacies", { keyPath: "id" }).createIndex("byName", "name");
       }
     },
     // Another tab upgraded the schema: drop this connection so it can proceed.

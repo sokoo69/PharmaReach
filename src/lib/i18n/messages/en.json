@@ -122,7 +122,6 @@
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
     "plannedVsActual": "Planned vs actual",
-    "ordersSoon": "Pharmacy orders are coming soon. Meanwhile, here is the price list, available offline.",
     "checkIn": "Check in"
   },
   "dcr": {
@@ -303,7 +302,8 @@
       "dcr_check_in": "Check-in",
       "dcr_report": "Visit report",
       "dcr_photo": "Photo",
-      "dcr_check_out": "Check-out"
+      "dcr_check_out": "Check-out",
+      "order_create": "Order"
     },
     "codes": {
       "open_visit": "Another visit was still open at that time.",
@@ -321,7 +321,10 @@
       "insufficient_stock": "You do not hold that many samples of a batch.",
       "batch_expired": "A sample batch has expired.",
       "sample_limit": "This doctor would get more samples this month than allowed.",
-      "samples_doctor_only": "Samples can be given on doctor visits only."
+      "samples_doctor_only": "Samples can be given on doctor visits only.",
+      "pharmacy_not_active": "The pharmacy is inactive or blocked.",
+      "no_depot": "No depot serves this pharmacy's area yet. Ask the admin, then retry.",
+      "product_unavailable": "A product in the order is no longer sold."
     }
   },
   "samples": {
@@ -1379,11 +1382,19 @@
     "person": "Person",
     "startDate": "Start date",
     "assign": "Assign",
+    "coverage": "Serves",
+    "noCoverage": "No area yet: orders cannot reach this depot",
+    "manageCoverage": "Areas",
+    "coverageTitle": "Areas served by {name}",
+    "coverageHint": "Pharmacy orders go to the depot covering the pharmacy's unit or the nearest unit above it. A unit can belong to one depot.",
+    "searchUnits": "Search units",
+    "otherDepot": "Another depot",
     "errors": {
       "code_taken": "This code is already used.",
       "depot_in_use": "This depot still has stock or active distributors.",
       "already_assigned": "This person already works at this depot.",
-      "start_before_current": "The start date must be after their current assignment began."
+      "start_before_current": "The start date must be after their current assignment began.",
+      "node_taken": "An area is already served by another depot."
     }
   },
   "distributorsPage": {
@@ -1485,6 +1496,58 @@
       "expiry_mismatch": "This batch is already in stock with a different expiry date.",
       "too_much": "That quantity is too large.",
       "below_zero": "Stock cannot go below zero."
+    }
+  },
+  "orders": {
+    "title": "Orders",
+    "newOrder": "New order",
+    "pickPharmacy": "Choose pharmacy",
+    "searchPharmacies": "Search pharmacies by name, address or territory",
+    "noSavedPharmacies": "No pharmacies saved yet. Sync while online.",
+    "refine": "Showing {shown} of {total}. Type to narrow the list.",
+    "dueShort": "Due {due}",
+    "change": "Change pharmacy",
+    "creditTitle": "Credit",
+    "creditLimit": "Credit limit",
+    "due": "Due",
+    "available": "Available",
+    "creditAsOfSync": "As of the last sync. The depot checks the latest figures.",
+    "cannotOrder": "This pharmacy is {status}. It cannot order now.",
+    "pharmacyStatus": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "BLOCKED": "Blocked"
+    },
+    "products": "Products",
+    "searchProducts": "Search products",
+    "noSavedProducts": "No products saved yet. Sync while online.",
+    "focus": "Focus product",
+    "qtyFor": "Quantity of {name}",
+    "less": "Less",
+    "more": "More",
+    "note": "Note for the depot (optional)",
+    "overLimit": "This order goes over the credit limit. It will be held for approval.",
+    "lines": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "clear": "Clear quantities",
+    "place": "Place order",
+    "onPhone": "Waiting on this phone",
+    "queued": "Not sent yet",
+    "refused": "Refused",
+    "seeSync": "See why on the sync screen",
+    "filter": "Filter by status",
+    "all": "All",
+    "listOffline": "Sent orders show here when you are online.",
+    "loading": "Loading…",
+    "empty": "No orders yet.",
+    "summary": "{count, plural, one {# product} other {# products}} · {total} · {depot}",
+    "showMore": "Show more",
+    "status": {
+      "PENDING": "Pending",
+      "CREDIT_HOLD": "Credit hold",
+      "CONFIRMED": "Confirmed",
+      "DISPATCHED": "Dispatched",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
     }
   }
 }

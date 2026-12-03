@@ -86,15 +86,30 @@ export async function discard(opId: string): Promise<void> {
   notifyOutbox();
 }
 
-/** Conflict screen: try a refused write again (e.g. after the admin fixed the cause). */
+/**
+ * Conflict screen: try a refused write again (e.g. after the admin fixed the cause). The server
+ * remembers a refusal per opId, so a write whose payload is idempotent by itself (an order, keyed
+ * by its clientUuid) is resent under a fresh opId; other writes keep theirs.
+ */
 export async function retryRecord(opId: string): Promise<void> {
-  await updateRecord(opId, {
+  const reset = {
     status: "pending",
     attempts: 0,
     nextAttemptAt: 0,
     conflict: undefined,
     lastError: undefined,
-  });
+  } as const;
+  const db = await getOfflineDb();
+  const current = await db.get("outbox", opId);
+  if (current?.op.type === "order.create") {
+    const fresh = crypto.randomUUID();
+    const tx = db.transaction("outbox", "readwrite");
+    await tx.store.delete(opId);
+    await tx.store.put({ ...current, ...reset, opId: fresh, op: { ...current.op, opId: fresh } });
+    await tx.done;
+  } else {
+    await updateRecord(opId, reset);
+  }
   notifyOutbox();
 }
 

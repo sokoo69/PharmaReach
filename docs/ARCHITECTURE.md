@@ -30,6 +30,7 @@ prisma/schema.prisma, prisma/seed.ts
 - Predefined roles + custom role builder (Role, RolePermission tables).
 - Row scope: MPO limited to own territory, Area Manager to own area, and so on, via scope helper (src/modules/assignments/scope.ts: getTerritoryScope + territoryWhere). Based on today's assignments; org:national sees all; no assignment sees nothing. Out-of-scope rows read as NOT_FOUND.
 - Depot scope (src/modules/depots/scope.ts): org:national or depot:manage see every depot; anyone else (Depot Manager, staff) only the depot they are assigned to today via DepotAssignment. Stock and distributors follow their depot.
+- Orders (src/modules/orders): visible by territory scope (MPO: own territory) or by depot scope (Depot Manager: orders routed to their depot). Routing uses DepotCoverage, managed per depot at /depots.
 
 ## API style
 
@@ -40,10 +41,10 @@ prisma/schema.prisma, prisma/seed.ts
 
 - MPO app lives at /m (src/app/(mpo)); people holding a territory today are sent there from /dashboard.
 - Service worker: Serwist via @serwist/turbopack, source src/app/sw.ts, served by src/app/serwist/[path]/route.ts (built at runtime on first request because cacheComponents blocks the static segment config; esbuild + serwist are runtime dependencies). It precaches the app shell and /offline, caches pages network-first, and never caches /api/* (tenant data must not outlive the user in Cache Storage).
-- Master data offline: IndexedDB via idb (src/lib/offline): doctors (own scope), products, today's plan, from GET /api/v1/me/offline-bundle. Synced on open (max every 15 min), on reconnect and on demand. A sync replaces every store, so another user's data never mixes; sign-out (and a 401) wipes IndexedDB and runtime caches.
+- Master data offline: IndexedDB via idb (src/lib/offline): doctors and pharmacies with credit (own scope), products, today's plan, from GET /api/v1/me/offline-bundle. Synced on open (max every 15 min), on reconnect and on demand. A sync replaces every store, so another user's data never mixes; sign-out (and a 401) wipes IndexedDB and runtime caches.
 - Writes go to an IndexedDB queue (idb). Each record has clientUuid. Server is idempotent on clientUuid.
 - Sync on reconnect, oldest first. Conflicts: drafts last-write-wins; stock or order conflicts are rejected and shown in a conflict list for the user.
-- Implementation: every MPO write is queued first (src/lib/offline/outbox.ts, IndexedDB store "outbox", records carry userId) and sent by src/lib/offline/engine.ts to POST /api/v1/sync (src/modules/sync). Ops: dcr.check_in / dcr.report / dcr.photo (multipart `file:<opId>`) / dcr.check_out; later ops reference the visit by its check-in clientUuid.
+- Implementation: every MPO write is queued first (src/lib/offline/outbox.ts, IndexedDB store "outbox", records carry userId) and sent by src/lib/offline/engine.ts to POST /api/v1/sync (src/modules/sync). Ops: dcr.check_in / dcr.report / dcr.photo (multipart `file:<opId>`) / dcr.check_out; later ops reference the visit by its check-in clientUuid. order.create carries the order's clientUuid; retrying a refused order resends it under a new opId (the order itself is idempotent on clientUuid), so it can succeed once the cause is fixed (e.g. a depot now covers the area).
 - Idempotency: SyncOp table, unique (tenantId, opId); a replay returns the stored outcome (applied -> "duplicate", rejected -> same conflict). Dcr.clientUuid is unique too.
 - Order and retry: oldest first; a write in backoff holds back the ones after it. Backoff 5 s doubling to 15 min, ±20% jitter. Server "retry" (5xx-like) stops the batch; rule failures (4xx) become conflicts on the /m/sync screen (retry or discard).
 - Time: queued writes keep device time if within 5 min ahead / 7 days old (src/modules/sync/clock.ts); outside is a conflict. Late writes get flags.sync { receivedAt, delayMin }. Report and photo edits are last-write-wins by device time.

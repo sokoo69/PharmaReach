@@ -7,6 +7,7 @@ import { can } from "@/lib/rbac";
 import { Prisma } from "@/generated/prisma/client";
 import { saveReport, savePhoto } from "@/modules/dcr/report";
 import { checkIn, checkOut, visitIdByClientUuid } from "@/modules/dcr/service";
+import { createOrder } from "@/modules/orders/service";
 import { checkClientTime } from "./clock";
 import { syncOpSchema, type SyncOp, type SyncOpResult } from "./schema";
 
@@ -18,6 +19,7 @@ const PERMISSION: Record<SyncOp["type"], Permission> = {
   "dcr.report": PERMS.dcr.create,
   "dcr.photo": PERMS.dcr.create,
   "dcr.check_out": PERMS.dcr.create,
+  "order.create": PERMS.order.create,
 };
 
 type Claim = { kind: "claimed" } | { kind: "done"; result: SyncOpResult };
@@ -107,6 +109,10 @@ async function run(
       const { visit, ...fix } = op.payload;
       const v = await checkOut(user, await visitIdByClientUuid(user, visit), fix, meta, at);
       return { visitId: v.id };
+    }
+    case "order.create": {
+      const o = await createOrder(user, op.payload, meta, at);
+      return { orderId: o.id, orderNo: o.orderNo, status: o.status };
     }
   }
 }

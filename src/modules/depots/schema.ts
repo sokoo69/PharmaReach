@@ -57,6 +57,18 @@ export type DepotDto = {
   /** Assigned today. */
   staff: DepotStaff[];
   distributorCount: number;
+  /** Org units whose pharmacies' orders go to this depot (their whole subtree, unless a lower unit has its own depot). */
+  coverage: CoverageNode[];
 };
 
-export type DepotOptions = { users: { id: string; name: string; phone: string | null }[] };
+export type CoverageNode = { id: string; code: string; name: string; type: string };
+
+export const coverageInputSchema = z.object({
+  nodeIds: z.array(z.string().min(1).max(40)).max(500),
+});
+
+export type DepotOptions = {
+  users: { id: string; name: string; phone: string | null }[];
+  /** Org units a depot can cover, with the depot covering each now (if any). */
+  nodes: (CoverageNode & { depotId: string | null })[];
+};

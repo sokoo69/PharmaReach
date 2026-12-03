@@ -18,6 +18,17 @@ const bundle = (userId: string, doctors: string[]): OfflineBundle => ({
     chambers: [],
   })),
   products: [{ id: "p1", code: "NAP", name: "Napa", price: "1.20", isFocus: true }],
+  pharmacies: [
+    {
+      id: `${userId}-ph1`,
+      name: "Lazz Pharma",
+      address: "Dhanmondi",
+      territoryCode: "T1",
+      status: "ACTIVE",
+      creditLimit: "50000.00",
+      dueAmount: "1200.00",
+    },
+  ],
   today: { date: "2026-11-25", planStatus: "APPROVED", items: [] },
   rules: { radiusM: 100, maxAccuracyM: 50, photoRequired: false, sampleLimit: 10 },
   sampleStock: [],

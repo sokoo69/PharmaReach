@@ -67,13 +67,13 @@ async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan>
 }
 
 /**
- * Data the MPO app keeps in IndexedDB: doctors in the user's territory scope, active products,
- * and today's plan. Same scope rules as the online screens.
+ * Data the MPO app keeps in IndexedDB: doctors and pharmacies in the user's territory scope,
+ * active products, and today's plan. Same scope rules as the online screens.
  */
 export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle> {
   const scope = await getTerritoryScope(user);
   const today = dhakaDate(new Date());
-  const [doctors, products, plan, settings, sampleStock] = await Promise.all([
+  const [doctors, products, pharmacies, plan, settings, sampleStock] = await Promise.all([
     db.doctor.findMany({
       where: { deletedAt: null, ...territoryWhere(scope) },
       select: {
@@ -91,6 +91,19 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
       where: { deletedAt: null },
       select: { id: true, code: true, name: true, price: true, isFocus: true },
       orderBy: [{ isFocus: "desc" }, { name: "asc" }],
+    }),
+    db.pharmacy.findMany({
+      where: { deletedAt: null, ...territoryWhere(scope) },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        status: true,
+        creditLimit: true,
+        dueAmount: true,
+        territory: { select: { code: true } },
+      },
+      orderBy: { name: "asc" },
     }),
     todayPlan(user.id, today),
     getCompanySettings(),
@@ -110,6 +123,15 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
       chambers: storedChambers.parse(d.chambers),
     })),
     products: products.map((p) => ({ ...p, price: p.price.toFixed(2) })),
+    pharmacies: pharmacies.map((p) => ({
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      territoryCode: p.territory.code,
+      status: p.status,
+      creditLimit: p.creditLimit.toFixed(2),
+      dueAmount: p.dueAmount.toFixed(2),
+    })),
     today: plan,
     rules: {
       radiusM: settings.gpsRadiusM,

@@ -14,6 +14,16 @@ export const depotsApi = baseApi.injectEndpoints({
     getDepotOptions: build.query<DepotOptions, void>({
       query: () => "depots/options",
       transformResponse: unwrap<DepotOptions>,
+      providesTags: [{ type: "Depot", id: "OPTIONS" }],
+    }),
+    setDepotCoverage: build.mutation<DepotDto, { id: string; nodeIds: string[] }>({
+      query: ({ id, nodeIds }) => ({
+        url: `depots/${id}/coverage`,
+        method: "PUT",
+        body: { nodeIds },
+      }),
+      transformResponse: unwrap<DepotDto>,
+      invalidatesTags: [LIST, { type: "Depot", id: "OPTIONS" }],
     }),
     createDepot: build.mutation<DepotDto, DepotInput>({
       query: (body) => ({ url: "depots", method: "POST", body }),
@@ -44,6 +54,7 @@ export const depotsApi = baseApi.injectEndpoints({
 export const {
   useListDepotsQuery,
   useGetDepotOptionsQuery,
+  useSetDepotCoverageMutation,
   useCreateDepotMutation,
   useUpdateDepotMutation,
   useDeleteDepotMutation,

@@ -10,7 +10,7 @@ import {
   type SyncMeta,
 } from "./db";
 
-const STORES = ["doctors", "products", "plans", "meta"] as const;
+const STORES = ["doctors", "products", "pharmacies", "plans", "meta"] as const;
 
 /** Automatic syncs are skipped when the last one is newer than this. "Sync now" always runs. */
 export const SYNC_INTERVAL_MS = 15 * 60 * 1000;
@@ -44,19 +44,22 @@ export async function saveBundle(bundle: OfflineBundle): Promise<SyncMeta> {
       doctors: bundle.doctors.length,
       products: bundle.products.length,
       todayItems: bundle.today.items.length,
+      pharmacies: bundle.pharmacies.length,
     },
     rules: bundle.rules,
     sampleStock: bundle.sampleStock,
   };
-  const tx = db.transaction(["doctors", "products", "plans", "meta"], "readwrite");
+  const tx = db.transaction(STORES, "readwrite");
   await Promise.all([
     tx.objectStore("doctors").clear(),
     tx.objectStore("products").clear(),
+    tx.objectStore("pharmacies").clear(),
     tx.objectStore("plans").clear(),
   ]);
   await Promise.all([
     ...bundle.doctors.map((d) => tx.objectStore("doctors").put(d)),
     ...bundle.products.map((p) => tx.objectStore("products").put(p)),
+    ...bundle.pharmacies.map((p) => tx.objectStore("pharmacies").put(p)),
     tx.objectStore("plans").put(bundle.today),
     tx.objectStore("meta").put(meta, "sync"),
   ]);

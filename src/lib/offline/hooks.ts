@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { OfflineDayPlan, OfflineDoctor, OfflineProduct } from "@/modules/mpo/schema";
+import type {
+  OfflineDayPlan,
+  OfflineDoctor,
+  OfflinePharmacy,
+  OfflineProduct,
+} from "@/modules/mpo/schema";
 import { getOfflineDb, offlineSupported, type SyncMeta } from "./db";
 import { onOfflineDataChange, readSyncMeta } from "./sync";
 
@@ -43,11 +48,14 @@ const readDoctors = async (): Promise<OfflineDoctor[]> =>
   offlineSupported() ? (await getOfflineDb()).getAllFromIndex("doctors", "byName") : [];
 const readProducts = async (): Promise<OfflineProduct[]> =>
   offlineSupported() ? (await getOfflineDb()).getAllFromIndex("products", "byName") : [];
+const readPharmacies = async (): Promise<OfflinePharmacy[]> =>
+  offlineSupported() ? (await getOfflineDb()).getAllFromIndex("pharmacies", "byName") : [];
 const readToday = async (): Promise<OfflineDayPlan | null> =>
   offlineSupported() ? ((await (await getOfflineDb()).getAll("plans"))[0] ?? null) : null;
 
 export const useOfflineDoctors = () => useOfflineQuery(readDoctors);
 export const useOfflineProducts = () => useOfflineQuery(readProducts);
+export const useOfflinePharmacies = () => useOfflineQuery(readPharmacies);
 /** The saved plan day (normally today; older if the device has not synced since). */
 export const useOfflineToday = () => useOfflineQuery(readToday);
 export const useSyncMeta = () => useOfflineQuery<SyncMeta | null>(readSyncMeta);

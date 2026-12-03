@@ -28,6 +28,9 @@ const KNOWN = [
   "batch_expired",
   "sample_limit",
   "samples_doctor_only",
+  "pharmacy_not_active",
+  "no_depot",
+  "product_unavailable",
 ] as const;
 
 /** Waiting writes (with retry timing) and refused ones (with retry / discard). */

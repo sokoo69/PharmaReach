@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { checkInSchema, checkOutSchema, reportSchema } from "@/modules/dcr/schema";
+import { orderInputSchema } from "@/modules/orders/schema";
 
 /**
  * One queued write. opId: unique per write (idempotency key). at: device time it happened.
@@ -23,6 +24,8 @@ export const syncOpSchema = z.discriminatedUnion("type", [
     type: z.literal("dcr.check_out"),
     payload: z.object({ visit }).and(checkOutSchema),
   }),
+  /** A pharmacy order; payload.clientUuid makes a resend a no-op. */
+  z.object({ ...base, type: z.literal("order.create"), payload: orderInputSchema }),
 ]);
 export type SyncOpInput = z.input<typeof syncOpSchema>;
 export type SyncOp = z.output<typeof syncOpSchema>;

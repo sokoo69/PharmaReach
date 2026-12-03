@@ -9,6 +9,8 @@ export type OfflineBundle = {
   generatedAt: string;
   doctors: OfflineDoctor[];
   products: OfflineProduct[];
+  /** Pharmacies in the user's territory scope, with credit, for order taking. */
+  pharmacies: OfflinePharmacy[];
   today: OfflineDayPlan;
   /** Company GPS rules, for the check-in preview (the server re-checks). */
   rules: { radiusM: number; maxAccuracyM: number; photoRequired: boolean; sampleLimit: number };
@@ -40,6 +42,17 @@ export type OfflineDoctor = {
     lng: number;
     hours: { days: Weekday[]; from: string; to: string }[];
   }[];
+};
+
+export type OfflinePharmacy = {
+  id: string;
+  name: string;
+  address: string;
+  territoryCode: string;
+  status: "ACTIVE" | "INACTIVE" | "BLOCKED";
+  /** Decimal strings, as of the last sync. */
+  creditLimit: string;
+  dueAmount: string;
 };
 
 export type OfflineProduct = {

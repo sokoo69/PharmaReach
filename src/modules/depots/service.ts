@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
 import type { DepotData, DepotDto, DepotOptions, DepotStaff } from "./schema";
+import type { z } from "zod";
+import type { coverageInputSchema } from "./schema";
 import { depotInScope, getDepotScope } from "./scope";
 
 const todayDate = () => dayToDate(dhakaDate(new Date()));
@@ -20,6 +22,10 @@ const select = {
   address: true,
   phone: true,
   _count: { select: { distributors: { where: { deletedAt: null } } } },
+  coverage: {
+    select: { node: { select: { id: true, code: true, name: true, type: true } } },
+    orderBy: { node: { name: "asc" } },
+  },
 } satisfies Prisma.DepotSelect;
 type Row = Prisma.DepotGetPayload<{ select: typeof select }>;
 
@@ -42,6 +48,7 @@ async function withStaff(rows: Row[]): Promise<DepotDto[]> {
     address: r.address,
     phone: r.phone,
     distributorCount: r._count.distributors,
+    coverage: r.coverage.map((c) => c.node),
     staff: assignments
       .filter((a) => a.depotId === r.id)
       .map((a): DepotStaff => ({
@@ -153,6 +160,8 @@ export async function deleteDepot(
   }
   await db.$transaction(async (tx) => {
     await tx.depot.update({ where: { id }, data: { deletedAt: new Date() } });
+    // Its org units become free for another depot.
+    await tx.depotCoverage.deleteMany({ where: { depotId: id } });
     // Close staff assignments from today (history is kept).
     await tx.depotAssignment.updateMany({
       where: { depotId: id, endDate: null },
@@ -241,13 +250,88 @@ export async function endDepotAssignment(
   });
 }
 
-/** People who can be assigned to a depot. */
+/** People who can be assigned to a depot, and org units a depot can cover. */
 export async function getDepotOptions(): Promise<DepotOptions> {
-  const users = await db.user.findMany({
-    where: { deletedAt: null, status: "ACTIVE" },
-    select: { id: true, name: true, phone: true },
-    orderBy: { name: "asc" },
-    take: 1000,
+  const [users, nodes] = await Promise.all([
+    db.user.findMany({
+      where: { deletedAt: null, status: "ACTIVE" },
+      select: { id: true, name: true, phone: true },
+      orderBy: { name: "asc" },
+      take: 1000,
+    }),
+    db.orgNode.findMany({
+      where: { deletedAt: null },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        type: true,
+        depotCoverages: { select: { depotId: true } },
+      },
+      orderBy: [{ type: "asc" }, { name: "asc" }],
+      take: 5000,
+    }),
+  ]);
+  return {
+    users,
+    nodes: nodes.map(({ depotCoverages, ...n }) => ({
+      ...n,
+      depotId: depotCoverages[0]?.depotId ?? null,
+    })),
+  };
+}
+
+/**
+ * Sets which org units a depot serves (orders route to the nearest covering depot up the tree).
+ * A unit belongs to one depot at a time: taking one another depot covers is refused.
+ */
+export async function setCoverage(
+  actor: SessionUser,
+  depotId: string,
+  data: z.output<typeof coverageInputSchema>,
+  meta: RequestMeta,
+): Promise<DepotDto> {
+  const before = await getDepot(actor, depotId);
+  const nodeIds = [...new Set(data.nodeIds)];
+  const nodes = await db.orgNode.count({ where: { id: { in: nodeIds }, deletedAt: null } });
+  if (nodes !== nodeIds.length) {
+    throw new AppError("VALIDATION", "Unknown org unit", { field: "nodeIds" });
+  }
+  const taken = await db.depotCoverage.findFirst({
+    where: { nodeId: { in: nodeIds }, depotId: { not: depotId } },
+    select: { node: { select: { name: true } }, depot: { select: { name: true } } },
   });
-  return { users };
+  if (taken) {
+    throw new AppError("CONFLICT", "An org unit is already covered by another depot", {
+      reason: "node_taken",
+      node: taken.node.name,
+      depot: taken.depot.name,
+    });
+  }
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.depotCoverage.deleteMany({ where: { depotId, nodeId: { notIn: nodeIds } } });
+      await tx.depotCoverage.createMany({
+        data: nodeIds.map((nodeId) => ({ depotId, nodeId })),
+        skipDuplicates: true,
+      });
+    });
+  } catch (err) {
+    // Another depot took one of the units between the check and the insert.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new AppError("CONFLICT", "An org unit is already covered by another depot", {
+        reason: "node_taken",
+      });
+    }
+    throw err;
+  }
+  const after = await getDepot(actor, depotId);
+  await audit(actor, meta, {
+    entity: "Depot",
+    entityId: depotId,
+    action: "depot.coverage",
+    before: { nodeIds: before.coverage.map((c) => c.id) },
+    after: { nodeIds: after.coverage.map((c) => c.id) },
+  });
+  return after;
 }
