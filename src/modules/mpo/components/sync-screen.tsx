@@ -23,6 +23,11 @@ const KNOWN = [
   "photo_required",
   "forbidden",
   "not_found",
+  "no_stock",
+  "insufficient_stock",
+  "batch_expired",
+  "sample_limit",
+  "samples_doctor_only",
 ] as const;
 
 /** Waiting writes (with retry timing) and refused ones (with retry / discard). */

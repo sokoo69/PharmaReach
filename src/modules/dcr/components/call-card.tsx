@@ -26,6 +26,7 @@ export function CallCard({
   const t = useTranslations("dcrList");
   const tReport = useTranslations("dcrReport");
   const tDcr = useTranslations("dcr");
+  const tSamples = useTranslations("dcrSamples");
   const format = useFormatter();
   const time = (iso: string) => format.dateTime(new Date(iso), { timeStyle: "short" });
   const c = call.flags.checkIn;
@@ -127,6 +128,20 @@ export function CallCard({
                   </Badge>
                 )}
                 {p.feedback && <span className="w-full text-slate-600">“{p.feedback}”</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {call.samples.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <h4 className="font-medium text-slate-900">
+            {tSamples(call.samples[0].issued ? "given" : "planned")}
+          </h4>
+          <ul className="flex flex-col gap-1">
+            {call.samples.map((s) => (
+              <li key={s.batchId} className="text-slate-700">
+                {tSamples("line", { product: s.product.name, batch: s.batchNo, qty: s.qty })}
               </li>
             ))}
           </ul>

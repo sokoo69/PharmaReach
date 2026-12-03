@@ -15,6 +15,8 @@ Field: TourPlan(ownerId, month "YYYY-MM", status DRAFT|SUBMITTED|APPROVED|REJECT
 
 Samples: SampleBatch(productId, batchNo unique per product, expiry Dhaka day, qtyReceived), SampleAllocation(mpoId, month, productId, qty: monthly total, kept with the ledger), SampleLedger(mpoId, batchId, doctorId?, dcrId?, type ISSUE|ALLOCATE|RETURN|ADJUST, qty = signed change to the MPO's stock, month for ALLOCATE, createdById). Append-only. MPO stock of a batch = SUM(qty); central available = qtyReceived − SUM(qty where type in ALLOCATE, RETURN). Allocation locks the batch row in its transaction, so concurrent allocations cannot exceed stock; expired batches (expiry day included) and months outside current..+2 are refused.
 
+Sample issue: DcrSample(dcrId, batchId, qty; unique per dcr+batch) is the draft saved with the visit report (replaced on each save). At check-out, in the same transaction, the MPO and doctor rows are locked (FOR UPDATE), the rules re-checked (src/modules/samples/issue-rules.ts: held > 0, not expired, qty ≤ held, doctor month total + visit ≤ sampleLimitPerDoctorPerMonth, month by dcr.checkInAt in Dhaka), then one ISSUE ledger row per line (qty negative, doctorId, dcrId). A failed check rolls back the check-out. Doctor visits only.
+
 Supply: Depot, Distributor, StockItem(depotId, productId, batchNo, expiry, qty), Order(pharmacyId, mpoId, depotId, status, total), OrderItem, Delivery, ReturnClaim, Payment.
 
 Performance: Target(scope, scopeId, productId?, period, type PRIMARY|SECONDARY, valueTarget), SalesImport(CSV rows for primary sales), IncentiveRule, IncentivePeriod(status OPEN|FROZEN), IncentiveResult(mpoId, breakdown Json).

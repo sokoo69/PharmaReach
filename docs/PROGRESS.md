@@ -18,7 +18,8 @@
 - [x] Offline write queue + idempotent sync (conflict list, backoff)
 - [ ] DCR samples issued
 - [x] Sample batches and monthly allocation (MPO stock view)
-- [ ] Sample issue at visit, reconciliation, misuse alerts
+- [x] Sample issue at visit (ledger, zero-stock block, per-doctor monthly limit, doctor history)
+- [ ] Sample reconciliation, misuse alerts
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense
 - [ ] Targets, incentives

@@ -130,6 +130,7 @@ model Tenant {
   sampleBatches        SampleBatch[]
   sampleAllocations    SampleAllocation[]
   sampleLedger         SampleLedger[]
+  dcrSamples           DcrSample[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -606,6 +607,7 @@ model Dcr {
   planItem     TourPlanItem?  @relation(fields: [planItemId], references: [id], onDelete: SetNull)
   products     DcrProduct[]
   sampleLedger SampleLedger[]
+  samples      DcrSample[]
 
   @@unique([tenantId, clientUuid])
   @@index([tenantId, mpoId, checkInAt])
@@ -668,9 +670,10 @@ model SampleBatch {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  tenant  Tenant         @relation(fields: [tenantId], references: [id])
-  product Product        @relation(fields: [productId], references: [id])
-  ledger  SampleLedger[]
+  tenant     Tenant         @relation(fields: [tenantId], references: [id])
+  product    Product        @relation(fields: [productId], references: [id])
+  ledger     SampleLedger[]
+  dcrSamples DcrSample[]
 
   @@unique([tenantId, productId, batchNo])
   @@index([tenantId, expiry])
@@ -723,4 +726,21 @@ model SampleLedger {
 
   @@index([tenantId, mpoId, batchId])
   @@index([tenantId, batchId, type])
+}
+
+/// Samples the MPO is giving on an open doctor visit (draft, part of the visit report). At check-out
+/// each line becomes one ISSUE row in SampleLedger (in the same transaction); the draft then stays
+/// as the record of what was planned to give. Rules: src/modules/samples/issue.ts.
+model DcrSample {
+  id       String @id @default(cuid())
+  tenantId String @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  dcrId    String
+  batchId  String
+  qty      Int
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id])
+  dcr    Dcr         @relation(fields: [dcrId], references: [id], onDelete: Cascade)
+  batch  SampleBatch @relation(fields: [batchId], references: [id])
+
+  @@unique([dcrId, batchId])
 }

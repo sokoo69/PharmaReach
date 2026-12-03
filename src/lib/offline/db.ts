@@ -7,7 +7,12 @@
  * and only the signed-in user's records are ever sent.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { OfflineDayPlan, OfflineDoctor, OfflineProduct } from "@/modules/mpo/schema";
+import type {
+  OfflineDayPlan,
+  OfflineDoctor,
+  OfflineProduct,
+  OfflineSampleLine,
+} from "@/modules/mpo/schema";
 import type { OutboxRecord } from "./outbox-types";
 
 export const OFFLINE_DB_NAME = "pharmareach";
@@ -20,7 +25,9 @@ export type SyncMeta = {
   syncedAt: string;
   counts: { doctors: number; products: number; todayItems: number };
   /** Company GPS rules at sync time (absent in data saved by older app versions). */
-  rules?: { radiusM: number; maxAccuracyM: number; photoRequired?: boolean };
+  rules?: { radiusM: number; maxAccuracyM: number; photoRequired?: boolean; sampleLimit?: number };
+  /** The MPO's own sample stock at sync time (small, so it lives with the sync record). */
+  sampleStock?: OfflineSampleLine[];
 };
 
 interface OfflineSchema extends DBSchema {

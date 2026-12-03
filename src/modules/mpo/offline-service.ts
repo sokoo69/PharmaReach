@@ -3,6 +3,7 @@ import type { SessionUser } from "@/lib/api";
 import { dayToDate, dhakaDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getTerritoryScope, territoryWhere } from "@/modules/assignments/scope";
+import { ownStock } from "@/modules/samples/issue";
 import { getCompanySettings } from "@/modules/settings/service";
 import { chamberSchema } from "@/modules/doctors/schema";
 import type { OfflineBundle, OfflineDayPlan } from "./schema";
@@ -72,7 +73,7 @@ async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan>
 export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle> {
   const scope = await getTerritoryScope(user);
   const today = dhakaDate(new Date());
-  const [doctors, products, plan, settings] = await Promise.all([
+  const [doctors, products, plan, settings, sampleStock] = await Promise.all([
     db.doctor.findMany({
       where: { deletedAt: null, ...territoryWhere(scope) },
       select: {
@@ -93,6 +94,7 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
     }),
     todayPlan(user.id, today),
     getCompanySettings(),
+    ownStock(user.id),
   ]);
   return {
     userId: user.id,
@@ -113,6 +115,8 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
       radiusM: settings.gpsRadiusM,
       maxAccuracyM: settings.gpsAccuracyM,
       photoRequired: settings.photoProofRequired,
+      sampleLimit: settings.sampleLimitPerDoctorPerMonth,
     },
+    sampleStock,
   };
 }

@@ -1,5 +1,6 @@
 import { baseApi, type ApiEnvelope } from "@/store/api";
 import type { FieldPerson } from "@/modules/plan-deviation/schema";
+import type { DoctorSampleHistory } from "./issue";
 import type {
   AllocationInput,
   AllocationRow,
@@ -49,6 +50,11 @@ export const samplesApi = baseApi.injectEndpoints({
       transformResponse: unwrap<MpoStock>,
       providesTags: [ALL],
     }),
+    getDoctorSamples: build.query<DoctorSampleHistory, string>({
+      query: (doctorId) => `doctors/${doctorId}/samples`,
+      transformResponse: unwrap<DoctorSampleHistory>,
+      providesTags: [ALL],
+    }),
     getSampleOptions: build.query<SampleOptions, void>({
       query: () => "samples/options",
       transformResponse: unwrap<SampleOptions>,
@@ -64,4 +70,5 @@ export const {
   useAllocateMutation,
   useGetStockQuery,
   useGetSampleOptionsQuery,
+  useGetDoctorSamplesQuery,
 } = samplesApi;

@@ -11,6 +11,7 @@ import { enqueue, newOpId, nowIso } from "@/lib/offline/outbox";
 import { useGetDcrQuery } from "../api";
 import { DCR_RESPONSES, type DcrResponse, type ReportInput, type ReportProduct } from "../schema";
 import { PhotoCapture } from "./photo-capture";
+import { SamplePicker, type SampleLine } from "@/modules/samples/components/sample-picker";
 import { ProductPicker } from "./product-picker";
 import type { LocalVisit } from "./use-visits";
 
@@ -18,7 +19,7 @@ type Line = Pick<
   ReportProduct,
   "productId" | "code" | "name" | "detailed" | "response" | "feedback"
 >;
-type Draft = { lines: Line[]; notes: string };
+type Draft = { lines: Line[]; notes: string; samples: SampleLine[] };
 
 const TONE: Record<DcrResponse, string> = {
   POSITIVE: "border-brand-600 bg-brand-600 text-white",
@@ -46,11 +47,12 @@ export function VisitReport({
   if (visit.serverId && isLoading) return null;
 
   const queued = [...visit.queued].reverse().find((r) => r.op.type === "dcr.report");
-  let draft: Draft = { lines: [], notes: "" };
+  let draft: Draft = { lines: [], notes: "", samples: [] };
   if (queued && queued.op.type === "dcr.report") {
     const names = new Map((products ?? []).map((p) => [p.id, p]));
     draft = {
       notes: queued.op.payload.notes ?? "",
+      samples: queued.op.payload.samples ?? [],
       lines: queued.op.payload.products.map((p) => ({
         productId: p.productId,
         code: names.get(p.productId)?.code ?? "",
@@ -61,7 +63,11 @@ export function VisitReport({
       })),
     };
   } else if (detail) {
-    draft = { lines: detail.products, notes: detail.notes ?? "" };
+    draft = {
+      lines: detail.products,
+      notes: detail.notes ?? "",
+      samples: detail.samples.map((s) => ({ batchId: s.batchId, qty: s.qty })),
+    };
   }
   return (
     <Form
@@ -92,6 +98,7 @@ function Form({
   const { data: meta } = useSyncMeta();
   const [lines, setLines] = useState<Line[]>(initial.lines);
   const [notes, setNotes] = useState(initial.notes);
+  const [samples, setSamples] = useState<SampleLine[]>(initial.samples);
   const [picking, setPicking] = useState(false);
   const [saved, setSaved] = useState(false);
   const isDoctor = visit.label.kind === "DOCTOR";
@@ -113,6 +120,7 @@ function Form({
         response: l.response,
         feedback: l.feedback,
       })),
+      samples: isDoctor ? samples : [],
     };
     await enqueue({
       userId,
@@ -225,6 +233,16 @@ function Form({
           className="rounded-md border border-slate-300 px-3 py-2 text-sm"
         />
       </label>
+      {isDoctor && (
+        <SamplePicker
+          doctorId={visit.label.targetId}
+          lines={samples}
+          onChange={(next) => {
+            setSaved(false);
+            setSamples(next);
+          }}
+        />
+      )}
       <PhotoCapture
         userId={userId}
         visit={visit}

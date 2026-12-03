@@ -4,6 +4,7 @@ import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { sniffImageType, storage } from "@/lib/storage";
+import { validateSampleDraft } from "@/modules/samples/issue";
 import { getCompanySettings } from "@/modules/settings/service";
 import { MAX_PHOTO_BYTES, type reportSchema } from "./schema";
 import type { z } from "zod";
@@ -21,6 +22,7 @@ async function findOpenOwn(user: SessionUser, id: string) {
       photoUrl: true,
       photoAt: true,
       reportUpdatedAt: true,
+      checkInAt: true,
     },
   });
   if (!visit) throw new AppError("NOT_FOUND", "Visit not found");
@@ -50,6 +52,7 @@ export async function saveReport(
       reason: "products_doctor_only",
     });
   }
+  await validateSampleDraft(user, visit.doctorId, data.samples, visit.checkInAt, id);
   const ids = data.products.map((p) => p.productId);
   const found = await db.product.count({ where: { id: { in: ids }, deletedAt: null } });
   if (found !== ids.length) {
@@ -66,6 +69,10 @@ export async function saveReport(
         feedback: p.feedback || null,
       })),
     });
+    await tx.dcrSample.deleteMany({ where: { dcrId: id } });
+    await tx.dcrSample.createMany({
+      data: data.samples.map((s) => ({ dcrId: id, batchId: s.batchId, qty: s.qty })),
+    });
     await tx.dcr.update({
       where: { id },
       data: { notes: data.notes || null, reportUpdatedAt: at },
@@ -75,7 +82,7 @@ export async function saveReport(
     entity: "Dcr",
     entityId: id,
     action: "dcr.report",
-    after: { products: data.products, notes: data.notes ?? null },
+    after: { products: data.products, samples: data.samples, notes: data.notes ?? null },
   });
   return { superseded: false };
 }

@@ -312,7 +312,12 @@
       "no_location": "The doctor has no chamber location.",
       "photo_required": "A photo is required before check-out.",
       "forbidden": "You are not allowed to record this.",
-      "not_found": "The doctor or pharmacy is no longer in your area."
+      "not_found": "The doctor or pharmacy is no longer in your area.",
+      "no_stock": "You have no samples left of a batch you entered.",
+      "insufficient_stock": "You do not hold that many samples of a batch.",
+      "batch_expired": "A sample batch has expired.",
+      "sample_limit": "This doctor would get more samples this month than allowed.",
+      "samples_doctor_only": "Samples can be given on doctor visits only."
     }
   },
   "samples": {
@@ -1206,5 +1211,32 @@
       "email": "Enter a valid email.",
       "emailTaken": "This email already has an account."
     }
+  },
+  "dcrSamples": {
+    "title": "Samples given",
+    "monthStatus": "This month: {given} of {limit}",
+    "limitOnly": "Monthly limit: {limit}",
+    "none": "No samples added.",
+    "noStock": "You have no samples in hand.",
+    "batchHeld": "Batch {batch} · {held} in hand",
+    "less": "One less",
+    "more": "One more",
+    "remove": "Remove",
+    "add": "Add a sample…",
+    "option": "{product} · {batch} ({held})",
+    "limitReached": "The doctor's monthly sample limit is reached.",
+    "given": "Samples given",
+    "planned": "Samples (given at check-out)",
+    "line": "{product} · batch {batch} × {qty}"
+  },
+  "doctorSamples": {
+    "title": "Sample history",
+    "monthStatus": "This month: {given} of {limit}",
+    "empty": "No samples given yet.",
+    "date": "Date",
+    "product": "Product",
+    "batch": "Batch",
+    "qty": "Qty",
+    "mpo": "MPO"
   }
 }

@@ -39,6 +39,7 @@ export async function saveBundle(bundle: OfflineBundle): Promise<SyncMeta> {
       todayItems: bundle.today.items.length,
     },
     rules: bundle.rules,
+    sampleStock: bundle.sampleStock,
   };
   const tx = db.transaction(["doctors", "products", "plans", "meta"], "readwrite");
   await Promise.all([

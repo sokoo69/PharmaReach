@@ -74,6 +74,21 @@ const detailSelect = {
     },
     orderBy: { createdAt: "asc" },
   },
+  samples: {
+    select: {
+      batchId: true,
+      qty: true,
+      batch: { select: { batchNo: true, product: { select: { id: true, name: true } } } },
+    },
+  },
+  sampleLedger: {
+    where: { type: "ISSUE" },
+    select: {
+      batchId: true,
+      qty: true,
+      batch: { select: { batchNo: true, product: { select: { id: true, name: true } } } },
+    },
+  },
 } satisfies Prisma.DcrSelect;
 type DetailRow = Prisma.DcrGetPayload<{ select: typeof detailSelect }>;
 
@@ -130,6 +145,22 @@ function toDetail(r: DetailRow, viewer: SessionUser): DcrDetail {
       response: p.response,
       feedback: p.feedback,
     })),
+    // After check-out: what the ledger issued. Before: the draft.
+    samples: r.checkOutAt
+      ? r.sampleLedger.map((l) => ({
+          batchId: l.batchId,
+          batchNo: l.batch.batchNo,
+          product: l.batch.product,
+          qty: -l.qty,
+          issued: true,
+        }))
+      : r.samples.map((d) => ({
+          batchId: d.batchId,
+          batchNo: d.batch.batchNo,
+          product: d.batch.product,
+          qty: d.qty,
+          issued: false,
+        })),
     notes: r.notes,
     photo: r.photoUrl && r.photoAt ? { at: r.photoAt.toISOString() } : null,
     editable: r.mpoId === viewer.id && !r.checkOutAt,

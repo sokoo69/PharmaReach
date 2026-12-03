@@ -123,8 +123,25 @@ export const reportSchema = z.object({
       message: "duplicate_product",
     }),
   notes: z.string().trim().max(2000).nullish(),
+  /** Samples to give (doctor visits). Issued from the MPO's stock at check-out. */
+  samples: z
+    .array(z.object({ batchId: z.string().min(1).max(40), qty: z.number().int().min(1).max(1000) }))
+    .max(MAX_REPORT_PRODUCTS)
+    .refine((list) => new Set(list.map((s) => s.batchId)).size === list.length, {
+      message: "duplicate_batch",
+    })
+    .default([]),
 });
 export type ReportInput = z.input<typeof reportSchema>;
+
+export type ReportSample = {
+  batchId: string;
+  batchNo: string;
+  product: { id: string; name: string };
+  qty: number;
+  /** Written to the sample ledger (at check-out). */
+  issued: boolean;
+};
 
 export type ReportProduct = {
   productId: string;
@@ -149,6 +166,7 @@ export type DcrDetail = VisitDto & {
   /** The tour plan item this visit fulfils (its planned day). */
   plan: { itemId: string; date: string } | null;
   products: ReportProduct[];
+  samples: ReportSample[];
   notes: string | null;
   photo: { at: string } | null;
   /** Own visit, still open: the report can be changed. */

@@ -9,6 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { chamberSchema } from "@/modules/doctors/schema";
 import { getCompanySettings } from "@/modules/settings/service";
 import { repeatedCoordsOf, resolvePlanItem, resolveTarget } from "./lookup";
+import { issueForVisit } from "@/modules/samples/issue";
 import { assertPhotoIfRequired } from "./report";
 import { evaluateFix, sameCoords, type Fix, type GpsRules } from "./rules";
 import {
@@ -230,16 +231,31 @@ export async function checkOut(
       outsideRadius: result ? !result.withinRadius : false,
     },
   };
-  const moved = await db.dcr.updateMany({
-    where: { id, mpoId: user.id, checkOutAt: null },
-    data: {
-      checkOutAt: at,
-      checkOutLat: fix.lat,
-      checkOutLng: fix.lng,
-      checkOutAccuracyM: fix.accuracyM,
-      checkOutDistanceM: result?.distanceM ?? null,
-      flags: next,
-    },
+  // Read before the transaction (see samples/issue.ts).
+  const sampleLimit = (await getCompanySettings()).sampleLimitPerDoctorPerMonth;
+  // Check-out and the sample issue succeed or fail together.
+  const { moved, issued } = await db.$transaction(async (tx) => {
+    const moved = await tx.dcr.updateMany({
+      where: { id, mpoId: user.id, checkOutAt: null },
+      data: {
+        checkOutAt: at,
+        checkOutLat: fix.lat,
+        checkOutLng: fix.lng,
+        checkOutAccuracyM: fix.accuracyM,
+        checkOutDistanceM: result?.distanceM ?? null,
+        flags: next,
+      },
+    });
+    // Only the request that closed the visit writes the ledger (a racing retry writes nothing).
+    const issued = moved.count
+      ? await issueForVisit(
+          tx,
+          user,
+          { id, doctorId: visit.doctorId, checkInAt: visit.checkInAt },
+          sampleLimit,
+        )
+      : 0;
+    return { moved, issued };
   });
   const after = await db.dcr.findFirstOrThrow({ where: { id }, select });
   if (moved.count) {
@@ -252,6 +268,7 @@ export async function checkOut(
         checkOutAt: after.checkOutAt,
         checkOutDistanceM: after.checkOutDistanceM,
         checkOut: next.checkOut,
+        samplesIssued: issued,
       },
     });
   }
