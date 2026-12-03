@@ -21,7 +21,8 @@
 - [x] Sample issue at visit (ledger, zero-stock block, per-doctor monthly limit, doctor history)
 - [x] Sample reconciliation (monthly count, Area Manager approval) and misuse alerts
 - [x] Device policy (one active device per field user, admin approval, remote lock + wipe, wipe on logout)
-- [ ] Depot, orders, inventory
+- [x] Depot and distributor CRUD, depot stock (receive, adjust, list with filters), depot-scoped access
+- [ ] Orders (pharmacy orders to depot, dispatch, delivery), low-stock alerts
 - [ ] Attendance, expense
 - [ ] Targets, incentives
 - [ ] Dashboards, reports, export

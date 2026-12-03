@@ -21,7 +21,7 @@ Sample reconciliation: SampleCount(mpoId, month, status SUBMITTED|APPROVED|REJEC
 
 SampleAlert(key unique, kind DOCTOR_EXCESS|STOCK_MISMATCH, status OPEN|RESOLVED, month, mpoId, doctorId?, countId?, qty, threshold). DOCTOR_EXCESS: after a check-out issues samples, when the doctor's month total (all MPOs) ≥ settings.sampleAlertDoctorPct % of the limit (key doctor:<id>:<month>). STOCK_MISMATCH: a submitted count off by ≥ settings.sampleAlertMismatchUnits units in total (key count:<id>). Managers see alerts for MPOs in their scope (never their own) at /samples/review and resolve them with a note.
 
-Supply: Depot, Distributor, StockItem(depotId, productId, batchNo, expiry, qty), Order(pharmacyId, mpoId, depotId, status, total), OrderItem, Delivery, ReturnClaim, Payment.
+Supply: Depot(code unique, soft delete), DepotAssignment(userId, depotId, startDate, endDate; effective-dated, one open row per user via partial unique index), Distributor(code unique, depotId, status ACTIVE|INACTIVE, soft delete), StockItem(depotId, productId, batchNo, expiry, qty; unique per depot+product+batch; DB CHECK qty >= 0), StockMovement(stockItemId, type RECEIVE|ADJUST, signed qty, reason DAMAGED|EXPIRED|COUNT_CORRECTION|OTHER on adjustments, reference, note, createdById; append-only), Order(pharmacyId, mpoId, depotId, status, total), OrderItem, Delivery, ReturnClaim, Payment.
 
 Performance: Target(scope, scopeId, productId?, period, type PRIMARY|SECONDARY, valueTarget), SalesImport(CSV rows for primary sales), IncentiveRule, IncentivePeriod(status OPEN|FROZEN), IncentiveResult(mpoId, breakdown Json).
 
@@ -38,3 +38,5 @@ Rules:
 - SyncOp(userId, opId unique per tenant, type, status PROCESSING|APPLIED|REJECTED, result Json): one row per replayed offline write; makes /api/v1/sync idempotent.
 - Sample issue is blocked when batch stock for that MPO is zero.
 - One active device per field user (dcr:create): first device activates itself; others need admin approval; locked devices are refused (src/modules/devices/rules.ts).
+
+Depot stock rules (src/modules/inventory/rules.ts): a receipt adds to the batch line (one batch number = one expiry; expired batches refused); adjustments are signed, need a reason (OTHER needs a note) and never take qty below zero. Both lock the line (FOR UPDATE) and write a StockMovement in the same transaction. States: out_of_stock (qty 0), expired (expiry day included), near_expiry (within 90 days), ok.

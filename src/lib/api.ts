@@ -11,7 +11,13 @@ import { canAll } from "./rbac";
 import { getRequestMeta } from "./request-meta";
 import { runWithTenant } from "./tenant-context";
 
-export type ApiMeta = { page?: number; pageSize?: number; total?: number };
+export type ApiMeta = {
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  /** Inventory lists: total units of the filtered lines. */
+  units?: number;
+};
 export type SessionUser = Session["user"] & { tenantId: string };
 
 /** Success envelope: { data, error: null, meta }. */

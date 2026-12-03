@@ -39,3 +39,10 @@ export function useApiErrorMessage() {
     return t((KNOWN.has(code) ? code : "INTERNAL") as KnownCode);
   };
 }
+
+/** The service's `details.reason` of an API error, if any (for reason-specific messages). */
+export function apiErrorReason(error: unknown): string | undefined {
+  return isApiQueryError(error)
+    ? (error.data as { details?: { reason?: string } }).details?.reason
+    : undefined;
+}

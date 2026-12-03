@@ -61,7 +61,9 @@
     "tenants": "কোম্পানি",
     "security": "নিরাপত্তা",
     "sampleReview": "স্যাম্পল সতর্কতা",
-    "devices": "ডিভাইস"
+    "devices": "ডিভাইস",
+    "depots": "ডিপো",
+    "distributors": "ডিস্ট্রিবিউটর"
   },
   "dashboard": {
     "title": "ড্যাশবোর্ড",
@@ -504,7 +506,9 @@
       "attendance": "উপস্থিতি",
       "leave": "ছুটি",
       "report": "রিপোর্ট",
-      "notification": "নোটিফিকেশন"
+      "notification": "নোটিফিকেশন",
+      "depot": "ডিপো",
+      "distributor": "ডিস্ট্রিবিউটর"
     },
     "actions": {
       "read": "দেখা",
@@ -1341,5 +1345,146 @@
     "lock": "লক",
     "approveConfirm": "এটিকেই কি {name} এর একমাত্র ফোন করবেন? তাঁর বর্তমান ফোন থেকে সাইন আউট হবে।",
     "lockConfirm": "{name} এর এই ফোনটি লক করবেন? সাথে সাথে সাইন আউট হবে এবং এতে থাকা অ্যাপের ডেটা মুছে যাবে।"
+  },
+  "depotsPage": {
+    "title": "ডিপো",
+    "subtitle": "কোম্পানির ডিপো ও প্রতিটিতে কর্মরত ব্যক্তিরা।",
+    "newDepot": "নতুন ডিপো",
+    "editTitle": "ডিপো সম্পাদনা",
+    "edit": "{name} সম্পাদনা",
+    "empty": "এখনো কোনো ডিপো নেই।",
+    "noDepot": "আপনি কোনো ডিপোতে নিযুক্ত নন। অ্যাডমিনকে নিযুক্ত করতে বলুন।",
+    "distributorCount": "{count, plural, =0 {কোনো ডিস্ট্রিবিউটর নেই} other {#টি ডিস্ট্রিবিউটর}}",
+    "staff": "কর্মী",
+    "noStaff": "কেউ নিযুক্ত নেই",
+    "manageStaff": "কর্মী",
+    "code": "কোড",
+    "codeHint": "অক্ষর, সংখ্যা, - ও _ (যেমন DHK)।",
+    "name": "নাম",
+    "address": "ঠিকানা",
+    "phone": "ফোন",
+    "invalid": {
+      "code": "১–২০টি অক্ষর, সংখ্যা, - বা _ ব্যবহার করুন।",
+      "name": "নাম লিখুন (২–১২০ অক্ষর)।",
+      "address": "খুব লম্বা।",
+      "phone": "সঠিক বাংলাদেশি মোবাইল নম্বর দিন।"
+    },
+    "deleteConfirm": "{name} ডিপো মুছবেন? এর ইতিহাস থাকবে।",
+    "staffTitle": "{name} এর কর্মী",
+    "since": "{date} থেকে",
+    "endAssignment": "সরান",
+    "endConfirm": "আজ থেকে {name} কে এই ডিপো থেকে সরাবেন?",
+    "assignTitle": "একজনকে নিযুক্ত করুন",
+    "assignHint": "তাঁর বর্তমান ডিপো নিয়োগ (যদি থাকে) শুরুর তারিখে শেষ হবে।",
+    "person": "ব্যক্তি",
+    "startDate": "শুরুর তারিখ",
+    "assign": "নিযুক্ত করুন",
+    "errors": {
+      "code_taken": "এই কোড আগেই ব্যবহৃত।",
+      "depot_in_use": "এই ডিপোতে এখনো স্টক বা সক্রিয় ডিস্ট্রিবিউটর আছে।",
+      "already_assigned": "এই ব্যক্তি আগেই এই ডিপোতে আছেন।",
+      "start_before_current": "শুরুর তারিখ বর্তমান নিয়োগ শুরুর পরে হতে হবে।"
+    }
+  },
+  "distributorsPage": {
+    "title": "ডিস্ট্রিবিউটর",
+    "subtitle": "আপনার ডিপোর মাধ্যমে কেনা ডিস্ট্রিবিউটররা।",
+    "newDistributor": "নতুন ডিস্ট্রিবিউটর",
+    "editTitle": "ডিস্ট্রিবিউটর সম্পাদনা",
+    "searchPlaceholder": "নাম, কোড বা ফোন খুঁজুন",
+    "allDepots": "সব ডিপো",
+    "allStatuses": "সব অবস্থা",
+    "noDepots": "আপনি কোনো ডিপোতে নিযুক্ত নন।",
+    "code": "কোড",
+    "name": "নাম",
+    "ownerName": "মালিক",
+    "phone": "ফোন",
+    "address": "ঠিকানা",
+    "depot": "ডিপো",
+    "status": "অবস্থা",
+    "contact": "যোগাযোগ",
+    "statuses": {
+      "ACTIVE": "সক্রিয়",
+      "INACTIVE": "নিষ্ক্রিয়"
+    },
+    "invalid": {
+      "code": "১–২০টি অক্ষর, সংখ্যা, - বা _ ব্যবহার করুন।",
+      "name": "নাম লিখুন (২–১২০ অক্ষর)।",
+      "ownerName": "খুব লম্বা।",
+      "phone": "সঠিক বাংলাদেশি মোবাইল নম্বর দিন।",
+      "address": "খুব লম্বা।",
+      "depotId": "একটি ডিপো বাছুন।"
+    },
+    "deleteConfirm": "{name} ডিস্ট্রিবিউটর মুছবেন?",
+    "errors": {
+      "code_taken": "এই কোড আগেই ব্যবহৃত।"
+    }
+  },
+  "inventoryPage": {
+    "title": "ইনভেন্টরি",
+    "subtitle": "ব্যাচ ও মেয়াদ অনুযায়ী ডিপোর স্টক।",
+    "receive": "স্টক গ্রহণ",
+    "receiveTitle": "স্টক গ্রহণ",
+    "adjust": "সমন্বয়",
+    "actions": "কাজ",
+    "searchPlaceholder": "পণ্য বা ব্যাচ খুঁজুন",
+    "allDepots": "সব ডিপো",
+    "allProducts": "সব পণ্য",
+    "allStates": "সব",
+    "showEmpty": "শূন্য লাইনও দেখান",
+    "noDepot": "আপনি কোনো ডিপোতে নিযুক্ত নন।",
+    "summary": "{lines, plural, other {#টি লাইন}} · {units} ইউনিট",
+    "product": "পণ্য",
+    "depot": "ডিপো",
+    "batch": "ব্যাচ",
+    "expiry": "মেয়াদ",
+    "state": "অবস্থা",
+    "qty": "পরিমাণ",
+    "states": {
+      "ok": "স্টকে আছে",
+      "near_expiry": "মেয়াদ শেষের পথে",
+      "expired": "মেয়াদোত্তীর্ণ",
+      "out_of_stock": "স্টক নেই"
+    },
+    "reference": "ইনভয়েস / GRN নং",
+    "referenceHint": "ঐচ্ছিক",
+    "note": "নোট",
+    "historyOf": "ব্যাচ {batch} এর ইতিহাস",
+    "adjustOf": "ব্যাচ {batch} সমন্বয়",
+    "adjustTitle": "{product} · {batch} সমন্বয়",
+    "inStock": "{depot} এ স্টকে {qty}।",
+    "direction": "পরিবর্তন",
+    "directions": {
+      "remove": "কমান",
+      "add": "বাড়ান"
+    },
+    "amount": "পরিমাণ",
+    "after": "পরে: {qty}",
+    "reason": "কারণ",
+    "reasons": {
+      "DAMAGED": "ক্ষতিগ্রস্ত",
+      "EXPIRED": "মেয়াদোত্তীর্ণ বাতিল",
+      "COUNT_CORRECTION": "গণনা সংশোধন",
+      "OTHER": "অন্যান্য"
+    },
+    "movement": {
+      "RECEIVE": "গ্রহণ"
+    },
+    "historyTitle": "{product} · {batch} এর ইতিহাস",
+    "invalid": {
+      "depotId": "একটি ডিপো বাছুন।",
+      "productId": "একটি পণ্য বাছুন।",
+      "batchNo": "ব্যাচ নম্বর লিখুন।",
+      "expiry": "মেয়াদের তারিখ দিন।",
+      "qty": "কমপক্ষে ১ এর পূর্ণসংখ্যা দিন।",
+      "delta": "কমপক্ষে ১ এর পূর্ণসংখ্যা দিন।",
+      "note": "পরিবর্তনের ব্যাখ্যা দিন।"
+    },
+    "errors": {
+      "batch_expired": "এই ব্যাচের মেয়াদ শেষ; গ্রহণ করা যাবে না।",
+      "expiry_mismatch": "এই ব্যাচ ভিন্ন মেয়াদে আগেই স্টকে আছে।",
+      "too_much": "পরিমাণ খুব বেশি।",
+      "below_zero": "স্টক শূন্যের নিচে যেতে পারে না।"
+    }
   }
 }

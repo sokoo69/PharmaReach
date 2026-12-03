@@ -135,6 +135,11 @@ model Tenant {
   sampleCountLines     SampleCountLine[]
   sampleAlerts         SampleAlert[]
   devices              Device[]
+  depots               Depot[]
+  depotAssignments     DepotAssignment[]
+  distributors         Distributor[]
+  stockItems           StockItem[]
+  stockMovements       StockMovement[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -214,6 +219,8 @@ model User {
   sampleAlertsResolved SampleAlert[]         @relation("SampleAlertResolver")
   devices              Device[]              @relation("DeviceOwner")
   devicesDecided       Device[]              @relation("DeviceDecider")
+  depotAssignments     DepotAssignment[]
+  stockMovements       StockMovement[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -394,6 +401,7 @@ model Product {
   dcrProducts       DcrProduct[]
   sampleBatches     SampleBatch[]
   sampleAllocations SampleAllocation[]
+  stockItems        StockItem[]
 
   @@unique([tenantId, code])
   @@index([tenantId, deletedAt, name])
@@ -884,4 +892,128 @@ model Device {
 
   @@unique([userId, deviceKey])
   @@index([tenantId, status])
+}
+
+/// A company warehouse that serves pharmacy orders. Master data: soft delete.
+model Depot {
+  id        String    @id @default(cuid())
+  tenantId  String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  code      String
+  name      String
+  address   String    @default("")
+  phone     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+  assignments  DepotAssignment[]
+  distributors Distributor[]
+  stockItems   StockItem[]
+
+  @@unique([tenantId, code])
+}
+
+/// Who works at a depot (Depot Manager and staff), effective-dated like territory assignments:
+/// never overwritten; a move closes the open row (endDate) and inserts a new one. One open row per
+/// user. A user sees only the depots they are assigned to today (src/modules/depots/scope.ts).
+model DepotAssignment {
+  id        String    @id @default(cuid())
+  tenantId  String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId    String
+  depotId   String
+  /// Dhaka days; endDate exclusive (null = open).
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+  depot  Depot  @relation(fields: [depotId], references: [id])
+
+  @@index([tenantId, userId])
+  @@index([tenantId, depotId])
+}
+
+enum DistributorStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// Buys from the company (primary sales) through a depot. Master data: soft delete.
+model Distributor {
+  id        String            @id @default(cuid())
+  tenantId  String            @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  code      String
+  name      String
+  ownerName String?
+  phone     String?
+  address   String            @default("")
+  depotId   String
+  status    DistributorStatus @default(ACTIVE)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  deletedAt DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  depot  Depot  @relation(fields: [depotId], references: [id])
+
+  @@unique([tenantId, code])
+  @@index([tenantId, depotId])
+}
+
+/// Sellable stock of one product batch at one depot. qty is kept in step with StockMovement rows
+/// (same transaction, row locked), never below zero. Rules: src/modules/inventory/rules.ts.
+model StockItem {
+  id        String   @id @default(cuid())
+  tenantId  String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  depotId   String
+  productId String
+  batchNo   String
+  /// Dhaka calendar day; the expiry day itself counts as expired.
+  expiry    DateTime @db.Date
+  qty       Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id])
+  depot     Depot           @relation(fields: [depotId], references: [id])
+  product   Product         @relation(fields: [productId], references: [id])
+  movements StockMovement[]
+
+  @@unique([tenantId, depotId, productId, batchNo])
+  @@index([tenantId, depotId, expiry])
+}
+
+enum StockMovementType {
+  RECEIVE
+  ADJUST
+}
+
+enum StockAdjustReason {
+  DAMAGED
+  EXPIRED
+  COUNT_CORRECTION
+  OTHER
+}
+
+/// Append-only history of every stock change; qty is the signed change.
+model StockMovement {
+  id          String             @id @default(cuid())
+  tenantId    String             @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  stockItemId String
+  type        StockMovementType
+  qty         Int
+  reason      StockAdjustReason?
+  /// Supplier invoice / GRN number on receipts.
+  reference   String?
+  note        String?
+  createdById String
+  createdAt   DateTime           @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  stockItem StockItem @relation(fields: [stockItemId], references: [id])
+  createdBy User      @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId, stockItemId, createdAt])
 }

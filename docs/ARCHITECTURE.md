@@ -29,6 +29,7 @@ prisma/schema.prisma, prisma/seed.ts
 - Permissions are strings: doctor:create, dcr:read, order:approve. Check with can(user, perm).
 - Predefined roles + custom role builder (Role, RolePermission tables).
 - Row scope: MPO limited to own territory, Area Manager to own area, and so on, via scope helper (src/modules/assignments/scope.ts: getTerritoryScope + territoryWhere). Based on today's assignments; org:national sees all; no assignment sees nothing. Out-of-scope rows read as NOT_FOUND.
+- Depot scope (src/modules/depots/scope.ts): org:national or depot:manage see every depot; anyone else (Depot Manager, staff) only the depot they are assigned to today via DepotAssignment. Stock and distributors follow their depot.
 
 ## API style
 

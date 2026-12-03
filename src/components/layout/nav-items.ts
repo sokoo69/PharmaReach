@@ -19,7 +19,9 @@ import {
   Stethoscope,
   Store,
   Target,
+  Truck,
   Users,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import type { Messages } from "@/lib/i18n/messages";
@@ -55,6 +57,13 @@ export const ADMIN_NAV: readonly NavItem[] = [
   },
   { href: "/orders", labelKey: "orders", icon: ShoppingCart, permission: PERMS.order.read },
   { href: "/inventory", labelKey: "inventory", icon: Boxes, permission: PERMS.inventory.read },
+  { href: "/depots", labelKey: "depots", icon: Warehouse, permission: PERMS.depot.read },
+  {
+    href: "/distributors",
+    labelKey: "distributors",
+    icon: Truck,
+    permission: PERMS.distributor.read,
+  },
   { href: "/targets", labelKey: "targets", icon: Target, permission: PERMS.target.read },
   { href: "/expenses", labelKey: "expenses", icon: Receipt, permission: PERMS.expense.read },
   { href: "/reports", labelKey: "reports", icon: BarChart3, permission: PERMS.report.read },

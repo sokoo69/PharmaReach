@@ -10,7 +10,13 @@ import { deviceReasonOf, handleDeviceRevoked } from "@/lib/offline/revoked";
 
 /** Server response envelope: { data, error, meta }. See docs/CONVENTIONS.md. */
 export type ApiError = { code: string; message: string };
-export type ApiMeta = { page?: number; pageSize?: number; total?: number };
+export type ApiMeta = {
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  /** Inventory lists: total units of the filtered lines. */
+  units?: number;
+};
 export type ApiEnvelope<T> = { data: T; error: ApiError | null; meta?: ApiMeta };
 
 /** Every failed query/mutation has this shape: `status` is the HTTP status or an RTK error kind. */
@@ -73,6 +79,8 @@ export const baseApi = createApi({
     "Sample",
     "Order",
     "Inventory",
+    "Depot",
+    "Distributor",
     "Target",
     "Expense",
     "Notification",
