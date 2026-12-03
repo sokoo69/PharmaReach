@@ -5,17 +5,39 @@ import { CloudOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, type ReactNode } from "react";
 import { useOnline } from "@/lib/offline/hooks";
+import { flush, setOnApplied, watchCounts } from "@/lib/offline/engine";
 import { syncOffline } from "@/lib/offline/sync";
+import { baseApi } from "@/store/api";
+import { useAppDispatch } from "@/store/hooks";
+import { SyncChip } from "./sync-chip";
 import { BottomNav } from "./bottom-nav";
 
-/** Keeps IndexedDB fresh: on open (throttled) and whenever the device comes back online. */
-function OfflineSync() {
+/**
+ * Keeps the phone in step: pulls master data (throttled) and pushes queued writes, on open,
+ * when the signal returns and when the app comes back to the foreground.
+ */
+function OfflineSync({ userId }: { userId: string }) {
+  const dispatch = useAppDispatch();
   useEffect(() => {
+    // Applied writes change server lists: refetch them.
+    setOnApplied(() => dispatch(baseApi.util.invalidateTags(["Dcr", "TourPlan"])));
+    const stopCounts = watchCounts(userId);
+    const push = () => void flush(userId);
     void syncOffline();
-    const onOnline = () => void syncOffline({ force: true });
+    push();
+    const onOnline = () => {
+      void syncOffline({ force: true });
+      push();
+    };
+    const onVisible = () => document.visibilityState === "visible" && push();
     window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
-  }, []);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopCounts();
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [userId, dispatch]);
   return null;
 }
 
@@ -38,14 +60,24 @@ function OfflineBanner() {
  * MPO app frame: service worker registration (production only; a dev worker would serve stale
  * code), offline sync, header and the bottom tab bar.
  */
-export function MpoShell({ appName, children }: { appName: string; children: ReactNode }) {
+export function MpoShell({
+  appName,
+  userId,
+  children,
+}: {
+  appName: string;
+  /** Signed-in user: only their queued writes are sent. */
+  userId: string;
+  children: ReactNode;
+}) {
   return (
     <SerwistProvider swUrl="/serwist/sw.js" disable={process.env.NODE_ENV === "development"}>
-      <OfflineSync />
+      <OfflineSync userId={userId} />
       <div className="flex min-h-dvh flex-col bg-slate-50">
         <header className="bg-brand-700 sticky top-0 z-20 pt-[env(safe-area-inset-top)] text-white">
           <div className="mx-auto flex h-14 max-w-lg items-center px-4">
-            <span className="text-lg font-semibold">{appName}</span>
+            <span className="flex-1 text-lg font-semibold">{appName}</span>
+            <SyncChip />
           </div>
           <OfflineBanner />
         </header>

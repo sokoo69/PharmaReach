@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { SessionUser } from "@/lib/api";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dayToDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import type { LatLng } from "@/lib/geo";
@@ -77,8 +77,10 @@ export async function resolvePlanItem(
   userId: string,
   target: { doctorId: string | null; pharmacyId: string | null },
   planItemId: string | undefined,
+  /** Dhaka day of the visit (an offline visit synced later keeps its own day). */
+  day: string,
 ): Promise<string | null> {
-  const today = dhakaDate(new Date());
+  const today = day;
   const item = await db.tourPlanItem.findFirst({
     where: {
       ...(planItemId ? { id: planItemId } : {}),

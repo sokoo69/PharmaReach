@@ -15,7 +15,8 @@
 - [x] MPO PWA shell (manifest, Serwist service worker, offline page, install prompt, bottom nav, IndexedDB cache of doctors/products/today's plan)
 - [x] GPS check-in / check-out (online)
 - [x] Daily call report (products detailed, doctor response/feedback, notes, photo proof, list/detail, daily compiled view)
-- [ ] DCR samples issued, offline write queue + sync
+- [x] Offline write queue + idempotent sync (conflict list, backoff)
+- [ ] DCR samples issued
 - [ ] Samples
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense

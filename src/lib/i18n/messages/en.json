@@ -149,7 +149,6 @@
       "plan_item_mismatch": "This call is not in today's plan.",
       "photo_required": "Take a photo before checking out."
     },
-    "needsInternet": "Check-in needs an internet connection for now. Offline check-in is coming.",
     "visiting": "Visiting now",
     "since": "since {time}",
     "checkOut": "Check out",
@@ -164,7 +163,12 @@
     },
     "valid": "Valid",
     "invalid": "Invalid",
-    "metersAway": "{distance} m away"
+    "metersAway": "{distance} m away",
+    "offlineQueued": "No internet. Visits are saved on this phone and sync when you are back online.",
+    "estimateValid": "About {distance} m away: should count (checked on sync)",
+    "estimateInvalid": "About {distance} m away: may not count (checked on sync)",
+    "waitingToSync": "Waiting to sync",
+    "notAccepted": "Not accepted: see Sync"
   },
   "dcrReport": {
     "pickProducts": "Products discussed ({count})",
@@ -205,7 +209,8 @@
     "notesPlaceholder": "Anything to remember about this visit",
     "save": "Save",
     "checkOut": "Check out",
-    "photoNeeded": "Your company requires a photo for every visit."
+    "photoNeeded": "Your company requires a photo for every visit.",
+    "savedOnPhone": "Saved"
   },
   "dcrList": {
     "title": "Daily call reports",
@@ -266,6 +271,49 @@
     "inVisits": "{count} min in visits",
     "noCalls": "No visits recorded on this day."
   },
+  "sync": {
+    "title": "Sync",
+    "chipSynced": "Synced",
+    "chipSyncing": "Syncing…",
+    "chipPending": "{count} to sync",
+    "chipOffline": "Offline · {count} waiting",
+    "chipConflicts": "{count} need attention",
+    "allSynced": "Everything on this phone is synced.",
+    "summary": "{pending} waiting · {conflicts} not accepted",
+    "offlineNote": "No internet. Changes are saved on this phone and will sync automatically.",
+    "serverNote": "The server could not be reached. Trying again automatically.",
+    "lastSynced": "Last synced at {time}",
+    "syncNow": "Sync now",
+    "conflictsTitle": "Not accepted",
+    "conflictsHint": "The server refused these changes. Fix the cause and retry, or discard them.",
+    "retry": "Retry",
+    "discard": "Discard",
+    "keep": "Keep",
+    "pendingTitle": "Waiting to sync",
+    "attempts": "{count, plural, one {# try} other {# tries}}",
+    "nextTry": "Next try at {time}",
+    "discardTitle": "Discard change",
+    "discardBody": "Discard “{what}”? It will not be sent to the server.",
+    "types": {
+      "dcr_check_in": "Check-in",
+      "dcr_report": "Visit report",
+      "dcr_photo": "Photo",
+      "dcr_check_out": "Check-out"
+    },
+    "codes": {
+      "open_visit": "Another visit was still open at that time.",
+      "visit_closed": "The visit was already checked out.",
+      "visit_missing": "Its check-in was not accepted.",
+      "clock_ahead": "The phone's date and time were wrong (ahead). Fix the clock, then retry.",
+      "too_old": "It is older than 7 days and can no longer be synced.",
+      "time_order": "Check-out time is before check-in.",
+      "plan_item_mismatch": "It does not match the plan for that day.",
+      "no_location": "The doctor has no chamber location.",
+      "photo_required": "A photo is required before check-out.",
+      "forbidden": "You are not allowed to record this.",
+      "not_found": "The doctor or pharmacy is no longer in your area."
+    }
+  },
   "visitPlan": {
     "title": "Visits due this month",
     "subtitle": "{territory} · {month}",
@@ -316,7 +364,8 @@
     "code": "Verification code",
     "codeSentTo": "If {phone} is registered, we sent it a 6-digit code. It expires in 5 minutes.",
     "verify": "Verify and sign in",
-    "changePhone": "Change number"
+    "changePhone": "Change number",
+    "unsyncedConfirm": "{count, plural, one {# change is} other {# changes are}} not synced yet and will be lost if you sign out. Sign out anyway?"
   },
   "twoFactor": {
     "title": "Two-factor verification",

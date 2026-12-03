@@ -19,6 +19,10 @@ export const viewport: Viewport = {
 
 /** Mobile-first MPO app (PWA). Pages read offline data from IndexedDB where they can. */
 export default async function MpoLayout({ children }: { children: React.ReactNode }) {
-  const [, t] = await Promise.all([requireSession(), getTranslations("app")]);
-  return <MpoShell appName={t("name")}>{children}</MpoShell>;
+  const [{ user }, t] = await Promise.all([requireSession(), getTranslations("app")]);
+  return (
+    <MpoShell appName={t("name")} userId={user.id}>
+      {children}
+    </MpoShell>
+  );
 }

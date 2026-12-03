@@ -13,5 +13,5 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Visit tab: GPS check-in / check-out for field users; doctor lookup for everyone else. */
 export default async function MpoVisitPage() {
   const { user } = await requireSession();
-  return can(user, PERMS.dcr.create) ? <VisitPanel /> : <DoctorSearch />;
+  return can(user, PERMS.dcr.create) ? <VisitPanel userId={user.id} /> : <DoctorSearch />;
 }

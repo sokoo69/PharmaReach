@@ -87,16 +87,19 @@ export async function syncOffline(options: { force?: boolean } = {}): Promise<Sy
 }
 
 /**
- * Removes everything this app stored on the device: IndexedDB and the service worker's caches
- * (cached pages may show the previous user's screens). Run before signing out.
+ * Removes what this app stored on the device: master data in IndexedDB and the service worker's
+ * caches (cached pages may show the previous user's screens). Run before signing out.
+ * The write queue is kept unless `outbox` is set: unsynced visits must not vanish because a
+ * session expired; each queued write carries its userId and is only sent for that user.
  */
-export async function clearOfflineData(): Promise<void> {
+export async function clearOfflineData(options: { outbox?: boolean } = {}): Promise<void> {
   if (offlineSupported()) {
     const db = await getOfflineDb().catch(() => null);
     if (db) {
       const tx = db.transaction(STORES, "readwrite");
       await Promise.all(STORES.map((name) => tx.objectStore(name).clear()));
       await tx.done;
+      if (options.outbox) await db.clear("outbox");
     }
   }
   if (typeof caches !== "undefined") {

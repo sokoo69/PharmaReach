@@ -49,6 +49,8 @@ export type DcrFlags = {
     reasons: InvalidReason[];
     rules: { radiusM: number; maxAccuracyM: number };
   };
+  /** Present when the write reached the server late (queued offline). */
+  sync?: { receivedAt: string; delayMin: number };
   checkOut?: FixSignals & {
     /** Check-out at exactly the check-in coordinates. */
     sameAsCheckIn: boolean;
@@ -68,6 +70,7 @@ export const dcrFlagsSchema = z
       reasons: z.array(z.enum(INVALID_REASONS)),
       rules: z.object({ radiusM: z.number(), maxAccuracyM: z.number() }),
     }),
+    sync: z.object({ receivedAt: z.string(), delayMin: z.number() }).optional(),
     checkOut: signals.extend({ sameAsCheckIn: z.boolean(), outsideRadius: z.boolean() }).optional(),
   })
   .catch({

@@ -3,13 +3,15 @@
 /**
  * IndexedDB for the MPO PWA (idb). Holds one user's data only: syncOffline() wipes it when a
  * different user (or company) signs in on the same device, and clearOfflineData() runs on sign-out.
- * Writes queued for offline sync (DCR, orders) will get their own store when those features land.
+ * The outbox store holds queued writes (src/lib/offline/outbox.ts); each record carries its userId,
+ * and only the signed-in user's records are ever sent.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { OfflineDayPlan, OfflineDoctor, OfflineProduct } from "@/modules/mpo/schema";
+import type { OutboxRecord } from "./outbox-types";
 
 export const OFFLINE_DB_NAME = "pharmareach";
-const VERSION = 1;
+const VERSION = 2;
 
 export type SyncMeta = {
   userId: string;
@@ -27,6 +29,8 @@ interface OfflineSchema extends DBSchema {
   /** Keyed by Dhaka day; only today's plan is kept. */
   plans: { key: string; value: OfflineDayPlan };
   meta: { key: "sync"; value: SyncMeta };
+  /** Queued writes, oldest first by createdAt. */
+  outbox: { key: string; value: OutboxRecord; indexes: { byCreatedAt: number } };
 }
 
 export type OfflineDb = IDBPDatabase<OfflineSchema>;
@@ -39,11 +43,17 @@ export function offlineSupported(): boolean {
 
 export function getOfflineDb(): Promise<OfflineDb> {
   dbPromise ??= openDB<OfflineSchema>(OFFLINE_DB_NAME, VERSION, {
-    upgrade(db) {
-      db.createObjectStore("doctors", { keyPath: "id" }).createIndex("byName", "name");
-      db.createObjectStore("products", { keyPath: "id" }).createIndex("byName", "name");
-      db.createObjectStore("plans", { keyPath: "date" });
-      db.createObjectStore("meta");
+    // Each step runs once per device; existing installs keep their data.
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore("doctors", { keyPath: "id" }).createIndex("byName", "name");
+        db.createObjectStore("products", { keyPath: "id" }).createIndex("byName", "name");
+        db.createObjectStore("plans", { keyPath: "date" });
+        db.createObjectStore("meta");
+      }
+      if (oldVersion < 2) {
+        db.createObjectStore("outbox", { keyPath: "opId" }).createIndex("byCreatedAt", "createdAt");
+      }
     },
     // Another tab upgraded the schema: drop this connection so it can proceed.
     blocking() {

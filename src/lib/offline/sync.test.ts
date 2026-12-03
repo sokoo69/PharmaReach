@@ -102,3 +102,40 @@ describe("clearOfflineData", () => {
     expect(await readSyncMeta()).toBeNull();
   });
 });
+
+describe("queued writes survive a lost session", () => {
+  const queued = () => ({
+    userId: "u1",
+    visit: "v1",
+    label: { kind: "DOCTOR" as const, targetId: "d1", name: "Dr A" },
+    op: {
+      opId: crypto.randomUUID(),
+      type: "dcr.check_in" as const,
+      at: new Date().toISOString(),
+      payload: {
+        clientUuid: crypto.randomUUID(),
+        doctorId: "d1",
+        lat: 23.7,
+        lng: 90.4,
+        accuracyM: 10,
+      },
+    },
+  });
+
+  it("keeps unsynced visits when the server says the session ended (401)", async () => {
+    const { enqueue, countQueued } = await import("./outbox");
+    await enqueue(queued());
+    vi.stubGlobal("fetch", serve(null, 401));
+    await syncOffline({ force: true });
+    expect(await countQueued()).toBe(1);
+  });
+
+  it("drops them only when sign-out asks for it", async () => {
+    const { enqueue, countQueued } = await import("./outbox");
+    await enqueue(queued());
+    await clearOfflineData();
+    expect(await countQueued()).toBeGreaterThan(0);
+    await clearOfflineData({ outbox: true });
+    expect(await countQueued()).toBe(0);
+  });
+});

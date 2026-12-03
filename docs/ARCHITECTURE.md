@@ -40,6 +40,12 @@ prisma/schema.prisma, prisma/seed.ts
 - Master data offline: IndexedDB via idb (src/lib/offline): doctors (own scope), products, today's plan, from GET /api/v1/me/offline-bundle. Synced on open (max every 15 min), on reconnect and on demand. A sync replaces every store, so another user's data never mixes; sign-out (and a 401) wipes IndexedDB and runtime caches.
 - Writes go to an IndexedDB queue (idb). Each record has clientUuid. Server is idempotent on clientUuid.
 - Sync on reconnect, oldest first. Conflicts: drafts last-write-wins; stock or order conflicts are rejected and shown in a conflict list for the user.
+- Implementation: every MPO write is queued first (src/lib/offline/outbox.ts, IndexedDB store "outbox", records carry userId) and sent by src/lib/offline/engine.ts to POST /api/v1/sync (src/modules/sync). Ops: dcr.check_in / dcr.report / dcr.photo (multipart `file:<opId>`) / dcr.check_out; later ops reference the visit by its check-in clientUuid.
+- Idempotency: SyncOp table, unique (tenantId, opId); a replay returns the stored outcome (applied -> "duplicate", rejected -> same conflict). Dcr.clientUuid is unique too.
+- Order and retry: oldest first; a write in backoff holds back the ones after it. Backoff 5 s doubling to 15 min, ±20% jitter. Server "retry" (5xx-like) stops the batch; rule failures (4xx) become conflicts on the /m/sync screen (retry or discard).
+- Time: queued writes keep device time if within 5 min ahead / 7 days old (src/modules/sync/clock.ts); outside is a conflict. Late writes get flags.sync { receivedAt, delayMin }. Report and photo edits are last-write-wins by device time.
+- Session end (401) never deletes the queue; sign-out warns and only then drops unsynced writes.
+- Tests: unit (`npm test`) and DB integration (`npm run test:int`, needs DATABASE_URL; e.g. an offline DCR synced twice is one row).
 
 ## Background jobs (BullMQ)
 

@@ -14,7 +14,14 @@ type ReportData = z.output<typeof reportSchema>;
 async function findOpenOwn(user: SessionUser, id: string) {
   const visit = await db.dcr.findFirst({
     where: { id, mpoId: user.id },
-    select: { id: true, checkOutAt: true, doctorId: true, photoUrl: true },
+    select: {
+      id: true,
+      checkOutAt: true,
+      doctorId: true,
+      photoUrl: true,
+      photoAt: true,
+      reportUpdatedAt: true,
+    },
   });
   if (!visit) throw new AppError("NOT_FOUND", "Visit not found");
   if (visit.checkOutAt) {
@@ -25,14 +32,19 @@ async function findOpenOwn(user: SessionUser, id: string) {
   return visit;
 }
 
-/** Saves products detailed (doctor visits), the doctor's responses and notes. Replaces the report. */
+/**
+ * Saves products detailed (doctor visits), the doctor's responses and notes. Replaces the report.
+ * Last write wins by device time: an older queued edit arriving after a newer one is ignored.
+ */
 export async function saveReport(
   user: SessionUser,
   id: string,
   data: ReportData,
   meta: RequestMeta,
-): Promise<void> {
+  at: Date = new Date(),
+): Promise<{ superseded: boolean }> {
   const visit = await findOpenOwn(user, id);
+  if (visit.reportUpdatedAt && at < visit.reportUpdatedAt) return { superseded: true };
   if (!visit.doctorId && data.products.length) {
     throw new AppError("VALIDATION", "Products are recorded on doctor visits only", {
       reason: "products_doctor_only",
@@ -54,7 +66,10 @@ export async function saveReport(
         feedback: p.feedback || null,
       })),
     });
-    await tx.dcr.update({ where: { id }, data: { notes: data.notes || null } });
+    await tx.dcr.update({
+      where: { id },
+      data: { notes: data.notes || null, reportUpdatedAt: at },
+    });
   });
   await audit(user, meta, {
     entity: "Dcr",
@@ -62,6 +77,7 @@ export async function saveReport(
     action: "dcr.report",
     after: { products: data.products, notes: data.notes ?? null },
   });
+  return { superseded: false };
 }
 
 /**
@@ -74,8 +90,11 @@ export async function savePhoto(
   id: string,
   bytes: Uint8Array,
   meta: RequestMeta,
+  /** When the photo was taken (device time from the queue); the latest photo wins. */
+  takenAt: Date = new Date(),
 ): Promise<{ at: string }> {
   const visit = await findOpenOwn(user, id);
+  if (visit.photoAt && takenAt < visit.photoAt) return { at: visit.photoAt.toISOString() };
   if (bytes.byteLength > MAX_PHOTO_BYTES) {
     throw new AppError("VALIDATION", "Photo is too large", { reason: "photo_too_large" });
   }
@@ -85,7 +104,7 @@ export async function savePhoto(
   const ext = type.split("/")[1];
   const key = `${user.tenantId}/dcr/${id}-${randomUUID()}.${ext}`;
   await storage().put(key, bytes, type);
-  const at = new Date();
+  const at = takenAt;
   await db.dcr.update({ where: { id }, data: { photoUrl: key, photoAt: at } });
   if (visit.photoUrl)
     await storage()

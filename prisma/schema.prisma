@@ -77,6 +77,12 @@ enum DcrResponse {
   NEGATIVE
 }
 
+enum SyncOpStatus {
+  PROCESSING
+  APPLIED
+  REJECTED
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -113,6 +119,7 @@ model Tenant {
   tourPlanEvents       TourPlanEvent[]
   dcrs                 Dcr[]
   dcrProducts          DcrProduct[]
+  syncOps              SyncOp[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -184,6 +191,7 @@ model User {
   tourPlansToApprove   TourPlan[]            @relation("TourPlanApprover")
   tourPlanEvents       TourPlanEvent[]
   dcrs                 Dcr[]
+  syncOps              SyncOp[]
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -565,6 +573,8 @@ model Dcr {
   photoUrl          String?
   /// Server time the photo was received (the image itself carries a visible Dhaka timestamp).
   photoAt           DateTime?
+  /// Device time of the last applied report edit (last-write-wins for offline edits).
+  reportUpdatedAt   DateTime?
   /// Free-text visit notes by the MPO.
   notes             String?
   deviceId          String?
@@ -604,4 +614,26 @@ model DcrProduct {
 
   @@unique([dcrId, productId])
   @@index([tenantId, productId])
+}
+
+/// One offline write replayed through POST /api/v1/sync (src/modules/sync). opId is generated on
+/// the device; a replay of the same opId returns the stored outcome instead of running again.
+/// PROCESSING rows older than a few minutes (crash mid-op) may be retried.
+model SyncOp {
+  id        String       @id @default(cuid())
+  tenantId  String       @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId    String
+  opId      String
+  type      String
+  status    SyncOpStatus
+  /// APPLIED: small result for the client; REJECTED: { code, message }.
+  result    Json?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, opId])
+  @@index([tenantId, userId, createdAt])
 }

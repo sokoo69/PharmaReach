@@ -2,50 +2,64 @@
 
 import { Camera } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { isApiQueryError } from "@/store/use-api-error";
-import { useUploadPhotoMutation } from "../api";
+import { flush } from "@/lib/offline/engine";
+import { enqueue, newOpId, nowIso } from "@/lib/offline/outbox";
+import type { LocalVisit } from "./use-visits";
 import { stampAndCompress } from "./photo";
 
-const REASONS = ["photo_too_large", "photo_type", "visit_closed"] as const;
-
-/** Takes (or retakes) the photo proof with the rear camera, stamps it and uploads it right away. */
+/**
+ * Photo proof: rear camera → stamped (Dhaka time + name) and shrunk on the phone → queued with the
+ * visit's other writes. Shows the queued photo until the server's copy is there.
+ */
 export function PhotoCapture({
-  visitId,
-  label,
-  photoAt,
+  userId,
+  visit,
   required,
+  serverPhotoAt,
 }: {
-  visitId: string;
-  /** Burned into the image next to the time, e.g. the doctor's name. */
-  label: string;
-  photoAt: string | null;
+  userId: string;
+  visit: LocalVisit;
   required: boolean;
+  /** When the synced photo was taken (from the visit detail), or null if there is none. */
+  serverPhotoAt: string | null;
 }) {
   const t = useTranslations("dcrReport");
   const format = useFormatter();
   const input = useRef<HTMLInputElement>(null);
-  const [upload, { isLoading, error }] = useUploadPhotoMutation();
-  const [prepError, setPrepError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const queued = [...visit.queued].reverse().find((r) => r.op.type === "dcr.photo" && r.file);
+  const localUrl = useMemo(
+    () => (queued?.file ? URL.createObjectURL(queued.file) : null),
+    [queued],
+  );
+  useEffect(() => () => void (localUrl && URL.revokeObjectURL(localUrl)), [localUrl]);
+  const takenAt = queued?.op.at ?? serverPhotoAt;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
-    setPrepError(false);
+    setFailed(false);
+    setBusy(true);
     try {
-      const photo = await stampAndCompress(file, label);
-      await upload({ id: visitId, photo });
+      const blob = await stampAndCompress(file, visit.label.name);
+      await enqueue({
+        userId,
+        visit: visit.visit,
+        label: visit.label,
+        file: blob,
+        op: { opId: newOpId(), type: "dcr.photo", at: nowIso(), payload: { visit: visit.visit } },
+      });
+      void flush(userId);
     } catch {
-      setPrepError(true);
+      setFailed(true);
     } finally {
+      setBusy(false);
       if (input.current) input.current.value = "";
     }
   };
-
-  const reason = isApiQueryError(error)
-    ? (error.data as { details?: { reason?: string } }).details?.reason
-    : undefined;
-  const known = REASONS.find((r) => r === reason);
 
   return (
     <div className="flex flex-col gap-2">
@@ -66,35 +80,47 @@ export function PhotoCapture({
           className="sr-only"
           onChange={(e) => void onFile(e.target.files?.[0])}
         />
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => input.current?.click()}
-          loading={isLoading}
-        >
+        <Button variant="secondary" size="sm" onClick={() => input.current?.click()} loading={busy}>
           <Camera className="size-4" aria-hidden />
-          {photoAt ? t("retake") : t("takePhoto")}
+          {takenAt ? t("retake") : t("takePhoto")}
         </Button>
       </div>
-      {photoAt && (
-        // The photo is served by an authenticated route; `v` busts the cache after a retake.
-        // eslint-disable-next-line @next/next/no-img-element
+      {localUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- local blob of the queued photo
         <img
-          src={`/api/v1/dcr/${visitId}/photo?v=${encodeURIComponent(photoAt)}`}
-          alt={t("photoAlt", { name: label })}
+          src={localUrl}
+          alt={t("photoAlt", { name: visit.label.name })}
           className="max-h-56 w-full rounded-md object-cover"
         />
+      ) : (
+        visit.serverId &&
+        serverPhotoAt && (
+          <ServerPhoto id={visit.serverId} at={serverPhotoAt} name={visit.label.name} />
+        )
       )}
-      {photoAt && (
+      {takenAt && (
         <p className="text-xs text-slate-500">
-          {t("photoTaken", { time: format.dateTime(new Date(photoAt), { timeStyle: "short" }) })}
+          {t("photoTaken", { time: format.dateTime(new Date(takenAt), { timeStyle: "short" }) })}
         </p>
       )}
-      {(prepError || error) && (
+      {failed && (
         <p role="alert" className="text-sm text-red-700">
-          {known ? t(`errors.${known}`) : t("errors.upload")}
+          {t("errors.upload")}
         </p>
       )}
     </div>
+  );
+}
+
+/** The synced photo, from the authenticated route (`v` refreshes it after a retake). */
+function ServerPhoto({ id, at, name }: { id: string; at: string; name: string }) {
+  const t = useTranslations("dcrReport");
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- private image from an authenticated route
+    <img
+      src={`/api/v1/dcr/${id}/photo?v=${encodeURIComponent(at)}`}
+      alt={t("photoAlt", { name })}
+      className="max-h-56 w-full rounded-md object-cover"
+    />
   );
 }

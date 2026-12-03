@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { SessionUser } from "@/lib/api";
 import { audit, type RequestMeta } from "@/lib/audit";
-import { dhakaDate, dhakaDayStart } from "@/lib/dates";
+import { dhakaDate, dhakaDayEnd, dhakaDayStart } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import type { LatLng } from "@/lib/geo";
@@ -77,6 +77,28 @@ async function gpsRules(): Promise<GpsRules> {
 
 const startOfToday = () => dhakaDayStart(dhakaDate(new Date()));
 
+/** Marks a write that reached the server well after it happened (from the offline queue). */
+function lateSignal(at: Date): Pick<DcrFlags, "sync"> {
+  const delayMs = Date.now() - at.getTime();
+  return delayMs > 2 * 60 * 1000
+    ? { sync: { receivedAt: new Date().toISOString(), delayMin: Math.round(delayMs / 60000) } }
+    : {};
+}
+
+/** Server id of one's own visit from the check-in's clientUuid (queued writes refer to that). */
+export async function visitIdByClientUuid(user: SessionUser, clientUuid: string): Promise<string> {
+  const visit = await db.dcr.findFirst({
+    where: { clientUuid, mpoId: user.id },
+    select: { id: true },
+  });
+  if (!visit) {
+    throw new AppError("NOT_FOUND", "The visit for this change was not recorded", {
+      reason: "visit_missing",
+    });
+  }
+  return visit.id;
+}
+
 /**
  * GPS check-in. The server decides: target from its own data (in the MPO's territory scope),
  * distance with haversine, validity from the company radius + accuracy rules, time = server time.
@@ -86,14 +108,21 @@ export async function checkIn(
   user: SessionUser,
   input: CheckInInput,
   meta: RequestMeta,
+  /** When it happened: now for live calls, device time (already window-checked) from the queue. */
+  at: Date = new Date(),
 ): Promise<VisitDto> {
+  const day = dhakaDate(at);
   const existing = await db.dcr.findFirst({ where: { clientUuid: input.clientUuid }, select });
   if (existing) {
     if (existing.mpoId !== user.id) throw new AppError("CONFLICT", "Duplicate request id");
     return toDto(existing);
   }
   const open = await db.dcr.findFirst({
-    where: { mpoId: user.id, checkOutAt: null, checkInAt: { gte: startOfToday() } },
+    where: {
+      mpoId: user.id,
+      checkOutAt: null,
+      checkInAt: { gte: dhakaDayStart(day), lt: dhakaDayEnd(day) },
+    },
     select: { id: true },
   });
   if (open) {
@@ -107,7 +136,7 @@ export async function checkIn(
   const target = await resolveTarget(user, input, fix);
   const [rules, planItemId, repeated] = await Promise.all([
     gpsRules(),
-    resolvePlanItem(user.id, target, input.planItemId),
+    resolvePlanItem(user.id, target, input.planItemId, day),
     repeatedCoordsOf(user.id, fix),
   ]);
   const result = evaluateFix(fix, target.place, rules);
@@ -119,6 +148,7 @@ export async function checkIn(
       reasons: result.reasons,
       rules,
     },
+    ...lateSignal(at),
   };
 
   let row: Row;
@@ -131,7 +161,7 @@ export async function checkIn(
         pharmacyId: target.pharmacyId,
         chamberId: target.chamberId,
         planItemId,
-        checkInAt: new Date(),
+        checkInAt: at,
         checkInLat: fix.lat,
         checkInLng: fix.lng,
         checkInAccuracyM: fix.accuracyM,
@@ -175,10 +205,14 @@ export async function checkOut(
   id: string,
   fix: Fix,
   meta: RequestMeta,
+  at: Date = new Date(),
 ): Promise<VisitDto> {
   const visit = await db.dcr.findFirst({ where: { id, mpoId: user.id }, select });
   if (!visit) throw new AppError("NOT_FOUND", "Visit not found");
   if (visit.checkOutAt) return toDto(visit); // repeated tap / retry
+  if (at < visit.checkInAt) {
+    throw new AppError("CONFLICT", "Check-out is earlier than check-in", { reason: "time_order" });
+  }
   await assertPhotoIfRequired(visit.photoUrl);
 
   const flags = dcrFlagsSchema.parse(visit.flags);
@@ -199,7 +233,7 @@ export async function checkOut(
   const moved = await db.dcr.updateMany({
     where: { id, mpoId: user.id, checkOutAt: null },
     data: {
-      checkOutAt: new Date(),
+      checkOutAt: at,
       checkOutLat: fix.lat,
       checkOutLng: fix.lng,
       checkOutAccuracyM: fix.accuracyM,

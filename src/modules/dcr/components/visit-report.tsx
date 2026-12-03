@@ -1,28 +1,24 @@
 "use client";
 
-import { LogOut, Plus, X } from "lucide-react";
+import { Check, LogOut, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { useSyncMeta } from "@/lib/offline/hooks";
-import { isApiQueryError, useApiErrorMessage } from "@/store/use-api-error";
-import { useGetDcrQuery, useSaveReportMutation } from "../api";
-import { DCR_RESPONSES, type DcrDetail, type DcrResponse, type ReportProduct } from "../schema";
+import { flush } from "@/lib/offline/engine";
+import { useOfflineProducts, useSyncMeta } from "@/lib/offline/hooks";
+import { enqueue, newOpId, nowIso } from "@/lib/offline/outbox";
+import { useGetDcrQuery } from "../api";
+import { DCR_RESPONSES, type DcrResponse, type ReportInput, type ReportProduct } from "../schema";
 import { PhotoCapture } from "./photo-capture";
 import { ProductPicker } from "./product-picker";
+import type { LocalVisit } from "./use-visits";
 
 type Line = Pick<
   ReportProduct,
   "productId" | "code" | "name" | "detailed" | "response" | "feedback"
 >;
-
-/** Report of the open visit (loads it, then shows the form). */
-export function VisitReport({ visitId, onCheckOut }: { visitId: string; onCheckOut: () => void }) {
-  const { data } = useGetDcrQuery(visitId);
-  if (!data) return null;
-  return <Form key={data.id} visit={data} onCheckOut={onCheckOut} />;
-}
+type Draft = { lines: Line[]; notes: string };
 
 const TONE: Record<DcrResponse, string> = {
   POSITIVE: "border-brand-600 bg-brand-600 text-white",
@@ -30,22 +26,86 @@ const TONE: Record<DcrResponse, string> = {
   NEGATIVE: "border-red-600 bg-red-600 text-white",
 };
 
-function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void }) {
-  const t = useTranslations("dcrReport");
-  const errorMessage = useApiErrorMessage();
-  const { data: meta } = useSyncMeta();
-  const [lines, setLines] = useState<Line[]>(visit.products);
-  const [notes, setNotes] = useState(visit.notes ?? "");
-  const [picking, setPicking] = useState(false);
-  const [save, saveState] = useSaveReportMutation();
-  const isDoctor = visit.target.kind === "DOCTOR";
-  const photoRequired = Boolean(meta?.rules?.photoRequired);
+/**
+ * Report of the open visit. The draft starts from the newest queued report (offline edits), else
+ * from the server's copy, else empty. Saving and checking out both go through the write queue.
+ */
+export function VisitReport({
+  userId,
+  visit,
+  onCheckOut,
+}: {
+  userId: string;
+  visit: LocalVisit;
+  onCheckOut: () => void;
+}) {
+  const { data: detail, isLoading } = useGetDcrQuery(visit.serverId ?? "", {
+    skip: !visit.serverId,
+  });
+  const { data: products } = useOfflineProducts();
+  if (visit.serverId && isLoading) return null;
 
-  const setLine = (id: string, patch: Partial<Line>) =>
+  const queued = [...visit.queued].reverse().find((r) => r.op.type === "dcr.report");
+  let draft: Draft = { lines: [], notes: "" };
+  if (queued && queued.op.type === "dcr.report") {
+    const names = new Map((products ?? []).map((p) => [p.id, p]));
+    draft = {
+      notes: queued.op.payload.notes ?? "",
+      lines: queued.op.payload.products.map((p) => ({
+        productId: p.productId,
+        code: names.get(p.productId)?.code ?? "",
+        name: names.get(p.productId)?.name ?? p.productId,
+        detailed: p.detailed ?? true,
+        response: p.response ?? null,
+        feedback: p.feedback ?? null,
+      })),
+    };
+  } else if (detail) {
+    draft = { lines: detail.products, notes: detail.notes ?? "" };
+  }
+  return (
+    <Form
+      key={`${visit.visit}-${queued?.opId ?? detail?.id ?? "new"}`}
+      userId={userId}
+      visit={visit}
+      initial={draft}
+      serverPhotoAt={detail?.photo?.at ?? null}
+      onCheckOut={onCheckOut}
+    />
+  );
+}
+
+function Form({
+  userId,
+  visit,
+  initial,
+  serverPhotoAt,
+  onCheckOut,
+}: {
+  userId: string;
+  visit: LocalVisit;
+  initial: Draft;
+  serverPhotoAt: string | null;
+  onCheckOut: () => void;
+}) {
+  const t = useTranslations("dcrReport");
+  const { data: meta } = useSyncMeta();
+  const [lines, setLines] = useState<Line[]>(initial.lines);
+  const [notes, setNotes] = useState(initial.notes);
+  const [picking, setPicking] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const isDoctor = visit.label.kind === "DOCTOR";
+  const photoRequired = Boolean(meta?.rules?.photoRequired);
+  const hasPhoto = Boolean(serverPhotoAt) || visit.queued.some((r) => r.op.type === "dcr.photo");
+  const missingPhoto = photoRequired && !hasPhoto;
+
+  const setLine = (id: string, patch: Partial<Line>) => {
+    setSaved(false);
     setLines((ls) => ls.map((l) => (l.productId === id ? { ...l, ...patch } : l)));
+  };
 
   const persist = async () => {
-    const body = {
+    const report: ReportInput = {
       notes,
       products: lines.map((l) => ({
         productId: l.productId,
@@ -54,16 +114,20 @@ function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void 
         feedback: l.feedback,
       })),
     };
-    return "data" in (await save({ id: visit.id, body }));
+    await enqueue({
+      userId,
+      visit: visit.visit,
+      label: visit.label,
+      op: {
+        opId: newOpId(),
+        type: "dcr.report",
+        at: nowIso(),
+        payload: { visit: visit.visit, ...report },
+      },
+    });
+    setSaved(true);
+    void flush(userId);
   };
-  const checkOut = async () => {
-    if (await persist()) onCheckOut();
-  };
-
-  const reason = isApiQueryError(saveState.error)
-    ? (saveState.error.data as { details?: { reason?: string } }).details?.reason
-    : undefined;
-  const missingPhoto = photoRequired && !visit.photo;
 
   return (
     <div className="flex flex-col gap-4 border-t border-slate-200 pt-4">
@@ -85,8 +149,11 @@ function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void 
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}
                     aria-label={t("remove", { name: l.name })}
+                    onClick={() => {
+                      setSaved(false);
+                      setLines((ls) => ls.filter((x) => x.productId !== l.productId));
+                    }}
                   >
                     <X className="size-4" aria-hidden />
                   </Button>
@@ -148,7 +215,10 @@ function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void 
         <span className="text-sm font-semibold text-slate-900">{t("notes")}</span>
         <textarea
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setSaved(false);
+            setNotes(e.target.value);
+          }}
           maxLength={2000}
           rows={3}
           placeholder={t("notesPlaceholder")}
@@ -156,31 +226,17 @@ function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void 
         />
       </label>
       <PhotoCapture
-        visitId={visit.id}
-        label={visit.target.name}
-        photoAt={visit.photo?.at ?? null}
+        userId={userId}
+        visit={visit}
         required={photoRequired}
+        serverPhotoAt={serverPhotoAt}
       />
-      {saveState.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {reason === "photo_required" ? t("errors.photo_required") : errorMessage(saveState.error)}
-        </p>
-      )}
       <div className="grid grid-cols-2 gap-2">
-        <Button
-          variant="secondary"
-          size="lg"
-          onClick={() => void persist()}
-          loading={saveState.isLoading}
-        >
-          {t("save")}
+        <Button variant="secondary" size="lg" onClick={() => void persist()}>
+          {saved && <Check className="size-4" aria-hidden />}
+          {saved ? t("savedOnPhone") : t("save")}
         </Button>
-        <Button
-          size="lg"
-          onClick={() => void checkOut()}
-          disabled={missingPhoto}
-          loading={saveState.isLoading}
-        >
+        <Button size="lg" disabled={missingPhoto} onClick={() => void persist().then(onCheckOut)}>
           <LogOut className="size-4" aria-hidden />
           {t("checkOut")}
         </Button>
@@ -189,7 +245,8 @@ function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void 
       {picking && (
         <ProductPicker
           selected={new Set(lines.map((l) => l.productId))}
-          onToggle={(p, on) =>
+          onToggle={(p, on) => {
+            setSaved(false);
             setLines((ls) =>
               on
                 ? [
@@ -204,8 +261,8 @@ function Form({ visit, onCheckOut }: { visit: DcrDetail; onCheckOut: () => void 
                     },
                   ]
                 : ls.filter((l) => l.productId !== p.id),
-            )
-          }
+            );
+          }}
           onClose={() => setPicking(false)}
         />
       )}

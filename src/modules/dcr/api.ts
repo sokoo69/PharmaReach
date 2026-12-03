@@ -1,23 +1,8 @@
 import { baseApi, type ApiEnvelope, type ApiMeta } from "@/store/api";
-import type {
-  CheckInInput,
-  CheckOutInput,
-  DailyReport,
-  DcrDetail,
-  DcrListItem,
-  ReportInput,
-  TodayVisits,
-  VisitDto,
-} from "./schema";
+import type { DailyReport, DcrDetail, DcrListItem, TodayVisits } from "./schema";
 
 const unwrap = <T>(res: ApiEnvelope<T>) => res.data;
 const TODAY = { type: "Dcr" as const, id: "TODAY" };
-/** Visits change planned vs actual and the visit plan too. */
-const AFFECTED = [
-  TODAY,
-  { type: "Dcr" as const, id: "LIST" },
-  { type: "Doctor" as const, id: "LIST" },
-];
 
 export const dcrApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -26,20 +11,10 @@ export const dcrApi = baseApi.injectEndpoints({
       transformResponse: unwrap<TodayVisits>,
       providesTags: [TODAY],
     }),
-    checkIn: build.mutation<VisitDto, CheckInInput>({
-      query: (body) => ({ url: "dcr/check-in", method: "POST", body }),
-      transformResponse: unwrap<VisitDto>,
-      invalidatesTags: AFFECTED,
-    }),
-    checkOut: build.mutation<VisitDto, { id: string; body: CheckOutInput }>({
-      query: ({ id, body }) => ({ url: `dcr/${id}/check-out`, method: "POST", body }),
-      transformResponse: unwrap<VisitDto>,
-      invalidatesTags: AFFECTED,
-    }),
   }),
 });
 
-export const { useGetTodayVisitsQuery, useCheckInMutation, useCheckOutMutation } = dcrApi;
+export const { useGetTodayVisitsQuery } = dcrApi;
 
 // ---- Report, photo, list, detail, daily ----
 
@@ -61,19 +36,6 @@ export const dcrParams = (args: Omit<DcrListArgs, "page" | "pageSize">) =>
 
 export const dcrReportApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    saveReport: build.mutation<null, { id: string; body: ReportInput }>({
-      query: ({ id, body }) => ({ url: `dcr/${id}/report`, method: "PUT", body }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: "Dcr", id }, TODAY],
-    }),
-    uploadPhoto: build.mutation<{ at: string }, { id: string; photo: Blob }>({
-      query: ({ id, photo }) => {
-        const body = new FormData();
-        body.set("photo", photo, "photo.jpg");
-        return { url: `dcr/${id}/photo`, method: "POST", body };
-      },
-      transformResponse: unwrap<{ at: string }>,
-      invalidatesTags: (_r, _e, { id }) => [{ type: "Dcr", id }],
-    }),
     listDcrs: build.query<{ items: DcrListItem[]; meta: ApiMeta }, DcrListArgs>({
       query: ({ page, pageSize, ...filters }) => ({
         url: "dcr",
@@ -98,10 +60,4 @@ export const dcrReportApi = baseApi.injectEndpoints({
   }),
 });
 
-export const {
-  useSaveReportMutation,
-  useUploadPhotoMutation,
-  useListDcrsQuery,
-  useGetDcrQuery,
-  useGetDailyReportQuery,
-} = dcrReportApi;
+export const { useListDcrsQuery, useGetDcrQuery, useGetDailyReportQuery } = dcrReportApi;
