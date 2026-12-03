@@ -18,6 +18,7 @@ import {
   updateRecord,
 } from "./outbox";
 import type { OutboxRecord } from "./outbox";
+import { deviceReasonOf, handleDeviceRevoked } from "./revoked";
 
 const BASE_DELAY_MS = 5_000;
 const MAX_DELAY_MS = 15 * 60_000;
@@ -139,7 +140,11 @@ async function flushOnce(userId: string): Promise<void> {
       } finally {
         batch.forEach((r) => inFlight.delete(r.opId));
       }
-      if (res.status === 401) return setState({ blockedBy: "signed_out" });
+      if (res.status === 401) {
+        const reason = deviceReasonOf(await res.json().catch(() => null));
+        if (reason) void handleDeviceRevoked(reason);
+        return setState({ blockedBy: "signed_out" });
+      }
       if (!res.ok) {
         await delay(batch[0], `http_${res.status}`);
         setState({ blockedBy: "server" });

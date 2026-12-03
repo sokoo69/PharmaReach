@@ -16,10 +16,11 @@
 - [x] GPS check-in / check-out (online)
 - [x] Daily call report (products detailed, doctor response/feedback, notes, photo proof, list/detail, daily compiled view)
 - [x] Offline write queue + idempotent sync (conflict list, backoff)
-- [ ] DCR samples issued
+- [x] DCR samples issued
 - [x] Sample batches and monthly allocation (MPO stock view)
 - [x] Sample issue at visit (ledger, zero-stock block, per-doctor monthly limit, doctor history)
 - [x] Sample reconciliation (monthly count, Area Manager approval) and misuse alerts
+- [x] Device policy (one active device per field user, admin approval, remote lock + wipe, wipe on logout)
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense
 - [ ] Targets, incentives

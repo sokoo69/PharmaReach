@@ -1,4 +1,7 @@
 import { AuthError, CredentialsSignin } from "next-auth";
+import { DEVICE_CODES } from "@/modules/devices/rules";
+
+export { DEVICE_CODES };
 
 export type LoginError =
   | "invalid"
@@ -7,7 +10,10 @@ export type LoginError =
   | "unavailable"
   | "twoFactorRequired"
   | "twoFactorExpired"
-  | "googleDenied";
+  | "googleDenied"
+  | "devicePending"
+  | "deviceLocked"
+  | "deviceMissing";
 
 const BY_CODE: Record<string, LoginError> = {
   invalid: "invalid",
@@ -15,7 +21,17 @@ const BY_CODE: Record<string, LoginError> = {
   unavailable: "unavailable",
   "2fa_required": "twoFactorRequired",
   "2fa_expired": "twoFactorExpired",
+  device_pending: "devicePending",
+  device_locked: "deviceLocked",
+  device_missing: "deviceMissing",
 };
+
+
+export function loginErrorForCode(code: unknown): LoginError | null {
+  return typeof code === "string" && (DEVICE_CODES as readonly string[]).includes(code)
+    ? BY_CODE[code]
+    : null;
+}
 
 /** Maps an Auth.js error to a UI error key; returns null for non-auth errors (rethrow those). */
 export function toLoginError(err: unknown): LoginError | null {

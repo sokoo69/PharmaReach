@@ -65,6 +65,7 @@ export const authConfig = {
       session.user.roleIds = token.roleIds;
       session.user.permissions = token.permissions;
       session.user.isSuperAdmin = token.isSuperAdmin;
+      session.user.deviceKey = token.deviceKey ?? null;
       return session;
     },
   },

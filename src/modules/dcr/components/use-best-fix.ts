@@ -42,16 +42,4 @@ export function useBestFix(): State {
   return state;
 }
 
-/** A random id per installed app (localStorage), sent with check-ins for the one-device rule. */
-export function deviceId(): string | undefined {
-  try {
-    let id = localStorage.getItem("pr-device-id");
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem("pr-device-id", id);
-    }
-    return id;
-  } catch {
-    return undefined;
-  }
-}
+export { deviceId } from "@/lib/device";

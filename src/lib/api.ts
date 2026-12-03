@@ -2,6 +2,8 @@ import { unstable_rethrow } from "next/navigation";
 import type { NextRequest } from "next/server";
 import type { Session } from "next-auth";
 import { ZodError } from "zod";
+import { deviceStatus } from "@/modules/devices/login";
+import { isDeviceBound } from "@/modules/devices/rules";
 import { auth } from "./auth";
 import { AppError } from "./errors";
 import type { Permission } from "./permissions";
@@ -56,6 +58,18 @@ export function requirePermission<P = Record<string, never>>(
       // Tenant routes need a tenant; platform super admins use the (super) routes.
       if (!tenantId || !canAll(session.user, required)) {
         throw new AppError("FORBIDDEN", "You do not have permission to do this");
+      }
+      // Field users: every request checks the device, so a remote lock takes effect at once.
+      if (isDeviceBound(session.user)) {
+        const status = await deviceStatus(session.user.id, session.user.deviceKey);
+        if (status !== "ACTIVE") {
+          const reason = !session.user.deviceKey
+            ? "device_missing" // signed in before the device rule: sign in again to register
+            : status === "LOCKED"
+              ? "device_locked"
+              : "device_pending";
+          throw new AppError("UNAUTHENTICATED", "This device may not be used", { reason });
+        }
       }
       const [params, meta] = await Promise.all([ctx.params, getRequestMeta()]);
       const user: SessionUser = { ...session.user, tenantId };

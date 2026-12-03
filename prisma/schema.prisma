@@ -134,6 +134,7 @@ model Tenant {
   sampleCounts         SampleCount[]
   sampleCountLines     SampleCountLine[]
   sampleAlerts         SampleAlert[]
+  devices              Device[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -181,8 +182,6 @@ model User {
   googleId             String?    @unique
   isSuperAdmin         Boolean    @default(false)
   status               UserStatus @default(ACTIVE)
-  /// One active device per MPO.
-  deviceId             String?
   /// AES-256-GCM encrypted (src/lib/crypto.ts). Set during setup; active only when twoFactorEnabled.
   twoFactorSecret      String?
   twoFactorEnabled     Boolean    @default(false)
@@ -213,6 +212,8 @@ model User {
   sampleCountsToReview SampleCount[]         @relation("SampleCountApprover")
   sampleAlerts         SampleAlert[]         @relation("SampleAlertMpo")
   sampleAlertsResolved SampleAlert[]         @relation("SampleAlertResolver")
+  devices              Device[]              @relation("DeviceOwner")
+  devicesDecided       Device[]              @relation("DeviceDecider")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -847,4 +848,40 @@ model SampleAlert {
 
   @@unique([tenantId, key])
   @@index([tenantId, status, createdAt])
+}
+
+enum DeviceStatus {
+  /// Seen at login, waiting for an admin to approve it.
+  PENDING
+  /// The one device this user may work from.
+  ACTIVE
+  /// Locked remotely: sessions on it end and its offline data is wiped on next contact.
+  LOCKED
+  /// Replaced by another approved device.
+  RETIRED
+}
+
+/// Devices of field users (permission dcr:create). One ACTIVE per user (partial unique index in the
+/// migration). deviceKey = HMAC of the random id the app keeps on the phone (cookie pr_device).
+/// Rules: src/modules/devices/rules.ts.
+model Device {
+  id          String       @id @default(cuid())
+  tenantId    String
+  userId      String
+  deviceKey   String
+  status      DeviceStatus
+  userAgent   String?
+  firstSeenAt DateTime     @default(now())
+  lastSeenAt  DateTime     @default(now())
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id])
+  user      User   @relation("DeviceOwner", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User?  @relation("DeviceDecider", fields: [decidedById], references: [id])
+
+  @@unique([userId, deviceKey])
+  @@index([tenantId, status])
 }

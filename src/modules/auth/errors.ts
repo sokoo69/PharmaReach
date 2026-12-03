@@ -17,3 +17,14 @@ export class TwoFactorRequired extends CredentialsSignin {
 export class TwoFactorExpired extends CredentialsSignin {
   code = "2fa_expired";
 }
+/** Field user on a phone an admin has not approved yet (src/modules/devices). */
+export class DevicePending extends CredentialsSignin {
+  code = "device_pending";
+}
+export class DeviceLocked extends CredentialsSignin {
+  code = "device_locked";
+}
+/** The app's device id did not reach the server (old app version or blocked cookies). */
+export class DeviceMissing extends CredentialsSignin {
+  code = "device_missing";
+}

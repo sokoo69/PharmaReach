@@ -7,11 +7,14 @@ import {
   RateLimited,
   TwoFactorRequired,
 } from "@/modules/auth/errors";
+import { deviceIdFromCookie, deviceKeyOf, deviceStatus } from "@/modules/devices/login";
+import { isDeviceBound } from "@/modules/devices/rules";
 import { loginSchema, otpLoginSchema, twoFactorLoginSchema } from "@/modules/auth/schema";
 import { loadUserAccess } from "@/modules/auth/service/access";
 import {
   beginLogin,
   completeTwoFactorLogin,
+  deviceError,
   type AuthorizedUser,
   type LoginMethod,
 } from "@/modules/auth/service/login";
@@ -48,11 +51,29 @@ async function enforceLimits(limits: [key: string, max: number][]): Promise<void
   if (!allowed) throw new RateLimited();
 }
 
+const DEVICE_STATUS = {
+  device_pending: "pending",
+  device_locked: "locked",
+  device_missing: "missing",
+} as const;
+
+/** A field user's session is valid only while its device is the active one. */
+async function deviceStillActive(claims: {
+  userId: string;
+  permissions: string[];
+  isSuperAdmin: boolean;
+  deviceKey?: string | null;
+}): Promise<boolean> {
+  if (!isDeviceBound(claims)) return true;
+  return (await deviceStatus(claims.userId, claims.deviceKey)) === "ACTIVE";
+}
+
 /** Turns a first-factor success into an Auth.js user, or the 2FA / denied errors. */
 async function finishFirstFactor(userId: string, method: LoginMethod): Promise<AuthorizedUser> {
   const result = await beginLogin(userId, method);
   if (result.status === "denied") throw new InvalidCredentials();
   if (result.status === "two_factor") throw new TwoFactorRequired();
+  if (result.status !== "ok") throw deviceError(DEVICE_STATUS[result.status]);
   return result.user;
 }
 
@@ -170,6 +191,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const result = await beginLogin(user.id, "google");
       if (result.status === "denied") return false;
       if (result.status === "two_factor") return "/login/2fa";
+      if (result.status !== "ok") return `/login?code=${result.status}`;
       return true;
     },
     async jwt({ token, user, account }) {
@@ -180,7 +202,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         const access = linked && (await loadUserAccess(linked.id));
         if (!access) return null;
-        return { ...token, ...access.claims, name: access.profile.name, loadedAt: Date.now() };
+        // signIn() above already registered and approved this device.
+        const deviceKey = isDeviceBound(access.claims)
+          ? deviceKeyOf(await deviceIdFromCookie())
+          : null;
+        return {
+          ...token,
+          ...access.claims,
+          name: access.profile.name,
+          loadedAt: Date.now(),
+          deviceKey,
+        };
       }
       if (user?.id) {
         return {
@@ -191,13 +223,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           permissions: user.permissions ?? [],
           isSuperAdmin: user.isSuperAdmin ?? false,
           loadedAt: user.loadedAt ?? Date.now(),
+          deviceKey: user.deviceKey ?? null,
         };
       }
       if (Date.now() - token.loadedAt < CLAIMS_TTL_MS) return token;
 
       // Pick up role changes; sign out users who were disabled, deleted or lost their tenant.
+      // Also signs out field users whose device was locked or replaced.
       const access = await loadUserAccess(token.userId);
-      return access ? { ...token, ...access.claims, loadedAt: Date.now() } : null;
+      if (!access || !(await deviceStillActive({ ...access.claims, deviceKey: token.deviceKey })))
+        return null;
+      return { ...token, ...access.claims, loadedAt: Date.now() };
     },
   },
 });

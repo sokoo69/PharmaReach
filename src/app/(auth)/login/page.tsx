@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { isGoogleEnabled } from "@/lib/auth";
 import { GoogleButton } from "@/modules/auth/components/google-button";
 import { LoginTabs } from "@/modules/auth/components/login-tabs";
-import type { LoginError } from "@/modules/auth/login-errors";
+import { loginErrorForCode, type LoginError } from "@/modules/auth/login-errors";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");
@@ -15,6 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
 function urlError(error: unknown, code: unknown): LoginError | null {
   if (code === "2fa_expired") return "twoFactorExpired";
   if (code === "rate_limited") return "rateLimited";
+  const device = loginErrorForCode(code);
+  if (device) return device;
   if (error === "AccessDenied") return "googleDenied";
   if (error === "CredentialsSignin") return "invalid";
   return error ? "unavailable" : null;

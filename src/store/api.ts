@@ -6,6 +6,7 @@ import {
   type FetchBaseQueryError,
   type FetchBaseQueryMeta,
 } from "@reduxjs/toolkit/query/react";
+import { deviceReasonOf, handleDeviceRevoked } from "@/lib/offline/revoked";
 
 /** Server response envelope: { data, error, meta }. See docs/CONVENTIONS.md. */
 export type ApiError = { code: string; message: string };
@@ -43,6 +44,10 @@ const baseQuery: BaseQueryFn<
   FetchBaseQueryMeta
 > = async (args, api, extraOptions) => {
   const result = await rawBaseQuery(args, api, extraOptions);
+  if (result.error?.status === 401) {
+    const reason = deviceReasonOf(result.error.data);
+    if (reason) void handleDeviceRevoked(reason);
+  }
   if (result.error) return { error: toApiQueryError(result.error), meta: result.meta };
   if (isEnvelope(result.data) && result.data.error) {
     const status = result.meta?.response?.status ?? 500;

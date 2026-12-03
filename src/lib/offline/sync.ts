@@ -1,7 +1,14 @@
 "use client";
 
 import type { OfflineBundle } from "@/modules/mpo/schema";
-import { getOfflineDb, offlineSupported, OFFLINE_DB_NAME, type SyncMeta } from "./db";
+import { DEVICE_STORAGE_KEY } from "@/lib/device";
+import {
+  closeOfflineDb,
+  getOfflineDb,
+  offlineSupported,
+  OFFLINE_DB_NAME,
+  type SyncMeta,
+} from "./db";
 
 const STORES = ["doctors", "products", "plans", "meta"] as const;
 
@@ -107,6 +114,36 @@ export async function clearOfflineData(options: { outbox?: boolean } = {}): Prom
     const keys = await caches.keys();
     // Keep the precache (app shell, offline page): it holds no user data.
     await Promise.all(keys.filter((k) => !k.includes("precache")).map((k) => caches.delete(k)));
+  }
+  notify();
+}
+
+/**
+ * Everything this app stored on the phone for the signed-in user, gone: the whole IndexedDB
+ * database (outbox included), runtime caches (API responses, pages, photos) and web storage.
+ * Kept: the device id (it identifies the phone, not the user) and the service worker precache
+ * (app shell only, no user data; deleting it would break the offline page until reinstall).
+ * Used at logout and when the server reports this device locked.
+ */
+export async function wipeLocalData(): Promise<void> {
+  if (offlineSupported()) {
+    await closeOfflineDb();
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.deleteDatabase(OFFLINE_DB_NAME);
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    });
+  }
+  if (typeof caches !== "undefined") {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => !k.includes("precache")).map((k) => caches.delete(k)));
+  }
+  try {
+    const keep = localStorage.getItem(DEVICE_STORAGE_KEY);
+    localStorage.clear();
+    if (keep) localStorage.setItem(DEVICE_STORAGE_KEY, keep);
+    sessionStorage.clear();
+  } catch {
+    // storage blocked: nothing stored there either
   }
   notify();
 }

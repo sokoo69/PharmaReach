@@ -2,7 +2,7 @@
 
 /**
  * IndexedDB for the MPO PWA (idb). Holds one user's data only: syncOffline() wipes it when a
- * different user (or company) signs in on the same device, and clearOfflineData() runs on sign-out.
+ * different user (or company) signs in on the same device, and wipeLocalData() runs on sign-out.
  * The outbox store holds queued writes (src/lib/offline/outbox.ts); each record carries its userId,
  * and only the signed-in user's records are ever sent.
  */
@@ -46,6 +46,13 @@ let dbPromise: Promise<OfflineDb> | null = null;
 
 export function offlineSupported(): boolean {
   return typeof indexedDB !== "undefined";
+}
+
+/** Closes the connection (needed before the database can be deleted). */
+export async function closeOfflineDb(): Promise<void> {
+  const open = dbPromise;
+  dbPromise = null;
+  if (open) (await open.catch(() => null))?.close();
 }
 
 export function getOfflineDb(): Promise<OfflineDb> {

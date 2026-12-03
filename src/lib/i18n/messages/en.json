@@ -60,7 +60,8 @@
     "audit": "Audit log",
     "tenants": "Companies",
     "security": "Security",
-    "sampleReview": "Sample alerts"
+    "sampleReview": "Sample alerts",
+    "devices": "Devices"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -411,7 +412,10 @@
       "invalidPhone": "Enter a valid Bangladeshi mobile number.",
       "twoFactorRequired": "Two-factor verification is required.",
       "twoFactorExpired": "Your sign-in expired. Please sign in again.",
-      "googleDenied": "No active account is linked to this Google email."
+      "googleDenied": "No active account is linked to this Google email.",
+      "devicePending": "This phone is not approved yet. Ask your admin to approve it, then sign in again.",
+      "deviceLocked": "This phone has been locked by your admin. Its data was removed. Contact your admin.",
+      "deviceMissing": "This phone could not be identified. Reload the page and sign in again."
     },
     "tabs": {
       "password": "Email",
@@ -1310,5 +1314,32 @@
     "reject": "Send back",
     "approve": "Approve",
     "approveAdjust": "Approve and adjust stock"
+  },
+  "devices": {
+    "title": "Devices",
+    "subtitle": "Each field user works from one approved phone. Approve a new phone or lock a lost one.",
+    "filters": {
+      "PENDING": "Waiting",
+      "ACTIVE": "Active",
+      "LOCKED": "Locked",
+      "ALL": "All"
+    },
+    "status": {
+      "PENDING": "Waiting for approval",
+      "ACTIVE": "Active",
+      "LOCKED": "Locked",
+      "RETIRED": "Replaced"
+    },
+    "empty": "No devices here.",
+    "label": "{browser} on {os}",
+    "unknown": "unknown",
+    "unknownDevice": "Unknown device",
+    "seen": "First seen {first} · last sign-in {last}",
+    "decidedBy": "by {name}, {date}",
+    "approve": "Approve",
+    "unlock": "Unlock and approve",
+    "lock": "Lock",
+    "approveConfirm": "Make this the only phone {name} can use? Their current phone will be signed out.",
+    "lockConfirm": "Lock this phone of {name}? It is signed out at once and the app's data on it is wiped."
   }
 }

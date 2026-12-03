@@ -23,7 +23,9 @@ prisma/schema.prisma, prisma/seed.ts
 ## Auth and RBAC
 
 - Auth: email+password, Google, OTP (SMS provider behind an interface), TOTP 2FA.
-- Session holds userId, tenantId, roleIds, permission list.
+- Session holds userId, tenantId, roleIds, permission list, and for field users the device key.
+- Device policy (src/modules/devices): users with dcr:create work from one ACTIVE device. The app keeps a random id in localStorage, mirrored to the pr_device cookie, so every login path (password, OTP, Google, 2FA) carries it; the server stores HMAC(id). First device is activated at login; any other waits as PENDING until an admin approves it at /devices (the old one is retired). Every API request of a field user checks the device (requirePermission), so a remote lock applies at once; the JWT refresh (5 min) ends page sessions too. On a device_locked 401 the app wipes its local data and signs out; other device reasons only sign out (unsynced visits survive).
+- Logout wipes the IndexedDB database, runtime caches and web storage (src/lib/offline/sync.ts wipeLocalData). Kept: the device id and the service-worker precache (app shell, no user data).
 - Permissions are strings: doctor:create, dcr:read, order:approve. Check with can(user, perm).
 - Predefined roles + custom role builder (Role, RolePermission tables).
 - Row scope: MPO limited to own territory, Area Manager to own area, and so on, via scope helper (src/modules/assignments/scope.ts: getTerritoryScope + territoryWhere). Based on today's assignments; org:national sees all; no assignment sees nothing. Out-of-scope rows read as NOT_FOUND.

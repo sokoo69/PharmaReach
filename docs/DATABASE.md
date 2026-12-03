@@ -3,7 +3,7 @@
 General: id cuid, tenantId, createdAt, updatedAt, deletedAt on master data.
 Index (tenantId, ...) everywhere. clientUuid unique per tenant on offline-written tables.
 
-Core: Tenant, Plan, Subscription, User(deviceId, twoFactorSecret), Role, RolePermission, UserRole, AuditLog(entity, entityId, action, before, after), Notification.
+Core: Tenant, Plan, Subscription, User(twoFactorSecret), Device(userId, deviceKey = HMAC of the app's device id, status PENDING|ACTIVE|LOCKED|RETIRED, userAgent, first/lastSeenAt, decidedBy/At; unique per user+key; DB partial unique index: one ACTIVE per user), Role, RolePermission, UserRole, AuditLog(entity, entityId, action, before, after), Notification.
 
 Org: OrgNode(type ZONE|REGION|AREA|TERRITORY|MARKET, parentId, code unique per tenant, name; type and parentId fixed after create), TerritoryAssignment(userId, territoryId, startDate, endDate), ManagerAssignment(managerId, nodeId, startDate, endDate).
 
@@ -37,4 +37,4 @@ Rules:
 - GPS check-in (src/modules/dcr/rules.ts): distance = haversine to the chosen (or nearest) chamber / the pharmacy. valid = distance <= Tenant.settings.gpsRadiusM AND 0 < accuracy <= gpsAccuracyM. Invalid visits are still stored. Signals in flags (zero accuracy, exact repeated coordinates, check-out at the check-in point or outside the radius) never change validity; fake-visit detection reads them. One open visit per MPO per day; check-in is idempotent on clientUuid and auto-links today's plan item.
 - SyncOp(userId, opId unique per tenant, type, status PROCESSING|APPLIED|REJECTED, result Json): one row per replayed offline write; makes /api/v1/sync idempotent.
 - Sample issue is blocked when batch stock for that MPO is zero.
-- One active device per MPO.
+- One active device per field user (dcr:create): first device activates itself; others need admin approval; locked devices are refused (src/modules/devices/rules.ts).

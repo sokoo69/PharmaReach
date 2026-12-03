@@ -5,8 +5,17 @@ import { hmac } from "@/lib/crypto";
 import { unscopedDb } from "@/lib/db";
 import { getRedis } from "@/lib/redis";
 import { getRequestMeta } from "@/lib/request-meta";
+import { deviceIdFromCookie, registerLoginDevice } from "@/modules/devices/login";
+import { isDeviceBound } from "@/modules/devices/rules";
 import { PENDING_2FA_COOKIE } from "../constants";
-import { InvalidCredentials, RateLimited, TwoFactorExpired } from "../errors";
+import {
+  DeviceLocked,
+  DeviceMissing,
+  DevicePending,
+  InvalidCredentials,
+  RateLimited,
+  TwoFactorExpired,
+} from "../errors";
 import { loadUserAccess, type UserAccess } from "./access";
 import { verifySecondFactor } from "./two-factor";
 
@@ -18,24 +27,50 @@ export type AuthorizedUser = UserAccess["claims"] & {
   name: string;
   email: string | null;
   loadedAt: number;
+  /** Field users: the approved device this session belongs to. */
+  deviceKey: string | null;
 };
 
 export type BeginLoginResult =
-  { status: "denied" } | { status: "two_factor" } | { status: "ok"; user: AuthorizedUser };
+  | { status: "denied" }
+  | { status: "device_pending" | "device_locked" | "device_missing" }
+  | { status: "two_factor" }
+  | { status: "ok"; user: AuthorizedUser };
 
 const PENDING_TTL_SEC = 5 * 60;
 const MAX_2FA_ATTEMPTS = 5;
 
 const pendingKey = (token: string) => `2fa:pending:${hmac(token)}`;
 
-function toAuthorizedUser(access: UserAccess): AuthorizedUser {
+function toAuthorizedUser(access: UserAccess, deviceKey: string | null): AuthorizedUser {
   return {
     ...access.claims,
     id: access.claims.userId,
     name: access.profile.name,
     email: access.profile.email,
     loadedAt: Date.now(),
+    deviceKey,
   };
+}
+
+type DeviceGate =
+  { ok: true; deviceKey: string | null } | { ok: false; status: "pending" | "locked" | "missing" };
+
+/** Field users may sign in only from their one approved device (src/modules/devices). */
+async function checkDevice(access: UserAccess): Promise<DeviceGate> {
+  if (!isDeviceBound(access.claims) || !access.claims.tenantId)
+    return { ok: true, deviceKey: null };
+  const meta = await getRequestMeta();
+  const result = await registerLoginDevice({
+    userId: access.claims.userId,
+    tenantId: access.claims.tenantId,
+    rawId: await deviceIdFromCookie(),
+    userAgent: meta.userAgent,
+    ip: meta.ip,
+  });
+  return result.status === "ok"
+    ? { ok: true, deviceKey: result.deviceKey }
+    : { ok: false, status: result.status };
 }
 
 async function onLoginSuccess(access: UserAccess, method: string): Promise<void> {
@@ -71,12 +106,15 @@ async function startPendingTwoFactor(userId: string, method: LoginMethod): Promi
 export async function beginLogin(userId: string, method: LoginMethod): Promise<BeginLoginResult> {
   const access = await loadUserAccess(userId);
   if (!access) return { status: "denied" };
+  // Before the second factor, so a locked phone never gets as far as the code screen.
+  const device = await checkDevice(access);
+  if (!device.ok) return { status: `device_${device.status}` };
   if (access.twoFactorEnabled) {
     await startPendingTwoFactor(userId, method);
     return { status: "two_factor" };
   }
   await onLoginSuccess(access, method);
-  return { status: "ok", user: toAuthorizedUser(access) };
+  return { status: "ok", user: toAuthorizedUser(access, device.deviceKey) };
 }
 
 /** Second step: verify a TOTP or backup code against the pending login in the cookie. */
@@ -107,6 +145,14 @@ export async function completeTwoFactorLogin(code: string): Promise<AuthorizedUs
 
   const access = await loadUserAccess(pending.userId);
   if (!access) throw new InvalidCredentials();
+  const device = await checkDevice(access);
+  if (!device.ok) throw deviceError(device.status);
   await onLoginSuccess(access, `${pending.method}+${factor}`);
-  return toAuthorizedUser(access);
+  return toAuthorizedUser(access, device.deviceKey);
+}
+
+export function deviceError(status: "pending" | "locked" | "missing") {
+  if (status === "locked") return new DeviceLocked();
+  if (status === "missing") return new DeviceMissing();
+  return new DevicePending();
 }

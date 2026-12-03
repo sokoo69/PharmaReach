@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
-import { safeRedirect, toLoginError, type LoginError } from "./login-errors";
+import { DEVICE_CODES, safeRedirect, toLoginError, type LoginError } from "./login-errors";
 import { loginSchema } from "./schema";
 
 export type LoginState = { error: LoginError | null; email: string };
@@ -32,6 +32,8 @@ export async function googleLoginAction(formData: FormData): Promise<void> {
   await signIn("google", { redirectTo: safeRedirect(formData.get("callbackUrl")) });
 }
 
-export async function logoutAction(): Promise<void> {
-  await signOut({ redirectTo: "/login" });
+/** `code`: why the session ended, shown on the login page (remote lock, device replaced). */
+export async function logoutAction(code?: string): Promise<void> {
+  const known = DEVICE_CODES.find((c) => c === code);
+  await signOut({ redirectTo: known ? `/login?code=${known}` : "/login" });
 }

@@ -8,6 +8,8 @@ type AuthClaims = {
   roleIds: string[];
   permissions: string[];
   isSuperAdmin: boolean;
+  /** Field users: HMAC of the approved device's id (src/modules/devices). */
+  deviceKey?: string | null;
 };
 
 declare module "next-auth" {
