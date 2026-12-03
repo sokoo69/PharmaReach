@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChevronRight,
   FileText,
+  FlaskConical,
   KeyRound,
   LayoutDashboard,
   Stethoscope,
@@ -51,6 +52,7 @@ export const MORE_ITEMS = {
   plans: { href: "/tour-plans", key: "plans", icon: CalendarDays },
   deviation: { href: "/tour-plans/deviation", key: "deviation", icon: BarChart3 },
   daily: { href: "/dcr/daily", key: "daily", icon: FileText },
+  samples: { href: "/m/samples", key: "samples", icon: FlaskConical },
   security: { href: "/settings/security", key: "security", icon: KeyRound },
   web: { href: "/dashboard?web=1", key: "web", icon: LayoutDashboard },
 } as const satisfies Record<string, Item>;

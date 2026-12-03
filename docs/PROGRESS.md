@@ -17,7 +17,8 @@
 - [x] Daily call report (products detailed, doctor response/feedback, notes, photo proof, list/detail, daily compiled view)
 - [x] Offline write queue + idempotent sync (conflict list, backoff)
 - [ ] DCR samples issued
-- [ ] Samples
+- [x] Sample batches and monthly allocation (MPO stock view)
+- [ ] Sample issue at visit, reconciliation, misuse alerts
 - [ ] Depot, orders, inventory
 - [ ] Attendance, expense
 - [ ] Targets, incentives

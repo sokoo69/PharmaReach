@@ -83,6 +83,13 @@ enum SyncOpStatus {
   REJECTED
 }
 
+enum SampleLedgerType {
+  ALLOCATE
+  ISSUE
+  RETURN
+  ADJUST
+}
+
 enum UserStatus {
   INVITED
   ACTIVE
@@ -120,6 +127,9 @@ model Tenant {
   dcrs                 Dcr[]
   dcrProducts          DcrProduct[]
   syncOps              SyncOp[]
+  sampleBatches        SampleBatch[]
+  sampleAllocations    SampleAllocation[]
+  sampleLedger         SampleLedger[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -192,6 +202,9 @@ model User {
   tourPlanEvents       TourPlanEvent[]
   dcrs                 Dcr[]
   syncOps              SyncOp[]
+  sampleAllocations    SampleAllocation[]
+  sampleLedger         SampleLedger[]        @relation("SampleLedgerMpo")
+  sampleLedgerCreated  SampleLedger[]        @relation("SampleLedgerBy")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -368,8 +381,10 @@ model Product {
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
 
-  tenant      Tenant       @relation(fields: [tenantId], references: [id])
-  dcrProducts DcrProduct[]
+  tenant            Tenant             @relation(fields: [tenantId], references: [id])
+  dcrProducts       DcrProduct[]
+  sampleBatches     SampleBatch[]
+  sampleAllocations SampleAllocation[]
 
   @@unique([tenantId, code])
   @@index([tenantId, deletedAt, name])
@@ -399,6 +414,7 @@ model Doctor {
   territory     OrgNode        @relation(fields: [territoryId], references: [id])
   tourPlanItems TourPlanItem[]
   dcrs          Dcr[]
+  sampleLedger  SampleLedger[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -583,12 +599,13 @@ model Dcr {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  tenant   Tenant        @relation(fields: [tenantId], references: [id])
-  mpo      User          @relation(fields: [mpoId], references: [id])
-  doctor   Doctor?       @relation(fields: [doctorId], references: [id])
-  pharmacy Pharmacy?     @relation(fields: [pharmacyId], references: [id])
-  planItem TourPlanItem? @relation(fields: [planItemId], references: [id], onDelete: SetNull)
-  products DcrProduct[]
+  tenant       Tenant         @relation(fields: [tenantId], references: [id])
+  mpo          User           @relation(fields: [mpoId], references: [id])
+  doctor       Doctor?        @relation(fields: [doctorId], references: [id])
+  pharmacy     Pharmacy?      @relation(fields: [pharmacyId], references: [id])
+  planItem     TourPlanItem?  @relation(fields: [planItemId], references: [id], onDelete: SetNull)
+  products     DcrProduct[]
+  sampleLedger SampleLedger[]
 
   @@unique([tenantId, clientUuid])
   @@index([tenantId, mpoId, checkInAt])
@@ -636,4 +653,74 @@ model SyncOp {
 
   @@unique([tenantId, opId])
   @@index([tenantId, userId, createdAt])
+}
+
+/// A batch of free samples received for a product. Central stock = qtyReceived minus what the
+/// ledger moved out to MPOs (ALLOCATE) plus what came back (RETURN). Rules: src/modules/samples.
+model SampleBatch {
+  id          String   @id @default(cuid())
+  tenantId    String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  productId   String
+  batchNo     String
+  /// Dhaka calendar day; samples cannot be allocated or issued from an expired batch.
+  expiry      DateTime @db.Date
+  qtyReceived Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id])
+  product Product        @relation(fields: [productId], references: [id])
+  ledger  SampleLedger[]
+
+  @@unique([tenantId, productId, batchNo])
+  @@index([tenantId, expiry])
+}
+
+/// Monthly total allocated to one MPO per product (month = "YYYY-MM"). Kept in step with the
+/// ALLOCATE ledger rows in the same transaction; the ledger is the source of truth for stock.
+model SampleAllocation {
+  id        String   @id @default(cuid())
+  tenantId  String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId     String
+  month     String
+  productId String
+  qty       Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  mpo     User    @relation(fields: [mpoId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([tenantId, mpoId, month, productId])
+  @@index([tenantId, month])
+}
+
+/// Append-only sample movements. qty is the signed change to the MPO's stock of that batch:
+/// ALLOCATE +, ISSUE − (to a doctor), RETURN − (back to central), ADJUST ±.
+/// MPO stock = SUM(qty); central available = batch.qtyReceived − SUM(qty of ALLOCATE and RETURN).
+model SampleLedger {
+  id          String           @id @default(cuid())
+  tenantId    String           @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId       String
+  batchId     String
+  type        SampleLedgerType
+  qty         Int
+  /// ALLOCATE rows: the month the allocation counts for.
+  month       String?
+  doctorId    String?
+  dcrId       String?
+  note        String?
+  createdById String
+  createdAt   DateTime         @default(now())
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+  mpo       User        @relation("SampleLedgerMpo", fields: [mpoId], references: [id])
+  createdBy User        @relation("SampleLedgerBy", fields: [createdById], references: [id])
+  batch     SampleBatch @relation(fields: [batchId], references: [id])
+  doctor    Doctor?     @relation(fields: [doctorId], references: [id])
+  dcr       Dcr?        @relation(fields: [dcrId], references: [id])
+
+  @@index([tenantId, mpoId, batchId])
+  @@index([tenantId, batchId, type])
 }

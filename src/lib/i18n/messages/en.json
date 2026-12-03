@@ -112,7 +112,8 @@
       "security": "Security",
       "web": "Web dashboard",
       "language": "Language",
-      "daily": "Daily report"
+      "daily": "Daily report",
+      "samples": "My samples"
     },
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
@@ -313,6 +314,59 @@
       "forbidden": "You are not allowed to record this.",
       "not_found": "The doctor or pharmacy is no longer in your area."
     }
+  },
+  "samples": {
+    "title": "Samples",
+    "subtitle": "Sample batches and monthly allocation to MPOs.",
+    "myTitle": "My samples",
+    "tabs": {
+      "allocate": "Allocate",
+      "batches": "Batches",
+      "stock": "MPO stock"
+    },
+    "inHand": "In hand: {count, plural, one {# unit} other {# units}}",
+    "noStock": "No samples in hand.",
+    "batchExpiry": "Batch {batch} · expires {date}",
+    "expired": "Expired",
+    "nearExpiry": "Expires soon",
+    "allocatedFor": "Allocated for {month}",
+    "noAllocation": "Nothing allocated this month yet.",
+    "product": "Product",
+    "batch": "Batch",
+    "expiry": "Expiry",
+    "received": "Received",
+    "withMpos": "With MPOs",
+    "available": "Available",
+    "edit": "Edit",
+    "editBatch": "Edit batch {batch}",
+    "newBatch": "New batch",
+    "batchesTitle": "Sample batches",
+    "noBatches": "No batches yet.",
+    "errors": {
+      "batch_exists": "This batch number already exists for the product.",
+      "below_allocated": "Received cannot be less than what is already with MPOs.",
+      "product": "Choose a product.",
+      "batchNo": "Enter the batch number.",
+      "expiry": "Enter the expiry date.",
+      "qty": "Enter a whole number of 1 or more.",
+      "qtyAvailable": "Enter a whole number up to what is available.",
+      "insufficient_stock": "Not enough left in this batch.",
+      "batch_expired": "This batch has expired.",
+      "month_closed": "Allocate only for this month or the next two."
+    },
+    "month": "Month",
+    "mpo": "MPO",
+    "noUsableBatches": "No batch has stock left that is not expired.",
+    "batchOption": "{product} · {batch} · {available} left",
+    "qty": "Quantity",
+    "availableHint": "{count} available",
+    "note": "Note (optional)",
+    "allocate": "Allocate",
+    "allocated": "Allocated.",
+    "allocationsFor": "Allocations for {month}",
+    "noAllocations": "No allocations for this month.",
+    "by": "By",
+    "chooseMpo": "Choose an MPO…"
   },
   "visitPlan": {
     "title": "Visits due this month",
@@ -1087,7 +1141,10 @@
       "dcr_check_in": "Checked in at a visit",
       "dcr_check_out": "Checked out of a visit",
       "dcr_report": "Saved visit report",
-      "dcr_photo": "Added visit photo"
+      "dcr_photo": "Added visit photo",
+      "sample_batch_create": "Added sample batch",
+      "sample_batch_update": "Updated sample batch",
+      "sample_allocate": "Allocated samples"
     },
     "entities": {
       "User": "User",
@@ -1101,7 +1158,9 @@
       "Pharmacy": "Pharmacy",
       "ImportJob": "Import",
       "TourPlan": "Tour plan",
-      "Dcr": "Visit"
+      "Dcr": "Visit",
+      "SampleBatch": "Sample batch",
+      "SampleLedger": "Sample movement"
     }
   },
   "tenantsPage": {

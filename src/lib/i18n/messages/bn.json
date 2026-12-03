@@ -112,7 +112,8 @@
       "security": "নিরাপত্তা",
       "web": "ওয়েব ড্যাশবোর্ড",
       "language": "ভাষা",
-      "daily": "দৈনিক রিপোর্ট"
+      "daily": "দৈনিক রিপোর্ট",
+      "samples": "আমার স্যাম্পল"
     },
     "hello": "হ্যালো, {name}",
     "monthlyPlan": "মাসিক প্ল্যান",
@@ -313,6 +314,59 @@
       "forbidden": "আপনি এটি রেকর্ড করতে পারবেন না।",
       "not_found": "ডাক্তার বা ফার্মেসিটি আর আপনার এলাকায় নেই।"
     }
+  },
+  "samples": {
+    "title": "স্যাম্পল",
+    "subtitle": "স্যাম্পল ব্যাচ ও MPO-দের মাসিক বরাদ্দ।",
+    "myTitle": "আমার স্যাম্পল",
+    "tabs": {
+      "allocate": "বরাদ্দ",
+      "batches": "ব্যাচ",
+      "stock": "MPO স্টক"
+    },
+    "inHand": "হাতে আছে: {count} ইউনিট",
+    "noStock": "হাতে কোনো স্যাম্পল নেই।",
+    "batchExpiry": "ব্যাচ {batch} · মেয়াদ {date}",
+    "expired": "মেয়াদোত্তীর্ণ",
+    "nearExpiry": "মেয়াদ শীঘ্রই শেষ",
+    "allocatedFor": "{month}-এর বরাদ্দ",
+    "noAllocation": "এই মাসে এখনো কোনো বরাদ্দ নেই।",
+    "product": "পণ্য",
+    "batch": "ব্যাচ",
+    "expiry": "মেয়াদ",
+    "received": "প্রাপ্ত",
+    "withMpos": "MPO-দের কাছে",
+    "available": "অবশিষ্ট",
+    "edit": "সম্পাদনা",
+    "editBatch": "ব্যাচ {batch} সম্পাদনা",
+    "newBatch": "নতুন ব্যাচ",
+    "batchesTitle": "স্যাম্পল ব্যাচ",
+    "noBatches": "এখনো কোনো ব্যাচ নেই।",
+    "errors": {
+      "batch_exists": "এই পণ্যের জন্য এই ব্যাচ নম্বর আগেই আছে।",
+      "below_allocated": "প্রাপ্ত পরিমাণ MPO-দের কাছে থাকা পরিমাণের কম হতে পারে না।",
+      "product": "একটি পণ্য বাছুন।",
+      "batchNo": "ব্যাচ নম্বর দিন।",
+      "expiry": "মেয়াদের তারিখ দিন।",
+      "qty": "১ বা তার বেশি পূর্ণ সংখ্যা দিন।",
+      "qtyAvailable": "অবশিষ্ট পরিমাণ পর্যন্ত পূর্ণ সংখ্যা দিন।",
+      "insufficient_stock": "এই ব্যাচে যথেষ্ট অবশিষ্ট নেই।",
+      "batch_expired": "এই ব্যাচের মেয়াদ শেষ।",
+      "month_closed": "শুধু এই মাস বা পরের দুই মাসের জন্য বরাদ্দ দিন।"
+    },
+    "month": "মাস",
+    "mpo": "MPO",
+    "noUsableBatches": "মেয়াদ আছে এমন কোনো ব্যাচে স্টক অবশিষ্ট নেই।",
+    "batchOption": "{product} · {batch} · {available} অবশিষ্ট",
+    "qty": "পরিমাণ",
+    "availableHint": "{count} অবশিষ্ট",
+    "note": "নোট (ঐচ্ছিক)",
+    "allocate": "বরাদ্দ দিন",
+    "allocated": "বরাদ্দ হয়েছে।",
+    "allocationsFor": "{month}-এর বরাদ্দ",
+    "noAllocations": "এই মাসে কোনো বরাদ্দ নেই।",
+    "by": "দিয়েছেন",
+    "chooseMpo": "একজন MPO বাছুন…"
   },
   "visitPlan": {
     "title": "এই মাসের বাকি ভিজিট",
@@ -1087,7 +1141,10 @@
       "dcr_check_in": "ভিজিটে চেক-ইন",
       "dcr_check_out": "ভিজিট থেকে চেক-আউট",
       "dcr_report": "ভিজিট রিপোর্ট সংরক্ষণ",
-      "dcr_photo": "ভিজিটের ছবি যোগ"
+      "dcr_photo": "ভিজিটের ছবি যোগ",
+      "sample_batch_create": "স্যাম্পল ব্যাচ যোগ",
+      "sample_batch_update": "স্যাম্পল ব্যাচ হালনাগাদ",
+      "sample_allocate": "স্যাম্পল বরাদ্দ"
     },
     "entities": {
       "User": "ব্যবহারকারী",
@@ -1101,7 +1158,9 @@
       "Pharmacy": "ফার্মেসি",
       "ImportJob": "ইমপোর্ট",
       "TourPlan": "ট্যুর প্ল্যান",
-      "Dcr": "ভিজিট"
+      "Dcr": "ভিজিট",
+      "SampleBatch": "স্যাম্পল ব্যাচ",
+      "SampleLedger": "স্যাম্পল লেনদেন"
     }
   },
   "tenantsPage": {
