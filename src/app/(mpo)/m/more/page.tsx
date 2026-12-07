@@ -21,6 +21,7 @@ export default async function MpoMorePage() {
     can(user, PERMS.return.create) && MORE_ITEMS.returns,
     can(user, PERMS.leave.create) && MORE_ITEMS.leave,
     can(user, PERMS.expense.create) && MORE_ITEMS.expense,
+    can(user, PERMS.incentive.read) && MORE_ITEMS.incentive,
     MORE_ITEMS.security,
     MORE_ITEMS.web,
   ].filter((i) => i !== false);

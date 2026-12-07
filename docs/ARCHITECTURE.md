@@ -70,6 +70,10 @@ Expenses: MPOs open /m/expense (online) to see the day's route and DA/TA from th
 
 /targets (target:read; target:manage = National Sales Manager): targets per territory and product with the month split, achievement per month or year, and the Primary sales tab (sales:read). Primary sales come in through /targets/sales-import (the shared CSV import wizard, type SALES).
 
+## Achievement and incentives
+
+/incentives (incentive:read + target:read): leaderboard (MPOs or areas, primary or secondary), live achievement per MPO in scope with the incentive estimate, row breakdown; incentive:manage sets the rule and calculates the month. MPOs see only their own month at /m/incentive (live and calculated breakdown); every query is limited to the viewer's territory scope.
+
 ## Realtime
 
 Server-sent events for the live manager dashboard.

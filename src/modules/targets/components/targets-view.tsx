@@ -70,7 +70,7 @@ export function TargetsView(props: { canManage: boolean; canSales: boolean; canI
   );
 }
 
-function Pct({ pct }: { pct: number | null }) {
+export function Pct({ pct }: { pct: number | null }) {
   if (pct === null) return <span className="text-slate-400">—</span>;
   const tone = pct >= 100 ? "bg-brand-600" : pct >= 75 ? "bg-amber-500" : "bg-red-500";
   return (

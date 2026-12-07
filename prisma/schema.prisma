@@ -156,6 +156,8 @@ model Tenant {
   targets              Target[]
   targetMonths         TargetMonth[]
   salesImports         SalesImport[]
+  incentiveRules       IncentiveRule[]
+  incentiveResults     IncentiveResult[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -250,6 +252,9 @@ model User {
   expenseReimbursements Expense[]             @relation("ExpenseReimburser")
   targetsCreated        Target[]              @relation("TargetCreator")
   salesImported         SalesImport[]         @relation("SalesImporter")
+  incentiveRulesEdited  IncentiveRule[]       @relation("IncentiveRuleEditor")
+  incentiveResults      IncentiveResult[]     @relation("IncentiveResultMpo")
+  incentivesCalculated  IncentiveResult[]     @relation("IncentiveCalculator")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -370,6 +375,7 @@ model OrgNode {
   orders               Order[]
   targets              Target[]
   salesImports         SalesImport[]
+  incentiveResults     IncentiveResult[]
 
   @@unique([tenantId, code])
   @@index([tenantId, parentId])
@@ -1535,4 +1541,49 @@ model SalesImport {
   @@unique([tenantId, invoiceNo, productId])
   @@index([tenantId, territoryId, invoiceDate])
   @@index([tenantId, invoiceDate])
+}
+
+/// The company's one incentive rule (one row per tenant): when an MPO's achievement on `basis`
+/// reaches thresholdPct of target, they earn ratePct of the sales above that threshold amount.
+/// Rules: src/modules/incentives/rules.ts.
+model IncentiveRule {
+  id           String     @id @default(cuid())
+  tenantId     String     @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  basis        TargetType
+  thresholdPct Decimal    @db.Decimal(5, 2)
+  ratePct      Decimal    @db.Decimal(5, 2)
+  updatedById  String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id])
+  updatedBy User   @relation("IncentiveRuleEditor", fields: [updatedById], references: [id])
+
+  @@unique([tenantId])
+}
+
+/// Calculated incentive of one MPO for one month ("YYYY-MM"). Recalculating replaces the figures
+/// (audited with before/after); breakdown holds the rule, targets, achievement and product lines.
+model IncentiveResult {
+  id             String   @id @default(cuid())
+  tenantId       String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId          String
+  month          String
+  territoryId    String
+  targetValue    Decimal  @db.Decimal(14, 2)
+  achievedValue  Decimal  @db.Decimal(14, 2)
+  /// Achievement % on the rule's basis; null when there is no target.
+  achievementPct Decimal? @db.Decimal(7, 1)
+  amount         Decimal  @db.Decimal(14, 2)
+  breakdown      Json
+  calculatedById String
+  calculatedAt   DateTime @default(now())
+
+  tenant       Tenant  @relation(fields: [tenantId], references: [id])
+  mpo          User    @relation("IncentiveResultMpo", fields: [mpoId], references: [id])
+  territory    OrgNode @relation(fields: [territoryId], references: [id])
+  calculatedBy User    @relation("IncentiveCalculator", fields: [calculatedById], references: [id])
+
+  @@unique([tenantId, mpoId, month])
+  @@index([tenantId, month])
 }

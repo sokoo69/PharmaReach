@@ -26,6 +26,7 @@ import {
   Users,
   Warehouse,
   type LucideIcon,
+  Trophy,
 } from "lucide-react";
 import type { Messages } from "@/lib/i18n/messages";
 import { PERMS, type Permission } from "@/lib/permissions";
@@ -76,6 +77,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
     permission: PERMS.attendance.read,
   },
   { href: "/targets", labelKey: "targets", icon: Target, permission: PERMS.target.read },
+  { href: "/incentives", labelKey: "incentives", icon: Trophy, permission: PERMS.incentive.read },
   { href: "/expenses", labelKey: "expenses", icon: Receipt, permission: PERMS.expense.read },
   { href: "/reports", labelKey: "reports", icon: BarChart3, permission: PERMS.report.read },
   { href: "/users", labelKey: "users", icon: Users, permission: PERMS.user.read },

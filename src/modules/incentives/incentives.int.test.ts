@@ -1,0 +1,263 @@
+/**
+ * Achievement, incentive and leaderboard against the real database (npm run test:int): an MPO is
+ * credited with their territory's month (PRIMARY invoices, SECONDARY delivered orders), the rule
+ * pays the rate above the threshold, results are stored with a breakdown and recalculated, the
+ * leaderboard ranks MPOs and areas, and an MPO sees only their own data.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { SessionUser } from "@/lib/api";
+import { addDays, dhakaDate } from "@/lib/dates";
+import { db, unscopedDb } from "@/lib/db";
+import { PERMISSIONS, SYSTEM_ROLES } from "@/lib/permissions";
+import { runWithTenant } from "@/lib/tenant-context";
+import { assign } from "@/modules/assignments/service";
+import { orgNodeCreateSchema } from "@/modules/org/schema";
+import { createOrgNode } from "@/modules/org/service";
+import { targetCreateSchema } from "@/modules/targets/schema";
+import { createTarget } from "@/modules/targets/service";
+import { createUser } from "@/modules/users/account-service";
+import { incentiveRuleSchema } from "./schema";
+import { achievementMonth, calculateIncentives, leaderboard, mpoDetail, saveRule } from "./service";
+
+const meta = { ip: "127.0.0.1", userAgent: "vitest" };
+// Last month: its reference day (last day) is fixed, so assignments are stable.
+const month = addDays(`${dhakaDate(new Date()).slice(0, 7)}-01`, -1).slice(0, 7);
+const year = Number(month.slice(0, 4));
+const day = `${month}-10`;
+let tenantId = "";
+let admin: SessionUser, nsm: SessionUser, am: SessionUser, m1: SessionUser, m2: SessionUser;
+let t1 = "",
+  t2 = "",
+  productId = "",
+  distributorId = "",
+  depotId = "";
+const inTenant = <T>(fn: () => Promise<T>) => runWithTenant(tenantId, fn);
+const reasonOf = (p: Promise<unknown>) =>
+  p.then(
+    () => "ok",
+    (e: { details?: { reason?: string }; code?: string }) => e.details?.reason ?? e.code,
+  );
+const asRole = (id: string, role: keyof typeof SYSTEM_ROLES) =>
+  ({ id, tenantId, permissions: [...SYSTEM_ROLES[role].permissions] }) as unknown as SessionUser;
+
+beforeAll(async () => {
+  tenantId = (
+    await unscopedDb.tenant.create({
+      data: { name: "Incentive test", slug: `incentive-${Date.now()}` },
+    })
+  ).id;
+  const someone = await unscopedDb.user.findFirstOrThrow({ select: { id: true } });
+  admin = { id: someone.id, tenantId, permissions: [...PERMISSIONS] } as unknown as SessionUser;
+  await inTenant(async () => {
+    const node = (type: string, code: string, parentId?: string) =>
+      createOrgNode(
+        admin,
+        orgNodeCreateSchema.parse({ type, code, name: `Unit ${code}`, parentId }),
+        meta,
+      );
+    const z = await node("ZONE", "Z");
+    const r = await node("REGION", "R", z.id);
+    const a1 = (await node("AREA", "A1", r.id)).id;
+    const a2 = (await node("AREA", "A2", r.id)).id;
+    t1 = (await node("TERRITORY", "T1", a1)).id;
+    t2 = (await node("TERRITORY", "T2", a2)).id;
+    let n = 0;
+    const person = async (name: string) =>
+      (
+        await createUser(
+          admin,
+          {
+            name,
+            email: null,
+            phone: `+88016${String(Date.now() * 10 + ++n).slice(-8)}`,
+            status: "ACTIVE",
+            roleIds: [],
+          },
+          meta,
+        )
+      ).user.id;
+    const start = `${year - 1}-01-01`;
+    const ids = {
+      m1: await person("Alam MPO"),
+      m2: await person("Babu MPO"),
+      am: await person("Area Manager"),
+      nsm: await person("NSM"),
+    };
+    await assign(admin, ids.m1, { kind: "TERRITORY", nodeId: t1, startDate: start }, meta);
+    await assign(admin, ids.m2, { kind: "TERRITORY", nodeId: t2, startDate: start }, meta);
+    await assign(admin, ids.am, { kind: "MANAGER", nodeId: a1, startDate: start }, meta);
+    m1 = asRole(ids.m1, "MPO");
+    m2 = asRole(ids.m2, "MPO");
+    am = asRole(ids.am, "AREA_MANAGER");
+    nsm = asRole(ids.nsm, "NATIONAL_SALES_MANAGER");
+    productId = (
+      await db.product.create({
+        data: { code: "P1", name: "Prod One", price: "10" },
+        select: { id: true },
+      })
+    ).id;
+    depotId = (await db.depot.create({ data: { code: "DP", name: "Depot" }, select: { id: true } }))
+      .id;
+    distributorId = (
+      await db.distributor.create({
+        data: { code: "D1", name: "Dist", depotId },
+        select: { id: true },
+      })
+    ).id;
+    // Targets: 12000/year all products = 1000 per month, primary and secondary, both territories.
+    for (const territoryId of [t1, t2])
+      for (const type of ["PRIMARY", "SECONDARY"] as const)
+        await createTarget(
+          nsm,
+          targetCreateSchema.parse({ type, year, territoryId, annualValue: "12000" }),
+          meta,
+        );
+    // Primary: T1 sold 1100 (110%), T2 sold 800 (80%).
+    const sale = (territoryId: string, invoiceNo: string, value: string) =>
+      db.salesImport.create({
+        data: {
+          invoiceNo,
+          invoiceDate: new Date(`${day}T00:00:00Z`),
+          distributorId,
+          territoryId,
+          productId,
+          qty: 10,
+          value,
+          createdById: ids.nsm,
+        },
+      });
+    await sale(t1, "I-1", "1100");
+    await sale(t2, "I-2", "800");
+    // Secondary: one delivered order of 500 in T1.
+    const pharmacy = await db.pharmacy.create({
+      data: { territoryId: t1, name: "Ph", lat: 23.7, lng: 90.4 },
+      select: { id: true },
+    });
+    await db.order.create({
+      data: {
+        orderNo: "O-1",
+        clientUuid: "c-1",
+        pharmacyId: pharmacy.id,
+        mpoId: ids.m1,
+        depotId,
+        territoryId: t1,
+        status: "DELIVERED",
+        total: "500",
+        creditLimit: "0",
+        dueAmount: "0",
+        orderedAt: new Date(`${day}T06:00:00Z`),
+      },
+    });
+  });
+});
+
+afterAll(async () => {
+  if (!tenantId) return;
+  const w = { tenantId };
+  for (const m of [
+    "incentiveResult",
+    "incentiveRule",
+    "orderItem",
+    "order",
+    "pharmacy",
+    "salesImport",
+    "targetMonth",
+    "target",
+    "distributor",
+    "depot",
+    "product",
+    "auditLog",
+    "territoryAssignment",
+    "managerAssignment",
+    "user",
+  ] as const) {
+    await (unscopedDb[m] as unknown as { deleteMany: (a: unknown) => Promise<unknown> }).deleteMany(
+      { where: w },
+    );
+  }
+  for (const type of ["TERRITORY", "AREA", "REGION", "ZONE"] as const)
+    await unscopedDb.orgNode.deleteMany({ where: { ...w, type } });
+  await unscopedDb.tenant.delete({ where: { id: tenantId } });
+});
+
+describe("achievement and incentive", () => {
+  it("credits each MPO with their territory's month", async () => {
+    const a = await inTenant(() => achievementMonth(nsm, month));
+    expect(a.rule).toBeNull();
+    expect(a.rows.map((r) => [r.mpo.name, r.primary.pct, r.secondary.pct])).toEqual([
+      ["Alam MPO", 110, 50],
+      ["Babu MPO", 80, 0],
+    ]);
+    expect(a.rows[0]).toMatchObject({ area: { code: "A1" }, estimate: null, calculated: null });
+    // The area manager sees only area A1's MPO; an MPO only themselves.
+    expect((await inTenant(() => achievementMonth(am, month))).rows.map((r) => r.mpo.id)).toEqual([
+      m1.id,
+    ]);
+    expect((await inTenant(() => achievementMonth(m2, month))).rows.map((r) => r.mpo.id)).toEqual([
+      m2.id,
+    ]);
+  });
+
+  it("calculates with the rule, stores a breakdown, and recalculates", async () => {
+    expect(await reasonOf(inTenant(() => calculateIncentives(nsm, month, meta)))).toBe("no_rule");
+    await inTenant(() =>
+      saveRule(
+        nsm,
+        incentiveRuleSchema.parse({ basis: "PRIMARY", thresholdPct: 90, ratePct: "10" }),
+        meta,
+      ),
+    );
+    // Alam: threshold 900, above 200, 10% = 20. Babu: below 90%.
+    expect(await inTenant(() => calculateIncentives(nsm, month, meta))).toEqual({
+      count: 2,
+      total: "20.00",
+    });
+    const mine = await inTenant(() => mpoDetail(m1, month));
+    expect(mine.result).toMatchObject({ amount: "20.00", achievementPct: 110 });
+    expect(mine.result!.breakdown.incentive).toMatchObject({
+      eligible: true,
+      thresholdAmount: "900.00",
+      aboveThreshold: "200.00",
+    });
+    expect(mine.result!.breakdown.primary.products).toEqual([
+      expect.objectContaining({ achieved: "1100.00", achievedQty: 10, targetQty: null }),
+    ]);
+    // An MPO cannot open someone else's breakdown.
+    expect(await reasonOf(inTenant(() => mpoDetail(m1, month, m2.id)))).toBe("NOT_FOUND");
+
+    // Rule change + recalculation replaces the stored figure (audited).
+    await inTenant(() =>
+      saveRule(
+        nsm,
+        incentiveRuleSchema.parse({ basis: "PRIMARY", thresholdPct: "75", ratePct: "10" }),
+        meta,
+      ),
+    );
+    expect(await inTenant(() => calculateIncentives(nsm, month, meta))).toEqual({
+      count: 2,
+      total: "40.00", // Alam 350 above × 10% = 35, Babu 50 above × 10% = 5
+    });
+    const audits = await inTenant(() =>
+      db.auditLog.count({ where: { action: "incentive.calculate" } }),
+    );
+    expect(audits).toBe(4);
+    const live = await inTenant(() => achievementMonth(nsm, month));
+    expect(live.rows.map((r) => [r.estimate, r.calculated?.amount])).toEqual([
+      ["35.00", "35.00"],
+      ["5.00", "5.00"],
+    ]);
+  });
+
+  it("ranks MPOs and areas", async () => {
+    const mpos = await inTenant(() => leaderboard(nsm, month, "PRIMARY", "MPO"));
+    expect(mpos.map((r) => [r.rank, r.name, r.pct])).toEqual([
+      [1, "Alam MPO", 110],
+      [2, "Babu MPO", 80],
+    ]);
+    const areas = await inTenant(() => leaderboard(nsm, month, "SECONDARY", "AREA"));
+    expect(areas.map((r) => [r.rank, r.code, r.target, r.achieved, r.pct, r.people])).toEqual([
+      [1, "A1", "1000.00", "500.00", 50, 1],
+      [2, "A2", "1000.00", "0.00", 0, 1],
+    ]);
+  });
+});

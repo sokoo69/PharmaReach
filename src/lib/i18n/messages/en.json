@@ -66,7 +66,8 @@
     "distributors": "Distributors",
     "returns": "Returns",
     "dues": "Dues",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "incentives": "Incentives"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -123,7 +124,8 @@
       "samples": "My samples",
       "returns": "Returns",
       "leave": "Attendance & leave",
-      "expense": "Daily expense (DA/TA)"
+      "expense": "Daily expense (DA/TA)",
+      "incentive": "My achievement & incentive"
     },
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
@@ -2046,5 +2048,75 @@
       "caption": "Primary sales",
       "empty": "No primary sales for this selection."
     }
+  },
+  "incentives": {
+    "title": "Achievement & incentives",
+    "subtitle": "Live achievement per MPO against territory targets, the leaderboard, and monthly incentives.",
+    "tabs": {
+      "leaderboard": "Leaderboard",
+      "achievement": "Achievement",
+      "rule": "Incentive rule"
+    },
+    "month": "Month",
+    "rank": "Rank",
+    "mpo": "MPO",
+    "area": "Area",
+    "people": "MPOs",
+    "target": "Target",
+    "achieved": "Achieved",
+    "pct": "Achievement",
+    "basis": "Measured on",
+    "level": "Rank by",
+    "levels": {
+      "MPO": "MPOs",
+      "AREA": "Areas"
+    },
+    "empty": "No MPOs with a territory in your scope this month.",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "estimate": "Incentive (live)",
+    "calculated": "Incentive (calculated)",
+    "ruleSummary": "Rule: from {thresholdPct}% of the {basis} target, {ratePct}% of sales above that amount.",
+    "noRule": "No incentive rule set yet.",
+    "calculate": "Calculate incentives",
+    "calculateConfirm": "Calculate this month's incentives for everyone shown? Earlier figures for the month are replaced (the change is recorded).",
+    "calculatedDone": "{count, plural, one {Calculated for # MPO} other {Calculated for # MPOs}}: {total} in all.",
+    "breakdownOf": "{name}: breakdown",
+    "showingCalculated": "Showing the calculated incentive.",
+    "showingLive": "Not calculated yet; showing live figures.",
+    "ruleHelp": "One rule for the company: when an MPO's achievement reaches the threshold, they earn the rate on the sales above the threshold amount. Below the threshold, or with no target, nothing is paid.",
+    "thresholdPct": "Threshold (% of target)",
+    "thresholdHint": "For example 90.",
+    "ratePct": "Rate (% of sales above the threshold)",
+    "rateHint": "For example 2.",
+    "example": "Example: target ৳100,000, achieved ৳110,000 → threshold amount = {threshold}% of target; incentive = {rate}% of what is above it.",
+    "saved": "Saved.",
+    "lastChanged": "Last changed by {name} on {when}.",
+    "errors": {
+      "no_rule": "Set the incentive rule first.",
+      "future_month": "This month has not started.",
+      "pct": "Enter a percentage from 0 to {max} (up to 2 decimals)."
+    },
+    "myTitle": "My achievement",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "loading": "Loading…",
+    "needOnline": "Achievement needs internet.",
+    "breakdown": "Breakdown",
+    "views": {
+      "live": "Live",
+      "result": "Calculated"
+    },
+    "noTerritory": "No territory this month.",
+    "territoryLine": "Territory {code} · {name}",
+    "achievedOf": "{achieved} of {target}",
+    "product": "Product",
+    "units": "Units",
+    "howCalculated": "How the incentive is worked out",
+    "ruleLine": "{basis}: from {threshold}% of target, {rate}% of sales above it.",
+    "thresholdAmount": "Threshold amount",
+    "aboveThreshold": "Sales above the threshold",
+    "incentive": "Incentive",
+    "notEligible": "Below the threshold: no incentive yet."
   }
 }
