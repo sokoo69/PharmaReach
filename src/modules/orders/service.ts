@@ -58,23 +58,42 @@ export const toDto = (r: Row): OrderDto => ({
 });
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
-/** "261203-7KQ2MX": Dhaka day of the order + 6 random characters. */
-function newOrderNo(at: Date): string {
+/** "261203-7KQ2MX" (prefix + Dhaka day + 6 random characters), e.g. order and return numbers. */
+export function newRef(at: Date, prefix = ""): string {
   const day = dhakaDate(at).slice(2).replaceAll("-", "");
   const rand = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
-  return `${day}-${rand}`;
+  return `${prefix}${day}-${rand}`;
 }
 
-/** The depot serving a territory, through DepotCoverage up the org tree. */
-export async function depotForTerritory(territoryId: string): Promise<string | null> {
+async function coverageMap() {
   const [nodes, coverage] = await Promise.all([
-    db.orgNode.findMany({ where: { deletedAt: null }, select: { id: true, parentId: true } }),
+    db.orgNode.findMany({
+      where: { deletedAt: null },
+      select: { id: true, parentId: true, type: true },
+    }),
     db.depotCoverage.findMany({
       where: { depot: { deletedAt: null } },
       select: { nodeId: true, depotId: true },
     }),
   ]);
-  return resolveDepot(nodes, new Map(coverage.map((c) => [c.nodeId, c.depotId])), territoryId);
+  return { nodes, coverage: new Map(coverage.map((c) => [c.nodeId, c.depotId])) };
+}
+
+/** The depot serving a territory, through DepotCoverage up the org tree. */
+export async function depotForTerritory(territoryId: string): Promise<string | null> {
+  const { nodes, coverage } = await coverageMap();
+  return resolveDepot(nodes, coverage, territoryId);
+}
+
+/** Territories whose pharmacies these depots serve (the nearest covering depot wins). */
+export async function territoriesServedBy(depotIds: readonly string[]): Promise<string[]> {
+  if (!depotIds.length) return [];
+  const { nodes, coverage } = await coverageMap();
+  const wanted = new Set(depotIds);
+  return nodes
+    .filter((n) => n.type === "TERRITORY")
+    .filter((n) => wanted.has(resolveDepot(nodes, coverage, n.id) ?? ""))
+    .map((n) => n.id);
 }
 
 const uniqueOn = (err: unknown, field: string) =>
@@ -145,7 +164,7 @@ export async function createOrder(
       id = await db.$transaction(async (tx) => {
         const order = await tx.order.create({
           data: {
-            orderNo: newOrderNo(at),
+            orderNo: newRef(at),
             clientUuid: data.clientUuid,
             pharmacyId: pharmacy.id,
             mpoId: user.id,

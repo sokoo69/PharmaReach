@@ -18,6 +18,7 @@ export default async function MpoMorePage() {
     can(user, PERMS.tourplan.read) && MORE_ITEMS.deviation,
     can(user, PERMS.dcr.read) && MORE_ITEMS.daily,
     can(user, PERMS.sample.read) && MORE_ITEMS.samples,
+    can(user, PERMS.return.create) && MORE_ITEMS.returns,
     MORE_ITEMS.security,
     MORE_ITEMS.web,
   ].filter((i) => i !== false);

@@ -17,6 +17,8 @@ export type ApiMeta = {
   total?: number;
   /** Inventory lists: total units of the filtered lines. */
   units?: number;
+  /** Dues list: sum of dues over the filter (Decimal string). */
+  totalDue?: string;
 };
 export type SessionUser = Session["user"] & { tenantId: string };
 

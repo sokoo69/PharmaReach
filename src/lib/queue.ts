@@ -1,10 +1,15 @@
 import { Queue, type ConnectionOptions } from "bullmq";
 
 /** Queue names (docs/ARCHITECTURE.md). Workers run in a separate process: src/worker/index.ts. */
-export const QUEUES = { imports: "imports" } as const;
+export const QUEUES = { imports: "imports", stockAlerts: "stock-alerts" } as const;
 
 /** Every job carries its tenant; the worker runs the handler inside runWithTenant(tenantId). */
 export type ImportJobData = { importId: string; tenantId: string };
+/** Daily scan of every company (no tenantId) or one company on demand. */
+export type StockAlertJobData = { tenantId?: string };
+
+/** Every day at 07:00 Dhaka time, before depots open. */
+export const STOCK_ALERTS_SCHEDULE = { pattern: "0 7 * * *", tz: "Asia/Dhaka" } as const;
 
 /**
  * BullMQ bundles its own ioredis, so it gets plain connection options parsed from REDIS_URL
@@ -27,7 +32,10 @@ export function redisConnection(forWorker = false): ConnectionOptions {
   };
 }
 
-const globalForQueues = globalThis as unknown as { importsQueue?: Queue<ImportJobData> };
+const globalForQueues = globalThis as unknown as {
+  importsQueue?: Queue<ImportJobData>;
+  stockAlertsQueue?: Queue<StockAlertJobData>;
+};
 
 export function importsQueue(): Queue<ImportJobData> {
   globalForQueues.importsQueue ??= new Queue<ImportJobData>(QUEUES.imports, {
@@ -41,4 +49,18 @@ export function importsQueue(): Queue<ImportJobData> {
     },
   });
   return globalForQueues.importsQueue;
+}
+
+export function stockAlertsQueue(): Queue<StockAlertJobData> {
+  globalForQueues.stockAlertsQueue ??= new Queue<StockAlertJobData>(QUEUES.stockAlerts, {
+    connection: redisConnection(),
+    defaultJobOptions: {
+      // Safe to retry: the scan is idempotent.
+      attempts: 3,
+      backoff: { type: "exponential", delay: 60_000 },
+      removeOnComplete: { age: 30 * 24 * 3600, count: 100 },
+      removeOnFail: { age: 30 * 24 * 3600 },
+    },
+  });
+  return globalForQueues.stockAlertsQueue;
 }

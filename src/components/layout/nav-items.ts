@@ -1,4 +1,6 @@
 import {
+  Undo2,
+  Wallet,
   BarChart3,
   Building2,
   History,
@@ -56,6 +58,8 @@ export const ADMIN_NAV: readonly NavItem[] = [
     permission: PERMS.sample.reconcile,
   },
   { href: "/orders", labelKey: "orders", icon: ShoppingCart, permission: PERMS.order.read },
+  { href: "/returns", labelKey: "returns", icon: Undo2, permission: PERMS.return.read },
+  { href: "/dues", labelKey: "dues", icon: Wallet, permission: PERMS.payment.read },
   { href: "/inventory", labelKey: "inventory", icon: Boxes, permission: PERMS.inventory.read },
   { href: "/depots", labelKey: "depots", icon: Warehouse, permission: PERMS.depot.read },
   {

@@ -22,6 +22,7 @@ export const ordersApi = baseApi.injectEndpoints({
         status?: OrderStatus;
         mine?: boolean;
         q?: string;
+        pharmacyId?: string;
       }
     >({
       query: ({ mine, ...params }) => ({

@@ -24,7 +24,7 @@
 - [x] Depot and distributor CRUD, depot stock (receive, adjust, list with filters), depot-scoped access
 - [x] Pharmacy order taking (MPO app, offline queue, credit limit and due, depot routing by territory coverage, order list with status)
 - [x] Depot order processing (approve/reject with credit check, FEFO stock allocation and deduction in one transaction, dispatch, delivery confirmation, status timeline)
-- [ ] Low-stock alerts, returns, payments
+- [x] Returns (ReturnClaim: damaged/expired/good, depot approval, credit + restock in one transaction), dues (payments, outstanding per pharmacy, statement), daily BullMQ low-stock / near-expiry / expired alerts
 - [ ] Attendance, expense
 - [ ] Targets, incentives
 - [ ] Dashboards, reports, export

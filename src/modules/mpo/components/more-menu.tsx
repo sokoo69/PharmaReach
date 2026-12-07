@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Stethoscope,
   Store,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -53,6 +54,7 @@ export const MORE_ITEMS = {
   deviation: { href: "/tour-plans/deviation", key: "deviation", icon: BarChart3 },
   daily: { href: "/dcr/daily", key: "daily", icon: FileText },
   samples: { href: "/m/samples", key: "samples", icon: FlaskConical },
+  returns: { href: "/m/returns", key: "returns", icon: Undo2 },
   security: { href: "/settings/security", key: "security", icon: KeyRound },
   web: { href: "/dashboard?web=1", key: "web", icon: LayoutDashboard },
 } as const satisfies Record<string, Item>;

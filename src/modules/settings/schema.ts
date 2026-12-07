@@ -10,6 +10,8 @@ export const SETTINGS_LIMITS = {
   sampleLimit: { min: 0, max: 1000 },
   sampleAlertDoctorPct: { min: 1, max: 100 },
   sampleAlertMismatchUnits: { min: 1, max: 1000 },
+  lowStockUnits: { min: 0, max: 1_000_000 },
+  nearExpiryDays: { min: 1, max: 365 },
 } as const;
 
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -38,6 +40,10 @@ export const companySettingsSchema = z
     sampleAlertDoctorPct: int(L.sampleAlertDoctorPct.min, L.sampleAlertDoctorPct.max),
     /** Alert managers when a monthly count is off from the ledger by this many units or more. */
     sampleAlertMismatchUnits: int(L.sampleAlertMismatchUnits.min, L.sampleAlertMismatchUnits.max),
+    /** Depot alert when a product's in-date units at a depot fall below this. 0 = off. */
+    lowStockUnits: int(L.lowStockUnits.min, L.lowStockUnits.max),
+    /** Depot alert for batches with stock expiring within this many days. */
+    nearExpiryDays: int(L.nearExpiryDays.min, L.nearExpiryDays.max),
   })
   .strict();
 export type CompanySettings = z.output<typeof companySettingsSchema>;
@@ -50,6 +56,8 @@ export const DEFAULT_SETTINGS: CompanySettings = {
   sampleLimitPerDoctorPerMonth: 10,
   sampleAlertDoctorPct: 80,
   sampleAlertMismatchUnits: 3,
+  lowStockUnits: 50,
+  nearExpiryDays: 90,
 };
 
 const shape = companySettingsSchema.shape;
@@ -77,6 +85,8 @@ const storedSettingsSchema = z
     ),
     sampleAlertDoctorPct: shape.sampleAlertDoctorPct.catch(D.sampleAlertDoctorPct),
     sampleAlertMismatchUnits: shape.sampleAlertMismatchUnits.catch(D.sampleAlertMismatchUnits),
+    lowStockUnits: shape.lowStockUnits.catch(D.lowStockUnits),
+    nearExpiryDays: shape.nearExpiryDays.catch(D.nearExpiryDays),
   })
   .catch(D);
 

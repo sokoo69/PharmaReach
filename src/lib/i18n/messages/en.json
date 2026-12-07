@@ -63,7 +63,9 @@
     "sampleReview": "Sample alerts",
     "devices": "Devices",
     "depots": "Depots",
-    "distributors": "Distributors"
+    "distributors": "Distributors",
+    "returns": "Returns",
+    "dues": "Dues"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -117,7 +119,8 @@
       "web": "Web dashboard",
       "language": "Language",
       "daily": "Daily report",
-      "samples": "My samples"
+      "samples": "My samples",
+      "returns": "Returns"
     },
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
@@ -1092,7 +1095,13 @@
     "sampleAlertDoctorPct": "Doctor alert at (% of limit)",
     "sampleAlertDoctorPctHint": "Managers get an alert when a doctor's samples this month reach this share of the monthly limit.",
     "sampleAlertMismatchUnits": "Count mismatch alert (units)",
-    "sampleAlertMismatchUnitsHint": "Managers get an alert when an MPO's monthly count differs from the system by this many units or more."
+    "sampleAlertMismatchUnitsHint": "Managers get an alert when an MPO's monthly count differs from the system by this many units or more.",
+    "stockTitle": "Depot stock alerts",
+    "stockDescription": "Checked every morning for each depot.",
+    "lowStockUnits": "Low stock below (units)",
+    "lowStockUnitsHint": "Alert when a product's in-date units at a depot fall below this. 0 turns it off.",
+    "nearExpiryDays": "Near expiry within (days)",
+    "nearExpiryDaysHint": "Alert for batches with stock expiring within this many days."
   },
   "auditPage": {
     "title": "Audit log",
@@ -1480,7 +1489,8 @@
     },
     "movement": {
       "RECEIVE": "Received",
-      "DISPATCH": "Dispatched to order"
+      "DISPATCH": "Dispatched to order",
+      "RETURN": "Returned by pharmacy"
     },
     "historyTitle": "History of {product} · {batch}",
     "invalid": {
@@ -1602,5 +1612,133 @@
       "insufficient_stock": "Not enough usable stock at the depot.",
       "not_your_depot": "Only staff of this order's depot can do this."
     }
+  },
+  "returns": {
+    "title": "Returns",
+    "subtitle": "Damaged, expired or unsold goods back from pharmacies. The depot approves; the amount is credited to the pharmacy's due.",
+    "new": "New return",
+    "search": "Search claim number or pharmacy",
+    "statusCol": "Status",
+    "allStatuses": "All statuses",
+    "empty": "No return claims.",
+    "pharmacy": "Pharmacy",
+    "depot": "Depot",
+    "filedBy": "Filed by",
+    "filedAt": "Filed",
+    "amount": "Credit",
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "conditions": {
+      "GOOD": "Good (resellable)",
+      "DAMAGED": "Damaged",
+      "EXPIRED": "Expired"
+    },
+    "conditionHint": "Good goods go back into depot stock. Damaged and expired goods are written off. All are credited.",
+    "findPharmacy": "Find pharmacy",
+    "choose": "Choose…",
+    "required": "Required",
+    "order": "Order",
+    "orderHint": "Optional: a delivered order. Its prices are credited and quantities are capped.",
+    "noOrder": "No order (today's prices)",
+    "goods": "Goods returned",
+    "product": "Product",
+    "batchNo": "Batch no.",
+    "expiry": "Expiry",
+    "qty": "Qty",
+    "condition": "Condition",
+    "addLine": "Add product",
+    "removeLine": "Remove",
+    "note": "Note (optional)",
+    "submit": "File claim",
+    "needOnline": "Filing and viewing returns needs internet.",
+    "lineErrors": {
+      "missing": "Fill product, batch, expiry and quantity.",
+      "good_but_expired": "Expired goods cannot be marked good.",
+      "expired_not_expired": "This batch has not expired yet."
+    },
+    "errors": {
+      "good_but_expired": "Expired goods cannot be marked good.",
+      "expired_not_expired": "A batch marked expired has not expired yet.",
+      "over_returned": "More than the order delivered (counting earlier claims).",
+      "order_not_delivered": "That order is not delivered yet.",
+      "no_depot": "No depot serves this pharmacy's area yet.",
+      "wrong_status": "This claim was already decided. Reload to see it.",
+      "batch_expiry_mismatch": "The depot has this batch number with a different expiry. Check the batch, or reject.",
+      "not_your_depot": "Only the pharmacy's depot can decide this claim."
+    },
+    "detailTitle": "Return {claimNo}",
+    "batchLine": "Batch {batchNo}, expires {expiry}",
+    "approve": "Approve and credit",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "approveHint": "Approving credits the amount to the pharmacy's due and puts good goods back into stock.",
+    "filed": "Filed by {by}, {at}",
+    "decided": "{status} by {by}, {at}"
+  },
+  "dues": {
+    "title": "Dues",
+    "subtitle": "What each pharmacy owes: deliveries add to the due; payments and approved returns lower it.",
+    "search": "Search pharmacy",
+    "filter": "Show",
+    "filters": {
+      "due": "With a due",
+      "over": "Over credit limit",
+      "all": "All pharmacies"
+    },
+    "totalDue": "{count, plural, one {# pharmacy} other {# pharmacies}} · {amount} due",
+    "empty": "No pharmacies.",
+    "pharmacy": "Pharmacy",
+    "creditLimit": "Credit limit",
+    "due": "Due",
+    "openOrders": "Orders on the way",
+    "available": "Available",
+    "overLimit": "Over limit",
+    "lastPayment": "Last payment",
+    "statement": "Statement",
+    "noEntries": "No deliveries, payments or returns yet.",
+    "date": "Date",
+    "entry": "Entry",
+    "amount": "Amount",
+    "balance": "Due after",
+    "kinds": {
+      "DELIVERY": "Delivery",
+      "PAYMENT": "Payment",
+      "RETURN": "Return credit"
+    },
+    "recordPayment": "Record payment",
+    "paymentTitle": "Payment from {name}",
+    "currentDue": "Current due: {due}",
+    "advance": "More than the due: the rest is kept as an advance.",
+    "badAmount": "Enter an amount above 0 with up to 2 decimals.",
+    "method": "Method",
+    "methods": {
+      "CASH": "Cash",
+      "BANK": "Bank",
+      "MOBILE": "Mobile banking",
+      "CHEQUE": "Cheque"
+    },
+    "reference": "Reference (receipt / transaction no.)",
+    "receivedOn": "Received on",
+    "note": "Note (optional)",
+    "badDate": "The date must be today or within the last 90 days.",
+    "save": "Save payment"
+  },
+  "stockAlerts": {
+    "title": "{count, plural, =0 {Stock alerts} one {# stock alert} other {# stock alerts}}",
+    "hint": "Checked every morning at 7:00. Thresholds are in company settings.",
+    "checkNow": "Check now",
+    "none": "No open alerts.",
+    "kinds": {
+      "LOW_STOCK": "Low stock",
+      "NEAR_EXPIRY": "Near expiry",
+      "EXPIRED": "Expired"
+    },
+    "low": "{qty} in date (below {threshold})",
+    "batch": "Batch {batchNo}, {qty} units, expires {expiry}",
+    "showAll": "Show all {count}",
+    "showLess": "Show fewer"
   }
 }

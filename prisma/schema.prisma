@@ -145,6 +145,10 @@ model Tenant {
   orderItems           OrderItem[]
   orderEvents          OrderEvent[]
   orderAllocations     OrderAllocation[]
+  returnClaims         ReturnClaim[]
+  returnLines          ReturnLine[]
+  payments             Payment[]
+  stockAlerts          StockAlert[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -228,6 +232,9 @@ model User {
   stockMovements       StockMovement[]
   orders               Order[]
   orderEvents          OrderEvent[]          @relation("OrderEventActor")
+  returnsCreated       ReturnClaim[]         @relation("ReturnCreatedBy")
+  returnsDecided       ReturnClaim[]         @relation("ReturnDecidedBy")
+  paymentsCreated      Payment[]             @relation("PaymentCreatedBy")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -412,6 +419,8 @@ model Product {
   sampleAllocations SampleAllocation[]
   stockItems        StockItem[]
   orderItems        OrderItem[]
+  returnLines       ReturnLine[]
+  stockAlerts       StockAlert[]
 
   @@unique([tenantId, code])
   @@index([tenantId, deletedAt, name])
@@ -475,6 +484,8 @@ model Pharmacy {
   tourPlanItems TourPlanItem[]
   dcrs          Dcr[]
   orders        Order[]
+  returnClaims  ReturnClaim[]
+  payments      Payment[]
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
@@ -923,6 +934,8 @@ model Depot {
   stockItems   StockItem[]
   coverage     DepotCoverage[]
   orders       Order[]
+  returnClaims ReturnClaim[]
+  stockAlerts  StockAlert[]
 
   @@unique([tenantId, code])
 }
@@ -994,6 +1007,7 @@ model StockItem {
   product     Product           @relation(fields: [productId], references: [id])
   movements   StockMovement[]
   allocations OrderAllocation[]
+  stockAlerts StockAlert[]
 
   @@unique([tenantId, depotId, productId, batchNo])
   @@index([tenantId, depotId, expiry])
@@ -1004,6 +1018,8 @@ enum StockMovementType {
   ADJUST
   /// Out to a pharmacy order (negative qty; reference = order number).
   DISPATCH
+  /// Resellable goods back from a pharmacy (approved return claim; reference = claim number).
+  RETURN
 }
 
 enum StockAdjustReason {
@@ -1093,14 +1109,15 @@ model Order {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  tenant      Tenant            @relation(fields: [tenantId], references: [id])
-  pharmacy    Pharmacy          @relation(fields: [pharmacyId], references: [id])
-  mpo         User              @relation(fields: [mpoId], references: [id])
-  depot       Depot             @relation(fields: [depotId], references: [id])
-  territory   OrgNode           @relation(fields: [territoryId], references: [id])
-  items       OrderItem[]
-  events      OrderEvent[]
-  allocations OrderAllocation[]
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+  pharmacy     Pharmacy          @relation(fields: [pharmacyId], references: [id])
+  mpo          User              @relation(fields: [mpoId], references: [id])
+  depot        Depot             @relation(fields: [depotId], references: [id])
+  territory    OrgNode           @relation(fields: [territoryId], references: [id])
+  items        OrderItem[]
+  events       OrderEvent[]
+  allocations  OrderAllocation[]
+  returnClaims ReturnClaim[]
 
   @@unique([tenantId, clientUuid])
   @@unique([tenantId, orderNo])
@@ -1160,4 +1177,142 @@ model OrderAllocation {
 
   @@unique([orderItemId, stockItemId])
   @@index([tenantId, orderId])
+}
+
+enum ReturnStatus {
+  PENDING
+  /// Credited to the pharmacy's due; GOOD lines restocked, the rest written off.
+  APPROVED
+  REJECTED
+}
+
+enum ReturnCondition {
+  /// Sealed and in date: goes back into the depot batch.
+  GOOD
+  DAMAGED
+  EXPIRED
+}
+
+/// Goods a pharmacy sends back. Filed by the MPO or the depot; the depot of the pharmacy's
+/// territory approves it, which credits the due (sum of lines) and restocks GOOD lines.
+model ReturnClaim {
+  id           String       @id @default(cuid())
+  tenantId     String       @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  /// e.g. R-261207-7KQ2MX.
+  claimNo      String
+  pharmacyId   String
+  depotId      String
+  /// Optional: the order the goods came from (its prices are used).
+  orderId      String?
+  status       ReturnStatus @default(PENDING)
+  /// Sum of line amounts (credited on approval).
+  amount       Decimal      @db.Decimal(14, 2)
+  note         String?
+  createdById  String
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  tenant    Tenant       @relation(fields: [tenantId], references: [id])
+  pharmacy  Pharmacy     @relation(fields: [pharmacyId], references: [id])
+  depot     Depot        @relation(fields: [depotId], references: [id])
+  order     Order?       @relation(fields: [orderId], references: [id])
+  createdBy User         @relation("ReturnCreatedBy", fields: [createdById], references: [id])
+  decidedBy User?        @relation("ReturnDecidedBy", fields: [decidedById], references: [id])
+  lines     ReturnLine[]
+
+  @@unique([tenantId, claimNo])
+  @@index([tenantId, depotId, status])
+  @@index([tenantId, pharmacyId, createdAt])
+}
+
+model ReturnLine {
+  id        String          @id @default(cuid())
+  tenantId  String          @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  claimId   String
+  productId String
+  batchNo   String
+  /// Dhaka calendar day.
+  expiry    DateTime        @db.Date
+  qty       Int
+  condition ReturnCondition
+  unitPrice Decimal         @db.Decimal(12, 2)
+  lineTotal Decimal         @db.Decimal(14, 2)
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id])
+  claim   ReturnClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  product Product     @relation(fields: [productId], references: [id])
+
+  @@index([tenantId, claimId])
+}
+
+enum PaymentMethod {
+  CASH
+  BANK
+  MOBILE
+  CHEQUE
+}
+
+/// Money collected from a pharmacy; lowers its due. Append-only (a mistake is fixed by a
+/// reversing entry later, never by editing).
+model Payment {
+  id          String        @id @default(cuid())
+  tenantId    String        @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  pharmacyId  String
+  amount      Decimal       @db.Decimal(14, 2)
+  method      PaymentMethod
+  /// Receipt, bank or bKash/Nagad transaction id.
+  reference   String?
+  note        String?
+  /// Dhaka calendar day the money was received.
+  receivedOn  DateTime      @db.Date
+  createdById String
+  createdAt   DateTime      @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  pharmacy  Pharmacy @relation(fields: [pharmacyId], references: [id])
+  createdBy User     @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+
+  @@index([tenantId, pharmacyId, receivedOn])
+  @@index([tenantId, receivedOn])
+}
+
+enum StockAlertKind {
+  /// Usable (in-date) units of a product at a depot below the company threshold.
+  LOW_STOCK
+  /// A batch with stock expiring within the near-expiry window.
+  NEAR_EXPIRY
+  /// A batch with stock past its expiry: must be written off.
+  EXPIRED
+}
+
+/// Raised by the daily stock-alerts job (src/modules/stock-alerts). `key` is one open alert per
+/// depot + kind + product/batch; the job resolves alerts whose condition has cleared.
+model StockAlert {
+  id          String            @id @default(cuid())
+  tenantId    String            @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  key         String
+  kind        StockAlertKind
+  status      SampleAlertStatus @default(OPEN)
+  depotId     String
+  productId   String
+  stockItemId String?
+  /// Units at the last check.
+  qty         Int
+  /// LOW_STOCK: the threshold; expiry kinds: days to expiry (negative when expired).
+  threshold   Int
+  lastSeenAt  DateTime          @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  depot     Depot      @relation(fields: [depotId], references: [id])
+  product   Product    @relation(fields: [productId], references: [id])
+  stockItem StockItem? @relation(fields: [stockItemId], references: [id])
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status, depotId])
 }

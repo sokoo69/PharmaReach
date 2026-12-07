@@ -24,6 +24,8 @@ type FormState = {
   sampleLimitPerDoctorPerMonth: string;
   sampleAlertDoctorPct: string;
   sampleAlertMismatchUnits: string;
+  lowStockUnits: string;
+  nearExpiryDays: string;
 };
 type ErrorKey =
   | "gpsRadiusM"
@@ -31,7 +33,9 @@ type ErrorKey =
   | "visitsPerMonth"
   | "sampleLimitPerDoctorPerMonth"
   | "sampleAlertDoctorPct"
-  | "sampleAlertMismatchUnits";
+  | "sampleAlertMismatchUnits"
+  | "lowStockUnits"
+  | "nearExpiryDays";
 
 const toForm = (s: CompanySettings): FormState => ({
   gpsRadiusM: String(s.gpsRadiusM),
@@ -45,6 +49,8 @@ const toForm = (s: CompanySettings): FormState => ({
   sampleLimitPerDoctorPerMonth: String(s.sampleLimitPerDoctorPerMonth),
   sampleAlertDoctorPct: String(s.sampleAlertDoctorPct),
   sampleAlertMismatchUnits: String(s.sampleAlertMismatchUnits),
+  lowStockUnits: String(s.lowStockUnits),
+  nearExpiryDays: String(s.nearExpiryDays),
 });
 
 /** "" → NaN, so an empty field fails validation instead of becoming 0. */
@@ -115,6 +121,8 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
       sampleLimitPerDoctorPerMonth: num(form.sampleLimitPerDoctorPerMonth),
       sampleAlertDoctorPct: num(form.sampleAlertDoctorPct),
       sampleAlertMismatchUnits: num(form.sampleAlertMismatchUnits),
+      lowStockUnits: num(form.lowStockUnits),
+      nearExpiryDays: num(form.nearExpiryDays),
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], true])));
@@ -236,6 +244,24 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
                 : undefined
             }
           />
+        </div>
+      </Section>
+      <Section title={t("stockTitle")} description={t("stockDescription")}>
+        <div className="grid max-w-md gap-4 sm:grid-cols-2">
+          {(["lowStockUnits", "nearExpiryDays"] as const).map((k) => (
+            <Input
+              key={k}
+              type="number"
+              inputMode="numeric"
+              label={t(k)}
+              hint={t(`${k}Hint`)}
+              min={L[k].min}
+              max={L[k].max}
+              value={form[k]}
+              onChange={(e) => update({ [k]: e.target.value })}
+              error={errors[k] ? t("errors.range", L[k]) : undefined}
+            />
+          ))}
         </div>
       </Section>
       <div className="flex items-center gap-3">

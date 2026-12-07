@@ -16,6 +16,8 @@ export type ApiMeta = {
   total?: number;
   /** Inventory lists: total units of the filtered lines. */
   units?: number;
+  /** Dues list: sum of dues over the filter (Decimal string). */
+  totalDue?: string;
 };
 export type ApiEnvelope<T> = { data: T; error: ApiError | null; meta?: ApiMeta };
 
@@ -88,6 +90,9 @@ export const baseApi = createApi({
     "Tenant",
     "Settings",
     "Import",
+    "Return",
+    "Due",
+    "StockAlert",
   ],
   endpoints: () => ({}),
 });
