@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { haversineMeters } from "@/lib/geo";
-import { calcExpense, checkSubmit, type ExpenseRates, type RouteStop } from "./rules";
+import {
+  calcExpense,
+  checkSubmit,
+  summarize,
+  type ExpenseRates,
+  type RouteStop,
+  type SummaryGroup,
+} from "./rules";
 
 const rates: ExpenseRates = {
   daHeadquarter: "300",
@@ -93,9 +100,67 @@ describe("checkSubmit", () => {
     expect(checkSubmit({ ...base, status: "APPROVED" })).toMatchObject({
       reason: "already_approved",
     });
+    expect(checkSubmit({ ...base, status: "REIMBURSED" })).toMatchObject({
+      reason: "already_approved",
+    });
   });
   it("a submitted or rejected claim may be sent again", () => {
     expect(checkSubmit({ ...base, status: "SUBMITTED" })).toEqual({ ok: true });
     expect(checkSubmit({ ...base, status: "REJECTED" })).toEqual({ ok: true });
+  });
+});
+
+describe("summarize", () => {
+  const g = (
+    mpoId: string,
+    status: SummaryGroup["status"],
+    count: number,
+    km: string,
+    da: string,
+    ta: string,
+  ): SummaryGroup => ({
+    mpoId,
+    status,
+    count,
+    km,
+    da,
+    ta,
+    total: (Number(da) + Number(ta)).toFixed(2),
+  });
+
+  it("adds an MPO's claims by stage, leaving out rejected ones", () => {
+    const [a] = summarize([
+      g("a", "SUBMITTED", 2, "10.5", "600.00", "42.00"),
+      g("a", "APPROVED", 3, "20.3", "900.00", "81.20"),
+      g("a", "REIMBURSED", 4, "0.2", "1200.00", "0.80"),
+      g("a", "REJECTED", 1, "99.9", "500.00", "399.60"),
+    ]);
+    expect(a.counts).toEqual({ SUBMITTED: 2, APPROVED: 3, REJECTED: 1, REIMBURSED: 4 });
+    expect(a).toMatchObject({
+      days: 9,
+      km: "31.0",
+      da: "2700.00",
+      ta: "124.00",
+      total: "2824.00",
+      pending: "642.00",
+      payable: "981.20",
+      reimbursed: "1200.80",
+    });
+  });
+
+  it("keeps MPOs apart and sums money exactly", () => {
+    const rows = summarize([
+      g("a", "APPROVED", 1, "0.1", "0.10", "0.20"),
+      g("b", "APPROVED", 1, "0.1", "0.10", "0.20"),
+      g("a", "SUBMITTED", 1, "0.2", "0.10", "0.00"),
+    ]);
+    expect(rows.map((r) => r.mpoId)).toEqual(["a", "b"]);
+    expect(rows[0]).toMatchObject({ total: "0.40", km: "0.3", payable: "0.30", pending: "0.10" });
+  });
+
+  it("only rejected claims: nothing claimed", () => {
+    const [a] = summarize([g("a", "REJECTED", 2, "5.0", "600.00", "20.00")]);
+    expect(a).toMatchObject({ days: 0, km: "0.0", total: "0.00", payable: "0.00" });
+    expect(a.counts.REJECTED).toBe(2);
   });
 });

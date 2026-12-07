@@ -535,7 +535,8 @@
       "import": "Import",
       "export": "Export",
       "national": "See all territories",
-      "credit": "Set credit limit and status"
+      "credit": "Set credit limit and status",
+      "reimburse": "Mark reimbursed"
     }
   },
   "roles": {
@@ -1869,13 +1870,14 @@
   },
   "expenses": {
     "title": "Expenses",
-    "subtitle": "Daily DA/TA claims, worked out from each person's verified visit route.",
+    "subtitle": "Daily DA/TA claims from each person's verified visit route. Area managers approve; Accounts reimburses.",
     "myTitle": "Daily expense",
     "myClaims": "My claims",
     "status": {
       "SUBMITTED": "Submitted",
       "APPROVED": "Approved",
-      "REJECTED": "Rejected"
+      "REJECTED": "Rejected",
+      "REIMBURSED": "Reimbursed"
     },
     "day": "Day",
     "month": "Month",
@@ -1908,7 +1910,7 @@
     "details": "Route and amounts",
     "hideDetails": "Hide details",
     "decidedBy": "Decided by {name}",
-    "decisionNote": "Note (optional)",
+    "decisionNote": "Comment (required to reject)",
     "approve": "Approve",
     "reject": "Reject",
     "errors": {
@@ -1918,6 +1920,42 @@
       "already_approved": "This day's claim is already approved.",
       "wrong_status": "This claim was already decided. Reload to see it.",
       "own_request": "You cannot decide your own claim."
+    },
+    "tabs": {
+      "claims": "Claims",
+      "summary": "Monthly summary"
+    },
+    "rejectNeedsNote": "Write a reason (3 characters or more) to reject.",
+    "reimbursedLine": "Paid {day} · ref {ref} · by {name}",
+    "summary": {
+      "mpo": "MPO",
+      "territory": "Territory",
+      "days": "Days",
+      "km": "km",
+      "da": "DA",
+      "ta": "TA",
+      "total": "Claimed",
+      "pending": "Awaiting approval",
+      "payable": "To reimburse",
+      "reimbursed": "Reimbursed",
+      "rejected": "Rejected",
+      "month": "Month",
+      "exportCsv": "Download CSV",
+      "caption": "Expenses per MPO",
+      "empty": "No claims this month.",
+      "reimburse": "Reimburse",
+      "reimburseTitle": "Reimburse {name}",
+      "reimburseBody": "{count, plural, one {# approved claim} other {# approved claims}} this month, {total} in all, will be marked paid. Claims still awaiting approval are left as they are.",
+      "paidOn": "Paid on",
+      "reference": "Payment reference",
+      "referenceHint": "Voucher, bank or bKash transaction id.",
+      "referenceRequired": "Enter the payment reference.",
+      "markPaid": "Mark paid",
+      "errors": {
+        "nothing_to_reimburse": "Nothing approved is left to reimburse for this month.",
+        "own_request": "You cannot reimburse your own claims.",
+        "future_day": "The payment day cannot be in the future."
+      }
     }
   }
 }

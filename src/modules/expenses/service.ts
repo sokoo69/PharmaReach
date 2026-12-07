@@ -5,7 +5,7 @@
  * a rejected or still-pending claim can be submitted again and is recalculated.
  */
 import type { SessionUser } from "@/lib/api";
-import { audit, type RequestMeta } from "@/lib/audit";
+import { audit, auditMany, type RequestMeta } from "@/lib/audit";
 import { addDays, dateToDay, dayToDate, dhakaDate, dhakaDayEnd, dhakaDayStart } from "@/lib/dates";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -14,7 +14,14 @@ import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { mpoIdsInScope } from "@/modules/samples/service";
 import { getCompanySettings } from "@/modules/settings/service";
-import { calcExpense, checkSubmit, orderRoute, type ExpenseRates } from "./rules";
+import {
+  calcExpense,
+  checkSubmit,
+  orderRoute,
+  summarize,
+  type ExpenseRates,
+  type SummaryGroup,
+} from "./rules";
 import type {
   ExpenseDecisionData,
   ExpenseDto,
@@ -22,6 +29,8 @@ import type {
   ExpensePreview,
   ExpenseStatus,
   ExpenseSubmitData,
+  ExpenseSummary,
+  ReimburseData,
   RouteSnapshot,
   RouteStopDto,
 } from "./schema";
@@ -45,6 +54,9 @@ const select = {
   decisionNote: true,
   mpo: { select: { id: true, name: true } },
   decidedBy: { select: { name: true } },
+  reimbursedBy: { select: { name: true } },
+  reimbursedOn: true,
+  reimbursementRef: true,
 } satisfies Prisma.ExpenseSelect;
 type Row = Prisma.ExpenseGetPayload<{ select: typeof select }>;
 
@@ -78,8 +90,17 @@ function toDto(r: Row): ExpenseDto {
     decidedBy: r.decidedBy?.name ?? null,
     decidedAt: r.decidedAt?.toISOString() ?? null,
     decisionNote: r.decisionNote,
+    reimbursedBy: r.reimbursedBy?.name ?? null,
+    reimbursedOn: r.reimbursedOn ? dateToDay(r.reimbursedOn) : null,
+    reimbursementRef: r.reimbursementRef,
   };
 }
+
+/** First and last+1 day of a "YYYY-MM" month, as @db.Date bounds. */
+const monthRange = (month: string) => ({
+  gte: dayToDate(`${month}-01`),
+  lt: dayToDate(`${addDays(`${month}-01`, 31).slice(0, 7)}-01`),
+});
 
 const ratesOf = (s: Awaited<ReturnType<typeof getCompanySettings>>): ExpenseRates => ({
   daHeadquarter: s.daHeadquarter,
@@ -241,12 +262,7 @@ export async function listExpenses(
 ): Promise<{ items: ExpenseDto[]; total: number; totalAmount: string }> {
   const who: Prisma.ExpenseWhereInput =
     q.mine || !canSeeOthers ? { mpoId: viewer.id } : await withOwn(viewer);
-  const month = q.month && {
-    day: {
-      gte: dayToDate(`${q.month}-01`),
-      lt: dayToDate(`${addDays(`${q.month}-01`, 31).slice(0, 7)}-01`),
-    },
-  };
+  const month = q.month && { day: monthRange(q.month) };
   const where: Prisma.ExpenseWhereInput = {
     AND: [
       who,
@@ -318,4 +334,138 @@ export async function decideExpense(
     after: { status, total, note: data.note },
   });
   return toDto(await db.expense.findFirstOrThrow({ where: { id }, select }));
+}
+
+/**
+ * Per-MPO totals for a month: own claims, or everyone in scope for approvers and Accounts.
+ * Grouped in SQL, added up in paisa (rules.summarize).
+ */
+export async function expenseSummary(
+  viewer: SessionUser,
+  month: string,
+  canSeeOthers: boolean,
+): Promise<ExpenseSummary> {
+  const who = canSeeOthers ? await withOwn(viewer) : { mpoId: viewer.id };
+  const groups = await db.expense.groupBy({
+    by: ["mpoId", "status"],
+    where: { AND: [who, { day: monthRange(month) }] },
+    _count: { _all: true },
+    _sum: { km: true, daAmount: true, taAmount: true, total: true },
+  });
+  const zero = new Prisma.Decimal(0);
+  const flat = groups.map((g): SummaryGroup => ({
+    mpoId: g.mpoId,
+    status: g.status as SummaryGroup["status"],
+    count: g._count._all,
+    km: (g._sum.km ?? zero).toFixed(1),
+    da: (g._sum.daAmount ?? zero).toFixed(2),
+    ta: (g._sum.taAmount ?? zero).toFixed(2),
+    total: (g._sum.total ?? zero).toFixed(2),
+  }));
+  const rows = summarize(flat);
+  const ids = rows.map((r) => r.mpoId);
+  const now = dayToDate(today());
+  const [people, territories] = await Promise.all([
+    db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
+    db.territoryAssignment.findMany({
+      where: {
+        userId: { in: ids },
+        startDate: { lte: now },
+        OR: [{ endDate: null }, { endDate: { gt: now } }],
+      },
+      select: { userId: true, territory: { select: { code: true } } },
+    }),
+  ]);
+  const names = new Map(people.map((p) => [p.id, p.name]));
+  const codes = new Map(territories.map((t) => [t.userId, t.territory.code]));
+  // Everyone together: the same addition over all groups.
+  const [all] = summarize(flat.map((g) => ({ ...g, mpoId: "" })));
+  const totals: ExpenseSummary["totals"] = {
+    counts: all?.counts ?? { SUBMITTED: 0, APPROVED: 0, REJECTED: 0, REIMBURSED: 0 },
+    days: all?.days ?? 0,
+    km: all?.km ?? "0.0",
+    da: all?.da ?? "0.00",
+    ta: all?.ta ?? "0.00",
+    total: all?.total ?? "0.00",
+    pending: all?.pending ?? "0.00",
+    payable: all?.payable ?? "0.00",
+    reimbursed: all?.reimbursed ?? "0.00",
+  };
+  return {
+    month,
+    rows: rows
+      .map((r) => ({
+        ...r,
+        mpo: { id: r.mpoId, name: names.get(r.mpoId) ?? "" },
+        territory: codes.get(r.mpoId) ?? null,
+      }))
+      .sort((a, b) => a.mpo.name.localeCompare(b.mpo.name)),
+    totals,
+  };
+}
+
+/**
+ * Accounts pays out every APPROVED claim of one MPO in a month: all become REIMBURSED with the
+ * payment day and reference, in one transaction under the MPO's row lock (so no claim changes
+ * between reading and marking). Pending claims are left for the manager.
+ */
+export async function reimburseExpenses(
+  viewer: SessionUser,
+  data: ReimburseData,
+  meta: RequestMeta,
+): Promise<{ count: number; total: string }> {
+  if (data.paidOn > today()) {
+    throw new AppError("VALIDATION", "Payment day is in the future", { reason: "future_day" });
+  }
+  if (data.mpoId === viewer.id) {
+    throw new AppError("FORBIDDEN", "You cannot reimburse yourself", { reason: "own_request" });
+  }
+  const visible = await db.expense.findFirst({
+    where: { AND: [{ mpoId: data.mpoId }, await othersWhere(viewer)] },
+    select: { id: true },
+  });
+  if (!visible) throw new AppError("NOT_FOUND", "No claims for this person");
+  const where = { mpoId: data.mpoId, day: monthRange(data.month), status: "APPROVED" as const };
+  const paid = await db.$transaction(async (tx: Tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${data.mpoId} FOR UPDATE`;
+    const claims = await tx.expense.findMany({
+      where,
+      select: { id: true, day: true, total: true },
+    });
+    if (!claims.length) {
+      throw new AppError("CONFLICT", "Nothing approved to reimburse", {
+        reason: "nothing_to_reimburse",
+      });
+    }
+    await tx.expense.updateMany({
+      where: { id: { in: claims.map((c) => c.id) }, status: "APPROVED" },
+      data: {
+        status: "REIMBURSED",
+        reimbursedById: viewer.id,
+        reimbursedAt: new Date(),
+        reimbursedOn: dayToDate(data.paidOn),
+        reimbursementRef: data.reference,
+      },
+    });
+    return claims;
+  });
+  const total = paid.reduce((s, c) => s.add(c.total), new Prisma.Decimal(0)).toFixed(2);
+  await auditMany(
+    viewer,
+    meta,
+    paid.map((c) => ({
+      entity: "Expense",
+      entityId: c.id,
+      action: "expense.reimburse",
+      before: { status: "APPROVED" },
+      after: {
+        status: "REIMBURSED",
+        day: dateToDay(c.day),
+        total: c.total.toFixed(2),
+        paidOn: data.paidOn,
+        reference: data.reference,
+      },
+    })),
+  );
+  return { count: paid.length, total };
 }

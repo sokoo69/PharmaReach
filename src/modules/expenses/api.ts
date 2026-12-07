@@ -1,5 +1,12 @@
 import { baseApi, type ApiEnvelope } from "@/store/api";
-import type { ExpenseDto, ExpensePreview, ExpenseStatus, ExpenseSubmitInput } from "./schema";
+import type {
+  ExpenseDto,
+  ExpensePreview,
+  ExpenseStatus,
+  ExpenseSubmitInput,
+  ExpenseSummary,
+  ReimburseInput,
+} from "./schema";
 
 const unwrap = <T>(res: ApiEnvelope<T>) => res.data;
 
@@ -45,10 +52,22 @@ export const expensesApi = baseApi.injectEndpoints({
       transformResponse: unwrap<ExpenseDto>,
       invalidatesTags: ["Expense"],
     }),
+    getExpenseSummary: build.query<ExpenseSummary, string>({
+      query: (month) => ({ url: "expenses/summary", params: { month } }),
+      transformResponse: unwrap<ExpenseSummary>,
+      providesTags: ["Expense"],
+    }),
+    reimburseExpenses: build.mutation<{ count: number; total: string }, ReimburseInput>({
+      query: (body) => ({ url: "expenses/reimburse", method: "POST", body }),
+      transformResponse: unwrap<{ count: number; total: string }>,
+      invalidatesTags: ["Expense"],
+    }),
   }),
 });
 
 export const {
+  useGetExpenseSummaryQuery,
+  useReimburseExpensesMutation,
   useGetExpensePreviewQuery,
   useListExpensesQuery,
   useSubmitExpenseMutation,

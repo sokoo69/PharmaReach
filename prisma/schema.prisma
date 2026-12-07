@@ -210,39 +210,40 @@ model User {
   updatedAt            DateTime   @updatedAt
   deletedAt            DateTime?
 
-  tenant               Tenant?               @relation(fields: [tenantId], references: [id])
-  userRoles            UserRole[]
-  auditLogs            AuditLog[]
-  notifications        Notification[]
-  territoryAssignments TerritoryAssignment[]
-  managerAssignments   ManagerAssignment[]
-  importJobs           ImportJob[]
-  tourPlans            TourPlan[]            @relation("TourPlanOwner")
-  tourPlansToApprove   TourPlan[]            @relation("TourPlanApprover")
-  tourPlanEvents       TourPlanEvent[]
-  dcrs                 Dcr[]
-  syncOps              SyncOp[]
-  sampleAllocations    SampleAllocation[]
-  sampleLedger         SampleLedger[]        @relation("SampleLedgerMpo")
-  sampleLedgerCreated  SampleLedger[]        @relation("SampleLedgerBy")
-  sampleCounts         SampleCount[]         @relation("SampleCountMpo")
-  sampleCountsToReview SampleCount[]         @relation("SampleCountApprover")
-  sampleAlerts         SampleAlert[]         @relation("SampleAlertMpo")
-  sampleAlertsResolved SampleAlert[]         @relation("SampleAlertResolver")
-  devices              Device[]              @relation("DeviceOwner")
-  devicesDecided       Device[]              @relation("DeviceDecider")
-  depotAssignments     DepotAssignment[]
-  stockMovements       StockMovement[]
-  orders               Order[]
-  orderEvents          OrderEvent[]          @relation("OrderEventActor")
-  returnsCreated       ReturnClaim[]         @relation("ReturnCreatedBy")
-  returnsDecided       ReturnClaim[]         @relation("ReturnDecidedBy")
-  paymentsCreated      Payment[]             @relation("PaymentCreatedBy")
-  attendances          Attendance[]
-  leaveRequests        LeaveRequest[]        @relation("LeaveRequester")
-  leaveDecisions       LeaveRequest[]        @relation("LeaveDecider")
-  expenses             Expense[]             @relation("ExpenseMpo")
-  expenseDecisions     Expense[]             @relation("ExpenseDecider")
+  tenant                Tenant?               @relation(fields: [tenantId], references: [id])
+  userRoles             UserRole[]
+  auditLogs             AuditLog[]
+  notifications         Notification[]
+  territoryAssignments  TerritoryAssignment[]
+  managerAssignments    ManagerAssignment[]
+  importJobs            ImportJob[]
+  tourPlans             TourPlan[]            @relation("TourPlanOwner")
+  tourPlansToApprove    TourPlan[]            @relation("TourPlanApprover")
+  tourPlanEvents        TourPlanEvent[]
+  dcrs                  Dcr[]
+  syncOps               SyncOp[]
+  sampleAllocations     SampleAllocation[]
+  sampleLedger          SampleLedger[]        @relation("SampleLedgerMpo")
+  sampleLedgerCreated   SampleLedger[]        @relation("SampleLedgerBy")
+  sampleCounts          SampleCount[]         @relation("SampleCountMpo")
+  sampleCountsToReview  SampleCount[]         @relation("SampleCountApprover")
+  sampleAlerts          SampleAlert[]         @relation("SampleAlertMpo")
+  sampleAlertsResolved  SampleAlert[]         @relation("SampleAlertResolver")
+  devices               Device[]              @relation("DeviceOwner")
+  devicesDecided        Device[]              @relation("DeviceDecider")
+  depotAssignments      DepotAssignment[]
+  stockMovements        StockMovement[]
+  orders                Order[]
+  orderEvents           OrderEvent[]          @relation("OrderEventActor")
+  returnsCreated        ReturnClaim[]         @relation("ReturnCreatedBy")
+  returnsDecided        ReturnClaim[]         @relation("ReturnDecidedBy")
+  paymentsCreated       Payment[]             @relation("PaymentCreatedBy")
+  attendances           Attendance[]
+  leaveRequests         LeaveRequest[]        @relation("LeaveRequester")
+  leaveDecisions        LeaveRequest[]        @relation("LeaveDecider")
+  expenses              Expense[]             @relation("ExpenseMpo")
+  expenseDecisions      Expense[]             @relation("ExpenseDecider")
+  expenseReimbursements Expense[]             @relation("ExpenseReimburser")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -1395,40 +1396,49 @@ enum ExpenseStatus {
   SUBMITTED
   APPROVED
   REJECTED
+  REIMBURSED
 }
 
 /// Daily DA/TA claim of a field person. Amounts are computed by the server from the day's valid
 /// check-ins and the company rates at submission (src/modules/expenses/rules.ts); never typed in.
 model Expense {
-  id           String        @id @default(cuid())
-  tenantId     String        @default(dbgenerated("current_setting('app.tenant_id', true)"))
-  mpoId        String
+  id               String        @id @default(cuid())
+  tenantId         String        @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId            String
   /// Dhaka calendar day.
-  day          DateTime      @db.Date
+  day              DateTime      @db.Date
   /// Valid check-ins on the route.
-  visits       Int
+  visits           Int
   /// Route distance between consecutive check-ins, after the daily cap.
-  km           Decimal       @db.Decimal(7, 1)
-  outstation   Boolean
-  daAmount     Decimal       @db.Decimal(12, 2)
-  taAmount     Decimal       @db.Decimal(12, 2)
-  total        Decimal       @db.Decimal(12, 2)
+  km               Decimal       @db.Decimal(7, 1)
+  outstation       Boolean
+  daAmount         Decimal       @db.Decimal(12, 2)
+  taAmount         Decimal       @db.Decimal(12, 2)
+  total            Decimal       @db.Decimal(12, 2)
   /// Snapshot of the rates used and of the route (stops and leg km), so later edits do not change it.
-  rates        Json
-  route        Json
-  note         String?
-  status       ExpenseStatus @default(SUBMITTED)
-  submittedAt  DateTime      @default(now())
-  decidedById  String?
-  decidedAt    DateTime?
-  decisionNote String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  rates            Json
+  route            Json
+  note             String?
+  status           ExpenseStatus @default(SUBMITTED)
+  submittedAt      DateTime      @default(now())
+  decidedById      String?
+  decidedAt        DateTime?
+  decisionNote     String?
+  /// Set by Accounts when an APPROVED claim is paid out (status REIMBURSED).
+  reimbursedById   String?
+  reimbursedAt     DateTime?
+  /// Dhaka day the money was paid, and the payment reference (voucher / bank / bKash id).
+  reimbursedOn     DateTime?     @db.Date
+  reimbursementRef String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  tenant    Tenant @relation(fields: [tenantId], references: [id])
-  mpo       User   @relation("ExpenseMpo", fields: [mpoId], references: [id])
-  decidedBy User?  @relation("ExpenseDecider", fields: [decidedById], references: [id])
+  tenant       Tenant @relation(fields: [tenantId], references: [id])
+  mpo          User   @relation("ExpenseMpo", fields: [mpoId], references: [id])
+  decidedBy    User?  @relation("ExpenseDecider", fields: [decidedById], references: [id])
+  reimbursedBy User?  @relation("ExpenseReimburser", fields: [reimbursedById], references: [id])
 
   @@unique([tenantId, mpoId, day])
   @@index([tenantId, status, day])
+  @@index([tenantId, mpoId, day])
 }

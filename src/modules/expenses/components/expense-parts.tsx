@@ -5,7 +5,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import type { ExpenseStatus, RouteStopDto } from "../schema";
 
-const TONE = { SUBMITTED: "warning", APPROVED: "brand", REJECTED: "danger" } as const;
+const TONE = {
+  SUBMITTED: "warning",
+  APPROVED: "brand",
+  REJECTED: "danger",
+  REIMBURSED: "neutral",
+} as const;
 
 export function ExpenseStatusBadge({ status }: { status: ExpenseStatus }) {
   const t = useTranslations("expenses.status");

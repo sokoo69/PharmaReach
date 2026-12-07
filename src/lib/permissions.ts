@@ -27,7 +27,8 @@ export const PERMISSION_MODULES = {
   sales: ["read", "import"],
   target: ["read", "manage"],
   incentive: ["read", "manage"],
-  expense: ["read", "create", "approve"],
+  /** approve: line manager decides claims in scope; reimburse: Accounts marks approved claims paid. */
+  expense: ["read", "create", "approve", "reimburse"],
   attendance: ["read"],
   leave: ["read", "create", "approve"],
   report: ["read", "export"],
@@ -239,7 +240,7 @@ export const SYSTEM_ROLES: Record<
       P.incentive.read,
       P.incentive.manage,
       P.expense.read,
-      P.expense.approve,
+      P.expense.reimburse,
       P.attendance.read,
       P.leave.read,
       P.leave.approve,

@@ -64,7 +64,7 @@ Queues: notifications, reports, reminders, ai, imports, stock-alerts.
 
 Attendance is not a separate action: dcr checkIn calls recordAttendance(). The admin /attendance page (attendance:read) shows the daily table, the monthly grid (CSV with report:export) and leave requests; people listed are those holding a territory in the viewer's territory scope (ACCOUNTS_HR is national). MPOs see their own month and leave at /m/leave.
 
-Expenses: MPOs open /m/expense (online) to see the day's route and DA/TA from the server (GET /api/v1/expenses/preview) and submit it; managers and Accounts/HR approve on /expenses. Offline visits count once synced.
+Expenses: MPOs open /m/expense (online) to see the day's route and DA/TA from the server (GET /api/v1/expenses/preview) and submit it; line managers (Area Manager) approve or reject on /expenses (Claims tab); Accounts/HR (expense:reimburse, no longer expense:approve) pays from the Monthly summary tab (POST /api/v1/expenses/reimburse; GET /api/v1/expenses/summary, CSV with report:export). Offline visits count once synced.
 
 ## Realtime
 

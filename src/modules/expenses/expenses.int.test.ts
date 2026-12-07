@@ -18,8 +18,15 @@ import { createDoctor } from "@/modules/doctors/service";
 import { orgNodeCreateSchema } from "@/modules/org/schema";
 import { createOrgNode } from "@/modules/org/service";
 import { createUser } from "@/modules/users/account-service";
-import { expenseListQuerySchema, expenseSubmitSchema } from "./schema";
-import { decideExpense, listExpenses, previewExpense, submitExpense } from "./service";
+import { expenseDecisionSchema, expenseListQuerySchema, expenseSubmitSchema } from "./schema";
+import {
+  decideExpense,
+  expenseSummary,
+  listExpenses,
+  previewExpense,
+  reimburseExpenses,
+  submitExpense,
+} from "./service";
 
 const meta = { ip: "127.0.0.1", userAgent: "vitest" };
 const CHAMBER = { lat: 23.7383, lng: 90.3958 };
@@ -190,5 +197,55 @@ describe("expenses", () => {
     expect(await reasonOf(submit(mpo, yesterday))).toBe("already_approved");
     const { totalAmount } = await inTenant(() => listExpenses(hr, q, true));
     expect(totalAmount).toBe("308.00");
+  });
+
+  it("rejection needs a comment; a rejected day can be sent again", async () => {
+    const day = addDays(today, -2);
+    await visit(mpo, at(day, "10:00"), doctorId);
+    const e = await submit(mpo, day);
+    expect(expenseDecisionSchema.safeParse({ decision: "REJECT", note: " " }).success).toBe(false);
+    const rejected = await inTenant(() =>
+      decideExpense(
+        am,
+        e.id,
+        expenseDecisionSchema.parse({ decision: "REJECT", note: "Duplicate day" }),
+        meta,
+      ),
+    );
+    expect(rejected).toMatchObject({ status: "REJECTED", decisionNote: "Duplicate day" });
+    const again = await submit(mpo, day);
+    expect(again).toMatchObject({ id: e.id, status: "SUBMITTED", decisionNote: null });
+  });
+
+  it("Accounts reimburses an MPO's approved month; the summary follows", async () => {
+    const month = yesterday.slice(0, 7);
+    const pay = (who: SessionUser, paidOn = today) =>
+      inTenant(() =>
+        reimburseExpenses(who, { mpoId: mpo.id, month, paidOn, reference: "BK-123" }, meta),
+      );
+    expect(await reasonOf(pay(hr, addDays(today, 1)))).toBe("future_day");
+    expect(await reasonOf(pay(other))).toBe("NOT_FOUND"); // not in an MPO's scope
+
+    const before = await inTenant(() => expenseSummary(hr, month, true));
+    const row = before.rows.find((r) => r.mpo.id === mpo.id)!;
+    expect(row).toMatchObject({ territory: "T1", payable: "308.00", reimbursed: "0.00" });
+
+    // Only the approved claim (yesterday) is paid; a pending one (if in this month) stays.
+    expect(await pay(hr)).toEqual({ count: 1, total: "308.00" });
+    expect(await reasonOf(pay(hr))).toBe("nothing_to_reimburse");
+    const after = await inTenant(() => expenseSummary(hr, month, true));
+    expect(after.rows.find((r) => r.mpo.id === mpo.id)).toMatchObject({
+      payable: "0.00",
+      reimbursed: "308.00",
+    });
+    expect(after.totals.reimbursed).toBe("308.00");
+    const claims = await inTenant(() =>
+      listExpenses(mpo, expenseListQuerySchema.parse({ status: "REIMBURSED" }), false),
+    );
+    expect(claims.items[0]).toMatchObject({ reimbursementRef: "BK-123", reimbursedOn: today });
+    expect(await reasonOf(submit(mpo, yesterday))).toBe("already_approved");
+    // An MPO's own summary: only their row.
+    const own = await inTenant(() => expenseSummary(other, month, false));
+    expect(own.rows).toEqual([]);
   });
 });

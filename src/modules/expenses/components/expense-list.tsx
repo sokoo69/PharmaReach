@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { dayToDate, dhakaDate } from "@/lib/dates";
 import { apiErrorReason, useApiErrorMessage } from "@/store/use-api-error";
 import { useDecideExpenseMutation, useListExpensesQuery } from "../api";
+import { MIN_REJECT_NOTE } from "../rules";
 import { EXPENSE_STATUSES, type ExpenseStatus } from "../schema";
 import { AmountLines, ExpenseStatusBadge, RouteStops, useMoney } from "./expense-parts";
 
@@ -17,14 +18,21 @@ const PAGE_SIZE = 20;
 const REASONS = ["wrong_status", "own_request"] as const;
 
 /** Daily claims. Approvers see people in their scope and decide submitted ones. */
-export function ExpenseList(props: { userId: string; canDecide: boolean; mine?: boolean }) {
+export function ExpenseList(props: {
+  userId: string;
+  canDecide: boolean;
+  mine?: boolean;
+  initialStatus?: ExpenseStatus | "";
+}) {
   const t = useTranslations("expenses");
   const format = useFormatter();
   const money = useMoney();
   const generic = useApiErrorMessage();
   const [page, setPage] = useState(1);
   const [month, setMonth] = useState(dhakaDate(new Date()).slice(0, 7));
-  const [status, setStatus] = useState<ExpenseStatus | "">(props.mine ? "" : "SUBMITTED");
+  const [status, setStatus] = useState<ExpenseStatus | "">(
+    props.initialStatus ?? (props.mine ? "" : "SUBMITTED"),
+  );
   const [openId, setOpenId] = useState<string | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
   const { data, isFetching } = useListExpensesQuery({
@@ -111,6 +119,15 @@ export function ExpenseList(props: { userId: string; canDecide: boolean; mine?: 
                   </div>
                 )}
                 {e.note && <p className="text-slate-600">“{e.note}”</p>}
+                {e.reimbursementRef && (
+                  <p className="text-xs text-slate-500">
+                    {t("reimbursedLine", {
+                      day: e.reimbursedOn ? day(e.reimbursedOn) : "",
+                      ref: e.reimbursementRef,
+                      name: e.reimbursedBy ?? "",
+                    })}
+                  </p>
+                )}
                 {e.decidedBy && (
                   <p className="text-xs text-slate-500">
                     {t("decidedBy", { name: e.decidedBy })}
@@ -122,6 +139,7 @@ export function ExpenseList(props: { userId: string; canDecide: boolean; mine?: 
                     <Input
                       aria-label={t("decisionNote")}
                       placeholder={t("decisionNote")}
+                      title={t("rejectNeedsNote")}
                       value={note[e.id] ?? ""}
                       maxLength={300}
                       onChange={(ev) => setNote((n) => ({ ...n, [e.id]: ev.target.value }))}
@@ -144,6 +162,8 @@ export function ExpenseList(props: { userId: string; canDecide: boolean; mine?: 
                     <Button
                       size="sm"
                       variant="ghost"
+                      disabled={(note[e.id]?.trim().length ?? 0) < MIN_REJECT_NOTE}
+                      title={t("rejectNeedsNote")}
                       onClick={() =>
                         void decide({
                           id: e.id,
@@ -155,6 +175,7 @@ export function ExpenseList(props: { userId: string; canDecide: boolean; mine?: 
                       <X className="size-4" aria-hidden />
                       {t("reject")}
                     </Button>
+                    <span className="w-full text-xs text-slate-500">{t("rejectNeedsNote")}</span>
                   </div>
                 )}
               </li>

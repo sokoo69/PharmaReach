@@ -68,6 +68,12 @@ export function calcExpense(stops: readonly RouteStop[], rates: ExpenseRates): E
   };
 }
 
+export const CLAIM_STATUSES = ["SUBMITTED", "APPROVED", "REJECTED", "REIMBURSED"] as const;
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+
+/** Rejection must say why (shown to the MPO). */
+export const MIN_REJECT_NOTE = 3;
+
 export type SubmitCheck =
   { ok: true } | { ok: false; reason: "future_day" | "too_old" | "no_visits" | "already_approved" };
 
@@ -76,12 +82,91 @@ export function checkSubmit(input: {
   day: string;
   today: string;
   visits: number;
-  status: "SUBMITTED" | "APPROVED" | "REJECTED" | null;
+  status: ClaimStatus | null;
 }): SubmitCheck {
   if (input.day > input.today) return { ok: false, reason: "future_day" };
   if (input.day < addDays(input.today, -EXPENSE_SUBMIT_DAYS))
     return { ok: false, reason: "too_old" };
-  if (input.status === "APPROVED") return { ok: false, reason: "already_approved" };
+  // Approved or already paid: the amounts are final.
+  if (input.status === "APPROVED" || input.status === "REIMBURSED")
+    return { ok: false, reason: "already_approved" };
   if (input.visits === 0) return { ok: false, reason: "no_visits" };
   return { ok: true };
+}
+
+/** One (MPO, status) aggregate from the database: count and Decimal sums as strings. */
+export type SummaryGroup = {
+  mpoId: string;
+  status: ClaimStatus;
+  count: number;
+  km: string;
+  da: string;
+  ta: string;
+  total: string;
+};
+
+/**
+ * An MPO's month. Claimed figures (days, km, DA, TA, total) leave out rejected claims; the total
+ * splits by stage: pending (awaiting the manager), payable (approved, not yet paid), reimbursed.
+ */
+export type MpoMonthSummary = {
+  mpoId: string;
+  counts: Record<ClaimStatus, number>;
+  days: number;
+  km: string;
+  da: string;
+  ta: string;
+  total: string;
+  pending: string;
+  payable: string;
+  reimbursed: string;
+};
+
+/** "12.3" → 123 tenths of a km (km is stored with one decimal). */
+const toTenths = (km: string) => Math.round(toPaisa(km) / 10);
+
+export function summarize(groups: readonly SummaryGroup[]): MpoMonthSummary[] {
+  type Acc = { counts: Record<ClaimStatus, number>; days: number; kmT: number } & Record<
+    "da" | "ta" | "total" | "pending" | "payable" | "reimbursed",
+    number
+  >;
+  const by = new Map<string, Acc>();
+  for (const g of groups) {
+    const a = by.get(g.mpoId) ?? {
+      counts: { SUBMITTED: 0, APPROVED: 0, REJECTED: 0, REIMBURSED: 0 },
+      days: 0,
+      kmT: 0,
+      da: 0,
+      ta: 0,
+      total: 0,
+      pending: 0,
+      payable: 0,
+      reimbursed: 0,
+    };
+    a.counts[g.status] += g.count;
+    if (g.status !== "REJECTED") {
+      const total = toPaisa(g.total);
+      a.days += g.count;
+      a.kmT += toTenths(g.km);
+      a.da += toPaisa(g.da);
+      a.ta += toPaisa(g.ta);
+      a.total += total;
+      if (g.status === "SUBMITTED") a.pending += total;
+      if (g.status === "APPROVED") a.payable += total;
+      if (g.status === "REIMBURSED") a.reimbursed += total;
+    }
+    by.set(g.mpoId, a);
+  }
+  return [...by].map(([mpoId, a]) => ({
+    mpoId,
+    counts: a.counts,
+    days: a.days,
+    km: kmText(a.kmT),
+    da: fromPaisa(a.da),
+    ta: fromPaisa(a.ta),
+    total: fromPaisa(a.total),
+    pending: fromPaisa(a.pending),
+    payable: fromPaisa(a.payable),
+    reimbursed: fromPaisa(a.reimbursed),
+  }));
 }
