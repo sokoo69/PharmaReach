@@ -12,7 +12,7 @@ import { canOrder, creditView, fromPaisa, initialStatus, resolveDepot, toPaisa }
 import type { OrderData, OrderDto, OrderListQuery, OrderStatus } from "./schema";
 
 const ref = { select: { id: true, code: true, name: true } } as const;
-const select = {
+export const select = {
   id: true,
   orderNo: true,
   clientUuid: true,
@@ -21,6 +21,7 @@ const select = {
   creditLimit: true,
   dueAmount: true,
   note: true,
+  receivedBy: true,
   orderedAt: true,
   pharmacy: { select: { id: true, name: true, address: true } },
   mpo: { select: { id: true, name: true } },
@@ -32,7 +33,7 @@ const select = {
 } satisfies Prisma.OrderSelect;
 type Row = Prisma.OrderGetPayload<{ select: typeof select }>;
 
-const toDto = (r: Row): OrderDto => ({
+export const toDto = (r: Row): OrderDto => ({
   id: r.id,
   orderNo: r.orderNo,
   clientUuid: r.clientUuid,
@@ -44,6 +45,7 @@ const toDto = (r: Row): OrderDto => ({
   creditLimit: r.creditLimit.toFixed(2),
   dueAmount: r.dueAmount.toFixed(2),
   note: r.note,
+  receivedBy: r.receivedBy,
   orderedAt: r.orderedAt.toISOString(),
   items: r.items.map((i) => ({
     productId: i.productId,
@@ -158,6 +160,9 @@ export async function createOrder(
           },
           select: { id: true },
         });
+        await tx.orderEvent.create({
+          data: { orderId: order.id, status, actorId: user.id, createdAt: at },
+        });
         await tx.orderItem.createMany({
           data: lines.map((l) => ({
             orderId: order.id,
@@ -204,7 +209,7 @@ export async function createOrder(
  * Orders a user may see: national → all; others → orders of pharmacies in their territory scope
  * (MPO, line managers) or routed to their depot (Depot Manager).
  */
-async function visibleWhere(user: SessionUser): Promise<Prisma.OrderWhereInput> {
+export async function visibleWhere(user: SessionUser): Promise<Prisma.OrderWhereInput> {
   const [territories, depots] = await Promise.all([getTerritoryScope(user), getDepotScope(user)]);
   if (territories.all || depots.all) return {};
   return {
@@ -237,13 +242,4 @@ export async function listOrders(
     db.order.count({ where }),
   ]);
   return { items: rows.map(toDto), total };
-}
-
-export async function getOrder(user: SessionUser, id: string): Promise<OrderDto> {
-  const row = await db.order.findFirst({
-    where: { AND: [{ id }, await visibleWhere(user)] },
-    select,
-  });
-  if (!row) throw new AppError("NOT_FOUND", "Order not found");
-  return toDto(row);
 }

@@ -64,7 +64,7 @@ export type StockItemDto = {
 
 export type StockMovementDto = {
   id: string;
-  type: "RECEIVE" | "ADJUST";
+  type: "RECEIVE" | "ADJUST" | "DISPATCH";
   qty: number;
   reason: StockAdjustReason | null;
   reference: string | null;

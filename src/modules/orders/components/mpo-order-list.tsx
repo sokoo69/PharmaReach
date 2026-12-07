@@ -7,9 +7,10 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useOutbox } from "@/lib/offline/queue-hooks";
-import { useListOrdersQuery } from "../api";
+import { useGetOrderQuery, useListOrdersQuery } from "../api";
 import { ORDER_STATUSES, type OrderStatus } from "../schema";
 import { OrderStatusBadge } from "./order-status-badge";
+import { OrderTimeline } from "./order-timeline";
 
 const PAGE_SIZE = 20;
 
@@ -22,6 +23,7 @@ export function MpoOrderList({ userId }: { userId: string }) {
     format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   const [status, setStatus] = useState<OrderStatus | undefined>();
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const [openId, setOpenId] = useState<string | null>(null);
   const { data, isFetching, isError } = useListOrdersQuery({ mine: true, status, pageSize });
   const queued = useOutbox(userId).filter((r) => r.op.type === "order.create");
   const sent = new Set(data?.items.map((o) => o.clientUuid));
@@ -109,6 +111,15 @@ export function MpoOrderList({ userId }: { userId: string }) {
                   depot: o.depot.name,
                 })}
               </span>
+              <button
+                type="button"
+                aria-expanded={openId === o.id}
+                onClick={() => setOpenId(openId === o.id ? null : o.id)}
+                className="text-brand-700 self-start py-1 text-xs font-medium hover:underline"
+              >
+                {openId === o.id ? t("hideTimeline") : t("timeline")}
+              </button>
+              {openId === o.id && <Timeline id={o.id} />}
             </li>
           ))}
         </ul>
@@ -123,5 +134,17 @@ export function MpoOrderList({ userId }: { userId: string }) {
         </Button>
       )}
     </div>
+  );
+}
+
+function Timeline({ id }: { id: string }) {
+  const t = useTranslations("orders");
+  const { data } = useGetOrderQuery(id);
+  return data ? (
+    <div className="pt-1 pl-1">
+      <OrderTimeline events={data.events} />
+    </div>
+  ) : (
+    <p className="text-xs text-slate-500">{t("loading")}</p>
   );
 }

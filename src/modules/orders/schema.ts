@@ -10,6 +10,7 @@ export const ORDER_STATUSES = [
   "DISPATCHED",
   "DELIVERED",
   "CANCELLED",
+  "REJECTED",
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
@@ -56,6 +57,7 @@ export type OrderDto = {
   creditLimit: string;
   dueAmount: string;
   note: string | null;
+  receivedBy: string | null;
   orderedAt: string;
   items: {
     productId: string;
@@ -65,4 +67,37 @@ export type OrderDto = {
     unitPrice: string;
     lineTotal: string;
   }[];
+};
+
+/** One order with its timeline, the batches it shipped from, and today's credit figures. */
+export type OrderDetailDto = OrderDto & {
+  events: { status: OrderStatus; at: string; actor: string; note: string | null }[];
+  allocations: {
+    productId: string;
+    productName: string;
+    batchNo: string;
+    expiry: string;
+    qty: number;
+  }[];
+  /** Now (not at ordering): for the approval decision. Decimal strings. */
+  credit: { creditLimit: string; dueAmount: string; openApproved: string; available: string };
+};
+
+export const approveSchema = z.object({
+  note: optionalText(300),
+  /** Approve even over the credit limit (needs pharmacy:credit). */
+  overrideCredit: z.boolean().default(false),
+});
+export const rejectSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+export const dispatchSchema = z.object({ note: optionalText(300) });
+export const deliverSchema = z.object({
+  receivedBy: z.string().trim().min(2).max(120),
+  note: optionalText(300),
+});
+
+/** What dispatch would take from the depot, earliest expiry first (nothing is reserved). */
+export type DispatchPreview = {
+  ok: boolean;
+  picks: { productId: string; productName: string; batchNo: string; expiry: string; qty: number }[];
+  short: { productId: string; productName: string; need: number; have: number }[];
 };

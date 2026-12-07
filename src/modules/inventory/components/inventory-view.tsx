@@ -499,9 +499,9 @@ function HistoryModal({ item, onClose }: { item: StockItemDto; onClose: () => vo
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-slate-900">
-                  {m.type === "RECEIVE"
-                    ? t("movement.RECEIVE")
-                    : t(`reasons.${m.reason ?? "OTHER"}`)}
+                  {m.type === "ADJUST"
+                    ? t(`reasons.${m.reason ?? "OTHER"}`)
+                    : t(`movement.${m.type}`)}
                   {m.reference && ` · ${m.reference}`}
                 </p>
                 {m.note && <p className="text-slate-600">“{m.note}”</p>}

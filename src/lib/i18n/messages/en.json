@@ -1479,7 +1479,8 @@
       "OTHER": "Other"
     },
     "movement": {
-      "RECEIVE": "Received"
+      "RECEIVE": "Received",
+      "DISPATCH": "Dispatched to order"
     },
     "historyTitle": "History of {product} · {batch}",
     "invalid": {
@@ -1547,7 +1548,59 @@
       "CONFIRMED": "Confirmed",
       "DISPATCHED": "Dispatched",
       "DELIVERED": "Delivered",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "REJECTED": "Rejected"
+    },
+    "timeline": "Timeline",
+    "hideTimeline": "Hide timeline"
+  },
+  "ordersPage": {
+    "title": "Orders",
+    "subtitle": "Pharmacy orders routed to your depot: approve, dispatch and confirm delivery.",
+    "search": "Search order number or pharmacy",
+    "depot": "Depot",
+    "pharmacy": "Pharmacy",
+    "mpo": "Taken by",
+    "total": "Total",
+    "orderedAt": "Ordered",
+    "statusCol": "Status",
+    "all": "All statuses",
+    "empty": "No orders.",
+    "open": "Open order {orderNo}",
+    "detailTitle": "Order {orderNo}",
+    "items": "Products",
+    "qty": "Qty",
+    "unitPrice": "Price",
+    "lineTotal": "Amount",
+    "note": "MPO note",
+    "receivedBy": "Received by",
+    "creditTitle": "Credit today",
+    "creditLimit": "Limit",
+    "due": "Due",
+    "openApproved": "Approved, not delivered",
+    "available": "Available",
+    "overLimit": "This order is over the available credit.",
+    "timeline": "Timeline",
+    "shipped": "Shipped from",
+    "batch": "Batch {batchNo}, expires {expiry}",
+    "approve": "Approve",
+    "approveOverride": "Approve over credit limit",
+    "reject": "Reject",
+    "dispatch": "Dispatch",
+    "deliver": "Confirm delivery",
+    "approveNote": "Note (optional)",
+    "rejectReason": "Reason for rejecting",
+    "dispatchTitle": "Dispatch {orderNo}",
+    "dispatchHint": "Stock is taken from the batches that expire first. Expired batches are never used.",
+    "dispatchNote": "Challan / vehicle note (optional)",
+    "short": "Not enough stock: {name} needs {need}, the depot has {have}.",
+    "deliverTitle": "Confirm delivery of {orderNo}",
+    "deliverHint": "The order total is added to the pharmacy's due.",
+    "errors": {
+      "over_credit_limit": "The order goes over the pharmacy's available credit ({available}).",
+      "wrong_status": "Someone already changed this order. Reload to see it.",
+      "insufficient_stock": "Not enough usable stock at the depot.",
+      "not_your_depot": "Only staff of this order's depot can do this."
     }
   }
 }

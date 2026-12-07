@@ -11,6 +11,7 @@ const TONE = {
   DISPATCHED: "brand",
   DELIVERED: "neutral",
   CANCELLED: "danger",
+  REJECTED: "danger",
 } as const;
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {

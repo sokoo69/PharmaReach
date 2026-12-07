@@ -143,6 +143,8 @@ model Tenant {
   depotCoverages       DepotCoverage[]
   orders               Order[]
   orderItems           OrderItem[]
+  orderEvents          OrderEvent[]
+  orderAllocations     OrderAllocation[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -225,6 +227,7 @@ model User {
   depotAssignments     DepotAssignment[]
   stockMovements       StockMovement[]
   orders               Order[]
+  orderEvents          OrderEvent[]          @relation("OrderEventActor")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -986,10 +989,11 @@ model StockItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant    Tenant          @relation(fields: [tenantId], references: [id])
-  depot     Depot           @relation(fields: [depotId], references: [id])
-  product   Product         @relation(fields: [productId], references: [id])
-  movements StockMovement[]
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  depot       Depot             @relation(fields: [depotId], references: [id])
+  product     Product           @relation(fields: [productId], references: [id])
+  movements   StockMovement[]
+  allocations OrderAllocation[]
 
   @@unique([tenantId, depotId, productId, batchNo])
   @@index([tenantId, depotId, expiry])
@@ -998,6 +1002,8 @@ model StockItem {
 enum StockMovementType {
   RECEIVE
   ADJUST
+  /// Out to a pharmacy order (negative qty; reference = order number).
+  DISPATCH
 }
 
 enum StockAdjustReason {
@@ -1050,10 +1056,15 @@ enum OrderStatus {
   PENDING
   /// Due + this order is above the pharmacy's credit limit: needs approval before the depot acts.
   CREDIT_HOLD
+  /// Approved (credit checked): the depot may dispatch.
   CONFIRMED
+  /// Stock allocated (earliest expiry first) and deducted.
   DISPATCHED
+  /// Received by the pharmacy: the order total is added to its due.
   DELIVERED
   CANCELLED
+  /// Refused at approval (reason in the OrderEvent note).
+  REJECTED
 }
 
 /// A pharmacy order taken by an MPO (often offline, sent through the sync queue). Prices are the
@@ -1075,17 +1086,21 @@ model Order {
   creditLimit Decimal     @db.Decimal(14, 2)
   dueAmount   Decimal     @db.Decimal(14, 2)
   note        String?
+  /// Name of the person who received the goods at the pharmacy.
+  receivedBy  String?
   /// Device time the order was taken (server time for online orders).
   orderedAt   DateTime
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  tenant    Tenant      @relation(fields: [tenantId], references: [id])
-  pharmacy  Pharmacy    @relation(fields: [pharmacyId], references: [id])
-  mpo       User        @relation(fields: [mpoId], references: [id])
-  depot     Depot       @relation(fields: [depotId], references: [id])
-  territory OrgNode     @relation(fields: [territoryId], references: [id])
-  items     OrderItem[]
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  pharmacy    Pharmacy          @relation(fields: [pharmacyId], references: [id])
+  mpo         User              @relation(fields: [mpoId], references: [id])
+  depot       Depot             @relation(fields: [depotId], references: [id])
+  territory   OrgNode           @relation(fields: [territoryId], references: [id])
+  items       OrderItem[]
+  events      OrderEvent[]
+  allocations OrderAllocation[]
 
   @@unique([tenantId, clientUuid])
   @@unique([tenantId, orderNo])
@@ -1103,9 +1118,46 @@ model OrderItem {
   unitPrice Decimal @db.Decimal(12, 2)
   lineTotal Decimal @db.Decimal(14, 2)
 
-  tenant  Tenant  @relation(fields: [tenantId], references: [id])
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  order       Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product           @relation(fields: [productId], references: [id])
+  allocations OrderAllocation[]
 
   @@unique([orderId, productId])
+}
+
+/// Status timeline of an order: one row per change, append-only.
+model OrderEvent {
+  id        String      @id @default(cuid())
+  tenantId  String      @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  orderId   String
+  status    OrderStatus
+  actorId   String
+  note      String?
+  createdAt DateTime    @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor  User   @relation("OrderEventActor", fields: [actorId], references: [id])
+
+  @@index([tenantId, orderId, createdAt])
+}
+
+/// Which depot batches an order line was filled from (written at dispatch, earliest expiry first).
+model OrderAllocation {
+  id          String   @id @default(cuid())
+  tenantId    String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  orderId     String
+  orderItemId String
+  stockItemId String
+  qty         Int
+  createdAt   DateTime @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id])
+
+  @@unique([orderItemId, stockItemId])
+  @@index([tenantId, orderId])
 }

@@ -1,6 +1,6 @@
 import { ok, requirePermission } from "@/lib/api";
 import { PERMS } from "@/lib/permissions";
-import { getOrder } from "@/modules/orders/service";
+import { getOrder } from "@/modules/orders/processing";
 
 type Params = { id: string };
 
