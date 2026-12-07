@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useApiErrorMessage } from "@/store/use-api-error";
+import { WEEKDAYS, type Weekday } from "@/modules/doctors/schema";
 import { useGetCompanySettingsQuery, useUpdateCompanySettingsMutation } from "../api";
 import {
   DOCTOR_CLASSES,
@@ -26,6 +27,8 @@ type FormState = {
   sampleAlertMismatchUnits: string;
   lowStockUnits: string;
   nearExpiryDays: string;
+  lateAfter: string;
+  weeklyOff: Weekday[];
 };
 type ErrorKey =
   | "gpsRadiusM"
@@ -35,7 +38,9 @@ type ErrorKey =
   | "sampleAlertDoctorPct"
   | "sampleAlertMismatchUnits"
   | "lowStockUnits"
-  | "nearExpiryDays";
+  | "nearExpiryDays"
+  | "lateAfter"
+  | "weeklyOff";
 
 const toForm = (s: CompanySettings): FormState => ({
   gpsRadiusM: String(s.gpsRadiusM),
@@ -51,6 +56,8 @@ const toForm = (s: CompanySettings): FormState => ({
   sampleAlertMismatchUnits: String(s.sampleAlertMismatchUnits),
   lowStockUnits: String(s.lowStockUnits),
   nearExpiryDays: String(s.nearExpiryDays),
+  lateAfter: s.lateAfter,
+  weeklyOff: s.weeklyOff,
 });
 
 /** "" → NaN, so an empty field fails validation instead of becoming 0. */
@@ -95,6 +102,7 @@ export function CompanySettingsForm() {
 
 function SettingsFields({ initial }: { initial: CompanySettings }) {
   const t = useTranslations("companySettings");
+  const tDays = useTranslations("doctorsPage.weekdays");
   const tCommon = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const [save, { isLoading: saving, error: saveError }] = useUpdateCompanySettingsMutation();
@@ -123,6 +131,8 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
       sampleAlertMismatchUnits: num(form.sampleAlertMismatchUnits),
       lowStockUnits: num(form.lowStockUnits),
       nearExpiryDays: num(form.nearExpiryDays),
+      lateAfter: form.lateAfter,
+      weeklyOff: form.weeklyOff,
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], true])));
@@ -263,6 +273,38 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
             />
           ))}
         </div>
+      </Section>
+      <Section title={t("attendanceTitle")} description={t("attendanceDescription")}>
+        <div className="max-w-xs">
+          <Input
+            type="time"
+            label={t("lateAfter")}
+            hint={t("lateAfterHint")}
+            value={form.lateAfter}
+            onChange={(e) => update({ lateAfter: e.target.value })}
+            error={errors.lateAfter ? t("errors.time") : undefined}
+          />
+        </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium text-slate-900">{t("weeklyOff")}</legend>
+          <div className="flex flex-wrap gap-4">
+            {WEEKDAYS.map((d) => (
+              <Checkbox
+                key={d}
+                label={tDays(d)}
+                checked={form.weeklyOff.includes(d)}
+                onChange={(e) =>
+                  update({
+                    weeklyOff: e.target.checked
+                      ? [...form.weeklyOff, d]
+                      : form.weeklyOff.filter((w) => w !== d),
+                  })
+                }
+              />
+            ))}
+          </div>
+          {errors.weeklyOff && <p className="text-sm text-red-700">{t("errors.weeklyOff")}</p>}
+        </fieldset>
       </Section>
       <div className="flex items-center gap-3">
         <Button type="submit" loading={saving}>

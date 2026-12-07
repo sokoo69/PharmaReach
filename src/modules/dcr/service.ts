@@ -4,6 +4,7 @@ import { audit, type RequestMeta } from "@/lib/audit";
 import { dhakaDate, dhakaDayEnd, dhakaDayStart } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { recordAttendance } from "@/modules/attendance/service";
 import type { LatLng } from "@/lib/geo";
 import { Prisma } from "@/generated/prisma/client";
 import { chamberSchema } from "@/modules/doctors/schema";
@@ -185,6 +186,7 @@ export async function checkIn(
     }
     throw err;
   }
+  await recordAttendance(user.id, at, row.id);
   await audit(user, meta, {
     entity: "Dcr",
     entityId: row.id,

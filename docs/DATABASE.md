@@ -25,7 +25,7 @@ Supply: Depot(code unique, soft delete), DepotAssignment(userId, depotId, startD
 
 Performance: Target(scope, scopeId, productId?, period, type PRIMARY|SECONDARY, valueTarget), SalesImport(CSV rows for primary sales), IncentiveRule, IncentivePeriod(status OPEN|FROZEN), IncentiveResult(mpoId, breakdown Json).
 
-HR: Expense(mpoId, date, type DA|TA, km, amount, status), Attendance(mpoId, date, firstCheckIn), Leave.
+HR: Expense(mpoId, date, type DA|TA, km, amount, status), Attendance(userId, day, firstCheckInAt, firstDcrId; unique per user + day), LeaveRequest(userId, type CASUAL|SICK|ANNUAL|UNPAID|OTHER, startDate, endDate, days, reason, status PENDING|APPROVED|REJECTED|CANCELLED, decidedBy/At, decisionNote).
 
 Rules:
 
@@ -50,3 +50,7 @@ Stock alerts (src/modules/stock-alerts/rules.ts): LOW_STOCK per depot + product 
 Order processing (src/modules/orders/processing.ts, rules.ts): PENDING/CREDIT_HOLD → CONFIRMED (approve) or REJECTED (reason required; also from CONFIRMED) → DISPATCHED → DELIVERED. Approval re-checks credit now: due + other CONFIRMED/DISPATCHED orders + this order <= limit; over it only pharmacy:credit holders may approve, with an explicit override. Dispatch is one transaction: lock pharmacy, order, and the depot's stock lines for its products (id order); allocate earliest expiry first, never expired or empty batches; all lines or nothing; deduct, write DISPATCH movements and OrderAllocation rows. Delivery adds the order total to Pharmacy.dueAmount. Every step re-checks status under the lock (wrong_status) and appends an OrderEvent.
 
 Depot stock rules (src/modules/inventory/rules.ts): a receipt adds to the batch line (one batch number = one expiry; expired batches refused); adjustments are signed, need a reason (OTHER needs a note) and never take qty below zero. Both lock the line (FOR UPDATE) and write a StockMovement in the same transaction. States: out_of_stock (qty 0), expired (expiry day included), near_expiry (within 90 days), ok.
+
+Attendance (src/modules/attendance/rules.ts): a row is written on each DCR check-in (the earliest check-in of the Dhaka day wins, so late-synced offline visits move it earlier). Only the first check-in time is stored; the status is worked out when read, so settings changes apply to past days: worked (PRESENT, or LATE after settings.lateAfter) > ON_LEAVE (approved leave) > WEEKLY_OFF (settings.weeklyOff) > UPCOMING (future) > ABSENT. Only days a person held a territory count.
+
+Leave (src/modules/leave): days = calendar days in the range minus weekly off days (must be > 0); at most 60 days; start no more than 7 days back; no overlap with the person's PENDING/APPROVED leave (checked with the user row locked). Decided by leave:approve holders whose scope covers the requester (never their own); the requester may cancel while pending, or while approved but not yet started.

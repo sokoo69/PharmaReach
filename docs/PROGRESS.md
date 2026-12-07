@@ -25,7 +25,8 @@
 - [x] Pharmacy order taking (MPO app, offline queue, credit limit and due, depot routing by territory coverage, order list with status)
 - [x] Depot order processing (approve/reject with credit check, FEFO stock allocation and deduction in one transaction, dispatch, delivery confirmation, status timeline)
 - [x] Returns (ReturnClaim: damaged/expired/good, depot approval, credit + restock in one transaction), dues (payments, outstanding per pharmacy, statement), daily BullMQ low-stock / near-expiry / expired alerts
-- [ ] Attendance, expense
+- [x] Attendance (auto from first check-in of the Dhaka day, daily table, monthly grid + CSV, Accounts/HR view), leave request and approval
+- [ ] Expense (DA/TA)
 - [ ] Targets, incentives
 - [ ] Dashboards, reports, export
 - [ ] Notifications, distributor portal

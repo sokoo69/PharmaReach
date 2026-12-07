@@ -60,6 +60,10 @@ Queues: notifications, reports, reminders, ai, imports, stock-alerts.
 - imports: CSV import of doctors/pharmacies (src/modules/imports). Upload validates into an ImportJob (PREVIEW); confirm enqueues; the worker re-validates and inserts in chunks of 200 with one audit row per record. Not auto-retried; re-uploading is safe because duplicates (same name + territory) are skipped.
 - stock-alerts: a BullMQ job scheduler ("stock-alerts-daily", 07:00 Asia/Dhaka) registered by the worker at start (upsertJobScheduler, idempotent). The job scans every ACTIVE company in turn (runWithTenant), raising/refreshing/resolving StockAlert rows; retried 3× with backoff (the scan is idempotent). Depot staff see open alerts on /inventory; inventory:manage can run the scan now (POST /api/v1/stock-alerts/run, audited).
 
+## Attendance and leave
+
+Attendance is not a separate action: dcr checkIn calls recordAttendance(). The admin /attendance page (attendance:read) shows the daily table, the monthly grid (CSV with report:export) and leave requests; people listed are those holding a territory in the viewer's territory scope (ACCOUNTS_HR is national). MPOs see their own month and leave at /m/leave.
+
 ## Realtime
 
 Server-sent events for the live manager dashboard.

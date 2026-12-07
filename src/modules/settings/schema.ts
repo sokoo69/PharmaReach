@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WEEKDAYS } from "@/modules/doctors/schema";
 
 export const DOCTOR_CLASSES = ["A", "B", "C"] as const;
 export type DoctorClass = (typeof DOCTOR_CLASSES)[number];
@@ -44,6 +45,13 @@ export const companySettingsSchema = z
     lowStockUnits: int(L.lowStockUnits.min, L.lowStockUnits.max),
     /** Depot alert for batches with stock expiring within this many days. */
     nearExpiryDays: int(L.nearExpiryDays.min, L.nearExpiryDays.max),
+    /** A first check-in after this Dhaka time ("HH:mm") marks the day late. */
+    lateAfter: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time"),
+    /** Weekly days off: not counted as absent or as leave days. */
+    weeklyOff: z
+      .array(z.enum(WEEKDAYS))
+      .max(6)
+      .transform((d) => WEEKDAYS.filter((w) => d.includes(w))),
   })
   .strict();
 export type CompanySettings = z.output<typeof companySettingsSchema>;
@@ -58,6 +66,8 @@ export const DEFAULT_SETTINGS: CompanySettings = {
   sampleAlertMismatchUnits: 3,
   lowStockUnits: 50,
   nearExpiryDays: 90,
+  lateAfter: "10:00",
+  weeklyOff: ["FRI"],
 };
 
 const shape = companySettingsSchema.shape;
@@ -87,6 +97,8 @@ const storedSettingsSchema = z
     sampleAlertMismatchUnits: shape.sampleAlertMismatchUnits.catch(D.sampleAlertMismatchUnits),
     lowStockUnits: shape.lowStockUnits.catch(D.lowStockUnits),
     nearExpiryDays: shape.nearExpiryDays.catch(D.nearExpiryDays),
+    lateAfter: shape.lateAfter.catch(D.lateAfter),
+    weeklyOff: shape.weeklyOff.catch(D.weeklyOff),
   })
   .catch(D);
 

@@ -65,7 +65,8 @@
     "depots": "Depots",
     "distributors": "Distributors",
     "returns": "Returns",
-    "dues": "Dues"
+    "dues": "Dues",
+    "attendance": "Attendance"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -120,7 +121,8 @@
       "language": "Language",
       "daily": "Daily report",
       "samples": "My samples",
-      "returns": "Returns"
+      "returns": "Returns",
+      "leave": "Attendance & leave"
     },
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
@@ -1088,7 +1090,9 @@
     "saved": "Settings saved.",
     "securityLink": "Your security settings (two-factor sign-in)",
     "errors": {
-      "range": "Enter a whole number from {min} to {max}."
+      "range": "Enter a whole number from {min} to {max}.",
+      "time": "Enter a time like 09:30.",
+      "weeklyOff": "At least one working day is needed."
     },
     "gpsAccuracy": "GPS accuracy limit (meters)",
     "gpsAccuracyHint": "A check-in counts only when the phone reports this accuracy or better. {min} to {max} m.",
@@ -1101,7 +1105,12 @@
     "lowStockUnits": "Low stock below (units)",
     "lowStockUnitsHint": "Alert when a product's in-date units at a depot fall below this. 0 turns it off.",
     "nearExpiryDays": "Near expiry within (days)",
-    "nearExpiryDaysHint": "Alert for batches with stock expiring within this many days."
+    "nearExpiryDaysHint": "Alert for batches with stock expiring within this many days.",
+    "attendanceTitle": "Attendance",
+    "attendanceDescription": "Attendance is taken from each field person's first check-in of the day.",
+    "lateAfter": "Late after",
+    "lateAfterHint": "A first check-in after this time marks the day late (Dhaka time).",
+    "weeklyOff": "Weekly days off"
   },
   "auditPage": {
     "title": "Audit log",
@@ -1740,5 +1749,111 @@
     "batch": "Batch {batchNo}, {qty} units, expires {expiry}",
     "showAll": "Show all {count}",
     "showLess": "Show fewer"
+  },
+  "attendance": {
+    "title": "Attendance",
+    "subtitle": "Taken from each field person's first check-in of the day. Late, leave and days off follow company settings.",
+    "tabs": {
+      "daily": "Daily",
+      "monthly": "Monthly",
+      "leave": "Leave requests"
+    },
+    "status": {
+      "PRESENT": "Present",
+      "LATE": "Late",
+      "ON_LEAVE": "On leave",
+      "WEEKLY_OFF": "Day off",
+      "ABSENT": "Absent",
+      "UPCOMING": "Upcoming"
+    },
+    "short": {
+      "PRESENT": "P",
+      "LATE": "L",
+      "ON_LEAVE": "LV",
+      "WEEKLY_OFF": "Off",
+      "ABSENT": "A"
+    },
+    "leaveTypes": {
+      "CASUAL": "Casual",
+      "SICK": "Sick",
+      "ANNUAL": "Annual",
+      "UNPAID": "Unpaid",
+      "OTHER": "Other"
+    },
+    "weekdays": {
+      "SAT": "Sat",
+      "SUN": "Sun",
+      "MON": "Mon",
+      "TUE": "Tue",
+      "WED": "Wed",
+      "THU": "Thu",
+      "FRI": "Fri"
+    },
+    "person": "Person",
+    "territory": "Territory",
+    "statusCol": "Status",
+    "firstCheckIn": "First check-in",
+    "visits": "Visits",
+    "visitsValid": "{valid} valid of {total}",
+    "day": "Day",
+    "month": "Month",
+    "summary": "Totals for the day",
+    "emptyDay": "No field people in your scope on this day.",
+    "emptyMonth": "No field people in your scope this month.",
+    "workdays": "Working days",
+    "exportCsv": "Download CSV",
+    "monthOf": "{name}: month",
+    "notAssigned": "No territory that day",
+    "myTitle": "My attendance",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "loading": "Loading…",
+    "notAssignedMonth": "You held no territory this month.",
+    "needOnline": "Attendance and leave need internet."
+  },
+  "leave": {
+    "myTitle": "My leave",
+    "new": "Request leave",
+    "type": "Type",
+    "types": {
+      "CASUAL": "Casual",
+      "SICK": "Sick",
+      "ANNUAL": "Annual",
+      "UNPAID": "Unpaid",
+      "OTHER": "Other"
+    },
+    "from": "From",
+    "to": "To",
+    "reason": "Reason",
+    "reasonRequired": "Write a short reason (3 characters or more).",
+    "formHint": "Weekly days off in the range are not counted. Sick leave can be filed up to 7 days late.",
+    "submit": "Send request",
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    },
+    "statusFilter": "Status",
+    "allStatuses": "All statuses",
+    "empty": "No leave requests.",
+    "loading": "Loading…",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "decidedBy": "Decided by {name}",
+    "note": "Note (optional)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel request",
+    "cancelConfirm": "Cancel this leave request?",
+    "errors": {
+      "end_before_start": "The end date is before the start date.",
+      "too_long": "A request can cover at most 60 days.",
+      "too_old": "Leave can be filed at most 7 days after it started.",
+      "no_working_days": "These dates are all weekly days off.",
+      "overlap": "You already have leave in these days.",
+      "wrong_status": "This request was already decided. Reload to see it.",
+      "own_request": "You cannot decide your own leave.",
+      "not_cancellable": "This leave has started and can no longer be cancelled."
+    }
   }
 }

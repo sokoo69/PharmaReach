@@ -149,6 +149,8 @@ model Tenant {
   returnLines          ReturnLine[]
   payments             Payment[]
   stockAlerts          StockAlert[]
+  attendances          Attendance[]
+  leaveRequests        LeaveRequest[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -235,6 +237,9 @@ model User {
   returnsCreated       ReturnClaim[]         @relation("ReturnCreatedBy")
   returnsDecided       ReturnClaim[]         @relation("ReturnDecidedBy")
   paymentsCreated      Payment[]             @relation("PaymentCreatedBy")
+  attendances          Attendance[]
+  leaveRequests        LeaveRequest[]        @relation("LeaveRequester")
+  leaveDecisions       LeaveRequest[]        @relation("LeaveDecider")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -639,14 +644,15 @@ model Dcr {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  tenant       Tenant         @relation(fields: [tenantId], references: [id])
-  mpo          User           @relation(fields: [mpoId], references: [id])
-  doctor       Doctor?        @relation(fields: [doctorId], references: [id])
-  pharmacy     Pharmacy?      @relation(fields: [pharmacyId], references: [id])
-  planItem     TourPlanItem?  @relation(fields: [planItemId], references: [id], onDelete: SetNull)
-  products     DcrProduct[]
-  sampleLedger SampleLedger[]
-  samples      DcrSample[]
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+  mpo              User           @relation(fields: [mpoId], references: [id])
+  doctor           Doctor?        @relation(fields: [doctorId], references: [id])
+  pharmacy         Pharmacy?      @relation(fields: [pharmacyId], references: [id])
+  planItem         TourPlanItem?  @relation(fields: [planItemId], references: [id], onDelete: SetNull)
+  products         DcrProduct[]
+  sampleLedger     SampleLedger[]
+  samples          DcrSample[]
+  attendanceFirsts Attendance[]
 
   @@unique([tenantId, clientUuid])
   @@index([tenantId, mpoId, checkInAt])
@@ -1315,4 +1321,69 @@ model StockAlert {
 
   @@unique([tenantId, key])
   @@index([tenantId, status, depotId])
+}
+
+/// One row per user per Dhaka day, written by the day's first DCR check-in (src/modules/attendance).
+/// Only the time is stored: late / absent / on leave are worked out when read, from company
+/// settings and leave, so a settings change applies to past days too.
+model Attendance {
+  id             String   @id @default(cuid())
+  tenantId       String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId         String
+  /// Dhaka calendar day.
+  day            DateTime @db.Date
+  /// Earliest check-in of the day (an offline check-in synced later can move it earlier).
+  firstCheckInAt DateTime
+  firstDcrId     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  user     User   @relation(fields: [userId], references: [id])
+  firstDcr Dcr?   @relation(fields: [firstDcrId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, userId, day])
+  @@index([tenantId, day])
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  ANNUAL
+  UNPAID
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// A leave request. Approved by a line manager whose scope covers the requester, or by HR.
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  tenantId     String      @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId       String
+  type         LeaveType
+  /// Dhaka calendar days, both included.
+  startDate    DateTime    @db.Date
+  endDate      DateTime    @db.Date
+  /// Working days in the range (weekly off days excluded), at request time.
+  days         Int
+  reason       String
+  status       LeaveStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id])
+  user      User   @relation("LeaveRequester", fields: [userId], references: [id])
+  decidedBy User?  @relation("LeaveDecider", fields: [decidedById], references: [id])
+
+  @@index([tenantId, userId, startDate])
+  @@index([tenantId, status, startDate])
 }

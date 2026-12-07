@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   Undo2,
   Wallet,
   BarChart3,
@@ -67,6 +68,12 @@ export const ADMIN_NAV: readonly NavItem[] = [
     labelKey: "distributors",
     icon: Truck,
     permission: PERMS.distributor.read,
+  },
+  {
+    href: "/attendance",
+    labelKey: "attendance",
+    icon: CalendarCheck,
+    permission: PERMS.attendance.read,
   },
   { href: "/targets", labelKey: "targets", icon: Target, permission: PERMS.target.read },
   { href: "/expenses", labelKey: "expenses", icon: Receipt, permission: PERMS.expense.read },

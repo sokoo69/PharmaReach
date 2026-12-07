@@ -9,6 +9,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Stethoscope,
+  CalendarCheck,
   Store,
   Undo2,
   type LucideIcon,
@@ -55,6 +56,7 @@ export const MORE_ITEMS = {
   daily: { href: "/dcr/daily", key: "daily", icon: FileText },
   samples: { href: "/m/samples", key: "samples", icon: FlaskConical },
   returns: { href: "/m/returns", key: "returns", icon: Undo2 },
+  leave: { href: "/m/leave", key: "leave", icon: CalendarCheck },
   security: { href: "/settings/security", key: "security", icon: KeyRound },
   web: { href: "/dashboard?web=1", key: "web", icon: LayoutDashboard },
 } as const satisfies Record<string, Item>;
