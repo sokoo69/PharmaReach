@@ -98,7 +98,11 @@ export async function createImport(
 ): Promise<ImportDto> {
   assertCanImport(user, input.type);
   const parsed = parseImportCsv(input.type, input.text, input.bytes);
-  const validated = validateRows(input.type, parsed, await buildImportContext(input.type, user));
+  const validated = validateRows(
+    input.type,
+    parsed,
+    await buildImportContext(input.type, user, parsed),
+  );
   const rows: ImportRow[] = validated.map(({ row, values, errors }) => ({ row, values, errors }));
 
   const job = await db.importJob.create({

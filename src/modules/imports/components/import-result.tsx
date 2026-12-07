@@ -73,7 +73,9 @@ export function ImportErrors({ job }: { job: ImportDto }) {
             {job.errorRows.map((r) => (
               <tr key={r.row} className="align-top">
                 <td className="px-3 py-2 font-mono text-slate-600">{r.row}</td>
-                <td className="px-3 py-2 text-slate-900">{r.values.name || "—"}</td>
+                <td className="px-3 py-2 text-slate-900">
+                  {r.values.name || r.values.invoice_no || "—"}
+                </td>
                 <td className="px-3 py-2">
                   <ul className="flex flex-col gap-0.5">
                     {r.errors.map((e) => (

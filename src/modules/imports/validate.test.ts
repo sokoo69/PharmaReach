@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
 import { IMPORT_COLUMNS, TEMPLATE_EXAMPLE } from "./columns";
 import { parseImportCsv } from "./parse";
-import { dedupeKey, normalizeDate, parseHours, validateRows, type ImportContext } from "./validate";
+import {
+  dedupeKey,
+  normalizeDate,
+  parseHours,
+  saleKey,
+  validateRows,
+  type ImportContext,
+} from "./validate";
 
 const ctx = (over: Partial<ImportContext> = {}): ImportContext => ({
   territories: new Map([
@@ -158,5 +165,93 @@ describe("validateRows (pharmacies)", () => {
     );
     expect(errorsOf(rows)).toEqual([[], ["credit_limit:invalid", "status:invalid"]]);
     expect(rows[0].record).toMatchObject({ data: { creditLimit: "5000.50", status: "BLOCKED" } });
+  });
+});
+
+describe("validateRows: SALES", () => {
+  const salesCtx = (over: Partial<ImportContext> = {}) =>
+    ctx({
+      existingKeys: new Set([saleKey("INV-OLD", "p1")]),
+      distributors: new Map([["D-001", "d1"]]),
+      products: new Map([["NAPA500", { id: "p1", price: "1.20" }]]),
+      today: "2026-12-07",
+      ...over,
+    });
+  const sale = (over: Record<string, string> = {}) => ({
+    row: 2,
+    values: { ...TEMPLATE_EXAMPLE.SALES, ...over },
+  });
+
+  it("accepts the template row; empty value = qty × trade price, exact", () => {
+    const [r] = validateRows("SALES", [sale()], salesCtx());
+    expect(r.errors).toEqual([]);
+    expect(r.record).toEqual({
+      type: "SALES",
+      data: {
+        invoiceNo: "INV-2026-00123",
+        invoiceDate: "2026-12-01",
+        distributorId: "d1",
+        territoryId: "t1",
+        productId: "p1",
+        qty: 1200,
+        value: "1440.00",
+      },
+    });
+  });
+
+  it("keeps a given value (thousand separators allowed) and DD/MM/YYYY dates", () => {
+    const [r] = validateRows(
+      "SALES",
+      [sale({ value: "1,500.5", invoice_date: "05/12/2026", product_code: "napa500" })],
+      salesCtx(),
+    );
+    expect(r.record?.data).toMatchObject({ value: "1500.50", invoiceDate: "2026-12-05" });
+  });
+
+  it("reports unknown codes, bad qty, future and bad dates, out-of-scope territory", () => {
+    const rows = validateRows(
+      "SALES",
+      [
+        sale({ distributor_code: "D-404", product_code: "X" }),
+        sale({ qty: "0" }),
+        sale({ qty: "1.5", value: "abc" }),
+        sale({ invoice_date: "2026-12-08" }),
+        sale({ invoice_date: "31/02/2026" }),
+        sale({ territory_code: "T-002" }),
+        sale({ invoice_no: "" }),
+      ],
+      salesCtx(),
+    );
+    expect(errorsOf(rows)).toEqual([
+      ["distributor_code:unknown_distributor", "product_code:unknown_product"],
+      ["qty:invalid"],
+      ["qty:invalid", "value:invalid"],
+      ["invoice_date:future_date"],
+      ["invoice_date:invalid_date"],
+      ["territory_code:out_of_scope"],
+      ["invoice_no:required"],
+    ]);
+    expect(rows.every((r) => r.record === null)).toBe(true);
+  });
+
+  it("refuses a product already imported on the invoice, or repeated in the file", () => {
+    const rows = validateRows(
+      "SALES",
+      [sale({ invoice_no: "inv-old" }), sale(), sale({ qty: "5" })],
+      salesCtx(),
+    );
+    expect(errorsOf(rows)).toEqual([
+      ["invoice_no:duplicate_existing"],
+      [],
+      ["invoice_no:duplicate_in_file"],
+    ]);
+  });
+
+  it("parses the SALES template header", () => {
+    const text = toCsv([
+      [...IMPORT_COLUMNS.SALES],
+      IMPORT_COLUMNS.SALES.map((c) => TEMPLATE_EXAMPLE.SALES[c]),
+    ]);
+    expect(parseImportCsv("SALES", text)[0].values.invoice_no).toBe("INV-2026-00123");
   });
 });

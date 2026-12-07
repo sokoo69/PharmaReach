@@ -18,6 +18,8 @@ export type ApiMeta = {
   units?: number;
   /** Dues list: sum of dues over the filter (Decimal string). */
   totalDue?: string;
+  /** Primary sales list: sum of values over the filter (Decimal string). */
+  totalValue?: string;
 };
 export type ApiEnvelope<T> = { data: T; error: ApiError | null; meta?: ApiMeta };
 
@@ -95,6 +97,7 @@ export const baseApi = createApi({
     "StockAlert",
     "Attendance",
     "Leave",
+    "Sales",
   ],
   endpoints: () => ({}),
 });

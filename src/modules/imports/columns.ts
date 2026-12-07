@@ -30,6 +30,16 @@ export const IMPORT_COLUMNS = {
     "credit_limit",
     "status",
   ],
+  /** Primary sales: one distributor invoice line per row. value empty = qty × trade price. */
+  SALES: [
+    "invoice_no",
+    "invoice_date",
+    "distributor_code",
+    "territory_code",
+    "product_code",
+    "qty",
+    "value",
+  ],
 } as const satisfies Record<ImportType, readonly string[]>;
 
 export type ImportColumn = (typeof IMPORT_COLUMNS)[ImportType][number];
@@ -46,6 +56,14 @@ export const REQUIRED_COLUMNS: Record<ImportType, readonly ImportColumn[]> = {
     "chamber_lng",
   ],
   PHARMACY: ["name", "territory_code", "lat", "lng"],
+  SALES: [
+    "invoice_no",
+    "invoice_date",
+    "distributor_code",
+    "territory_code",
+    "product_code",
+    "qty",
+  ],
 };
 
 export const TEMPLATE_EXAMPLE: Record<ImportType, Record<string, string>> = {
@@ -73,6 +91,15 @@ export const TEMPLATE_EXAMPLE: Record<ImportType, Record<string, string>> = {
     lng: "90.390600",
     credit_limit: "0",
     status: "ACTIVE",
+  },
+  SALES: {
+    invoice_no: "INV-2026-00123",
+    invoice_date: "2026-12-01",
+    distributor_code: "D-001",
+    territory_code: "T-001",
+    product_code: "NAPA500",
+    qty: "1200",
+    value: "",
   },
 };
 

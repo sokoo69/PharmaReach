@@ -880,13 +880,15 @@
       "title": "Import doctors",
       "subtitle": "Add many doctors at once from a CSV file.",
       "rules": "Dates as YYYY-MM-DD or DD/MM/YYYY. class is A, B or C. chamber_hours like \"SAT,MON 17:00-21:00; FRI 10:00-13:00\". One chamber per row; add more chambers on the doctor page.",
-      "viewList": "View doctors"
+      "viewList": "View doctors",
+      "duplicates": "A row with the same name and territory as an existing record is skipped, so uploading a file again is safe."
     },
     "PHARMACY": {
       "title": "Import pharmacies",
       "subtitle": "Add many pharmacies at once from a CSV file.",
       "rules": "phone is a Bangladeshi mobile number. credit_limit and status (ACTIVE, INACTIVE, BLOCKED) can be left empty; other values need the credit permission.",
-      "viewList": "View pharmacies"
+      "viewList": "View pharmacies",
+      "duplicates": "A row with the same name and territory as an existing record is skipped, so uploading a file again is safe."
     },
     "step1": "1. Prepare the file",
     "templateHint": "Download the template, replace the example row with your data, and save it as CSV (UTF-8). Excel: File > Save As > CSV UTF-8.",
@@ -894,8 +896,7 @@
     "rules": {
       "required": "Required columns: {columns}.",
       "columns": "All columns: {columns}.",
-      "limits": "Up to {maxRows} rows and 2 MB per file.",
-      "duplicates": "A row with the same name and territory as an existing record is skipped, so uploading a file again is safe."
+      "limits": "Up to {maxRows} rows and 2 MB per file."
     },
     "step2": "2. Upload and check",
     "file": "CSV file",
@@ -941,9 +942,12 @@
       "invalid_hours": "is not in the format \"SAT,MON 17:00-21:00\"",
       "unknown_territory": "no territory has this code",
       "out_of_scope": "this territory is outside your area",
-      "duplicate_in_file": "appears earlier in this file (same name and territory)",
-      "duplicate_existing": "already exists in this territory",
-      "credit_forbidden": "you cannot set credit terms; leave it empty"
+      "duplicate_in_file": "appears earlier in this file",
+      "duplicate_existing": "already exists, so it is skipped",
+      "credit_forbidden": "you cannot set credit terms; leave it empty",
+      "unknown_distributor": "no distributor has this code",
+      "unknown_product": "no product has this code",
+      "future_date": "is in the future"
     },
     "fileErrors": {
       "missing_columns": "The file is missing required columns: {columns}. Start from the template.",
@@ -951,6 +955,13 @@
       "too_many_rows": "The file has more than {maxRows} rows. Split it into smaller files.",
       "file_too_large": "The file is larger than 2 MB. Split it into smaller files.",
       "not_csv": "Only CSV files can be imported. In Excel use File > Save As > CSV UTF-8."
+    },
+    "SALES": {
+      "title": "Import primary sales",
+      "subtitle": "Load distributor invoices (company → distributor) from a CSV file. They count toward PRIMARY targets.",
+      "rules": "One invoice line per row. invoice_date as YYYY-MM-DD or DD/MM/YYYY, not in the future. distributor_code, territory_code and product_code must exist. qty is whole units; leave value empty to use qty × the product's trade price.",
+      "duplicates": "A product already imported on the same invoice number is skipped, so uploading a file again never counts a sale twice.",
+      "viewList": "View targets"
     }
   },
   "tourPlans": {
@@ -1956,6 +1967,84 @@
         "own_request": "You cannot reimburse your own claims.",
         "future_day": "The payment day cannot be in the future."
       }
+    }
+  },
+  "targets": {
+    "title": "Targets",
+    "subtitle": "Annual sales targets by territory and product, split into months, with achievement.",
+    "tabs": {
+      "targets": "Targets",
+      "sales": "Primary sales"
+    },
+    "importSales": "Import primary sales",
+    "types": {
+      "PRIMARY": "Primary (distributor)",
+      "SECONDARY": "Secondary (pharmacy)"
+    },
+    "type": "Type",
+    "year": "Year",
+    "period": "Period",
+    "wholeYear": "Whole year",
+    "territory": "Territory",
+    "allTerritories": "All territories",
+    "product": "Product",
+    "anyProduct": "Any",
+    "allProducts": "All products",
+    "allProductsOnly": "All-products targets only",
+    "productHint": "Leave empty for a value target over all products.",
+    "target": "Target",
+    "achieved": "Achieved",
+    "pct": "Achievement",
+    "units": "Units",
+    "unitsOf": "{done} / {target}",
+    "actions": "Actions",
+    "edit": "Edit target",
+    "delete": "Delete target",
+    "deleteConfirm": "Delete this target? Achievement data is kept.",
+    "new": "New target",
+    "newTitle": "New target",
+    "editTitle": "Edit target",
+    "chooseTerritory": "Choose a territory",
+    "annualValue": "Annual value (BDT)",
+    "annualQty": "Annual units",
+    "annualQtyHint": "Optional.",
+    "qtyNeedsProduct": "Units need a product.",
+    "split": "Monthly split",
+    "splits": {
+      "even": "Even (equal months)",
+      "custom": "Custom weights"
+    },
+    "weightsHint": "Relative weight per month, e.g. percentages. Months add up to the annual figure exactly.",
+    "caption": "Targets",
+    "empty": "No targets for this selection.",
+    "achievedFrom": {
+      "PRIMARY": "Achieved = imported distributor invoices (by invoice date).",
+      "SECONDARY": "Achieved = delivered pharmacy orders (by order date)."
+    },
+    "monthsOf": "{territory} · {product}",
+    "annualLine": "Year: {value} · {split}",
+    "unitsCount": "{count, plural, one {# unit} other {# units}}",
+    "errors": {
+      "duplicate": "A target already exists for this type, year, territory and product. Edit it instead.",
+      "territory": "Choose a territory.",
+      "value": "Enter an amount like 1500000 or 1500000.50.",
+      "qty": "Enter whole units (0 or more).",
+      "weights": "Weights must be 0–1000 with at least one above 0."
+    },
+    "sales": {
+      "date": "Invoice date",
+      "invoice": "Invoice",
+      "distributor": "Distributor",
+      "territory": "Territory",
+      "product": "Product",
+      "qty": "Qty",
+      "value": "Value",
+      "month": "Month",
+      "all": "All",
+      "search": "Invoice no.",
+      "total": "{count, plural, one {# line} other {# lines}} · {value}",
+      "caption": "Primary sales",
+      "empty": "No primary sales for this selection."
     }
   }
 }

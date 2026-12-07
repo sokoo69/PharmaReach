@@ -28,7 +28,8 @@
 - [x] Attendance (auto from first check-in of the Dhaka day, daily table, monthly grid + CSV, Accounts/HR view), leave request and approval
 - [x] Expense: DA/TA auto-calculated from the visit route (km between consecutive valid check-ins, rates and daily cap from company settings), MPO daily submission, approval by line manager / Accounts-HR
 - [x] Expense approval by Area Manager (rejection needs a comment), reimbursement by Accounts (per MPO and month, with payment day and reference), monthly expense summary per MPO (CSV)
-- [ ] Targets, incentives
+- [x] Targets by territory and product (value + units), PRIMARY/SECONDARY, annual → monthly split (even or weighted, exact), achievement, National Sales Manager UI; primary sales CSV import (SalesImport)
+- [ ] Incentives
 - [ ] Dashboards, reports, export
 - [ ] Notifications, distributor portal
 - [ ] Billing, super admin, bn translations

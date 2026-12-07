@@ -10,13 +10,11 @@ import { getImportErrors } from "@/modules/imports/service";
  * fix them and upload this file again.
  */
 export const GET = requirePermission<{ id: string }>([], async (_req, { params, user }) => {
-  const [{ type, fileName, rows }, t] = await Promise.all([
-    getImportErrors(user, params.id),
-    getTranslations("imports"),
-  ]);
+  const { type, fileName, rows } = await getImportErrors(user, params.id);
+  const t = await getTranslations("imports.codes");
   const columns = IMPORT_COLUMNS[type];
   const message = (code: RowErrorCode) =>
-    ROW_ERROR_CODES.includes(code) ? t(`codes.${code}`) : code;
+    ROW_ERROR_CODES.includes(code) ? t(code) : code;
   const csv = toCsv([
     [...columns, "row", "errors"],
     ...rows.map((r) => [

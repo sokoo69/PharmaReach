@@ -133,6 +133,8 @@ export const SYSTEM_ROLES: Record<
         P.distributor.manage,
         P.pharmacy.credit,
         P.target.manage,
+        P.sales.read,
+        P.sales.import,
         P.incentive.manage,
         P.return.approve,
       ]),

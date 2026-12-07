@@ -10,6 +10,8 @@ import {
   type DoctorData,
   type Weekday,
 } from "@/modules/doctors/schema";
+import { amountSchema } from "@/lib/money";
+import { fromPaisa, toPaisa } from "@/modules/orders/rules";
 import { pharmacyInputSchema, type PharmacyData } from "@/modules/pharmacies/schema";
 import type { ParsedRow } from "./parse";
 import type { ImportRow, ImportType, RowError } from "./schema";
@@ -21,15 +23,43 @@ export type ImportContext = {
   existingKeys: ReadonlySet<string>;
   /** Uploader holds pharmacy:credit (credit limit / status other than the defaults). */
   canCredit: boolean;
+  /** SALES: distributor code (upper case) → id. */
+  distributors?: ReadonlyMap<string, string>;
+  /** SALES: product code (upper case) → id and trade price (decimal string). */
+  products?: ReadonlyMap<string, { id: string; price: string }>;
+  /** SALES: Dhaka today; invoices cannot be dated later. */
+  today?: string;
+};
+
+/** A primary-sale line ready to insert. */
+export type SaleData = {
+  invoiceNo: string;
+  invoiceDate: string;
+  distributorId: string;
+  territoryId: string;
+  productId: string;
+  qty: number;
+  value: string;
 };
 
 export type ValidRecord =
-  { type: "DOCTOR"; data: DoctorData } | { type: "PHARMACY"; data: PharmacyData };
+  | { type: "DOCTOR"; data: DoctorData }
+  | { type: "PHARMACY"; data: PharmacyData }
+  | { type: "SALES"; data: SaleData };
 export type ValidatedRow = ImportRow & { record: ValidRecord | null };
 
 /** Same name (case/space-insensitive) in the same territory = duplicate. */
 export const dedupeKey = (territoryId: string, name: string) =>
   `${territoryId}|${name.trim().toLowerCase().replace(/\s+/g, " ")}`;
+
+/** Sales: the same product on the same invoice (case-insensitive) = duplicate. */
+export const saleKey = (invoiceNo: string, productId: string) =>
+  `${invoiceNo.trim().toUpperCase()}|${productId}`;
+
+const recordKey = (r: ValidRecord) =>
+  r.type === "SALES"
+    ? saleKey(r.data.invoiceNo, r.data.productId)
+    : dedupeKey(r.data.territoryId, r.data.name);
 
 /** "YYYY-MM-DD" or Bangladeshi "DD/MM/YYYY" (also D/M/YYYY, with - or .). "" → "". */
 export function normalizeDate(raw: string): string | null {
@@ -200,6 +230,69 @@ function validatePharmacy(v: Record<string, string>, ctx: ImportContext) {
   return { errors, record };
 }
 
+const MAX_SALE_QTY = 10_000_000;
+
+function validateSale(v: Record<string, string>, ctx: ImportContext) {
+  const errors: RowError[] = [];
+  const invoiceNo = (v.invoice_no ?? "").trim();
+  if (!invoiceNo) errors.push({ column: "invoice_no", code: "required" });
+  else if (invoiceNo.length > 60) errors.push({ column: "invoice_no", code: "invalid" });
+
+  const invoiceDate = normalizeDate(v.invoice_date ?? "");
+  if (invoiceDate === "") errors.push({ column: "invoice_date", code: "required" });
+  else if (invoiceDate === null) errors.push({ column: "invoice_date", code: "invalid_date" });
+  else if (ctx.today && invoiceDate > ctx.today)
+    errors.push({ column: "invoice_date", code: "future_date" });
+
+  const distCode = (v.distributor_code ?? "").trim().toUpperCase();
+  const distributorId = distCode ? ctx.distributors?.get(distCode) : undefined;
+  if (!distCode) errors.push({ column: "distributor_code", code: "required" });
+  else if (!distributorId) errors.push({ column: "distributor_code", code: "unknown_distributor" });
+
+  const territoryCode = (v.territory_code ?? "").trim();
+  if (!territoryCode) errors.push({ column: "territory_code", code: "required" });
+  const territoryId = resolveTerritory(territoryCode, ctx, errors);
+
+  const productCode = (v.product_code ?? "").trim().toUpperCase();
+  const product = productCode ? ctx.products?.get(productCode) : undefined;
+  if (!productCode) errors.push({ column: "product_code", code: "required" });
+  else if (!product) errors.push({ column: "product_code", code: "unknown_product" });
+
+  const qtyText = (v.qty ?? "").trim();
+  const qty = /^\d+$/.test(qtyText) ? Number(qtyText) : Number.NaN;
+  if (!qtyText) errors.push({ column: "qty", code: "required" });
+  else if (!Number.isSafeInteger(qty) || qty < 1 || qty > MAX_SALE_QTY)
+    errors.push({ column: "qty", code: "invalid" });
+
+  // value: the invoice amount; empty = qty × the product's trade price (exact, in paisa).
+  let value: string | null = null;
+  const valueText = (v.value ?? "").trim().replace(/,/g, "");
+  if (valueText) {
+    const parsed = amountSchema.safeParse(valueText);
+    if (parsed.success) value = fromPaisa(toPaisa(parsed.data));
+    else errors.push({ column: "value", code: "invalid" });
+  } else if (product && Number.isSafeInteger(qty)) {
+    value = fromPaisa(toPaisa(product.price) * qty);
+  }
+
+  const record: ValidRecord | null =
+    !errors.length && distributorId && product && invoiceDate && value !== null
+      ? {
+          type: "SALES",
+          data: {
+            invoiceNo,
+            invoiceDate,
+            distributorId,
+            territoryId,
+            productId: product.id,
+            qty,
+            value,
+          },
+        }
+      : null;
+  return { errors, record };
+}
+
 /** Validates every row; duplicates are checked against the DB and earlier rows of the same file. */
 export function validateRows(
   type: ImportType,
@@ -209,11 +302,16 @@ export function validateRows(
   const seen = new Set<string>();
   return rows.map(({ row, values }) => {
     const { errors, record } =
-      type === "DOCTOR" ? validateDoctor(values, ctx) : validatePharmacy(values, ctx);
+      type === "DOCTOR"
+        ? validateDoctor(values, ctx)
+        : type === "PHARMACY"
+          ? validatePharmacy(values, ctx)
+          : validateSale(values, ctx);
     if (record) {
-      const key = dedupeKey(record.data.territoryId, record.data.name);
-      if (ctx.existingKeys.has(key)) errors.push({ column: "name", code: "duplicate_existing" });
-      else if (seen.has(key)) errors.push({ column: "name", code: "duplicate_in_file" });
+      const key = recordKey(record);
+      const column = record.type === "SALES" ? "invoice_no" : "name";
+      if (ctx.existingKeys.has(key)) errors.push({ column, code: "duplicate_existing" });
+      else if (seen.has(key)) errors.push({ column, code: "duplicate_in_file" });
       seen.add(key);
     }
     return { row, values, errors, record: errors.length ? null : record };

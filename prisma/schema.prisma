@@ -48,6 +48,7 @@ enum PharmacyStatus {
 enum ImportType {
   DOCTOR
   PHARMACY
+  SALES
 }
 
 enum ImportStatus {
@@ -152,6 +153,9 @@ model Tenant {
   attendances          Attendance[]
   leaveRequests        LeaveRequest[]
   expenses             Expense[]
+  targets              Target[]
+  targetMonths         TargetMonth[]
+  salesImports         SalesImport[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -244,6 +248,8 @@ model User {
   expenses              Expense[]             @relation("ExpenseMpo")
   expenseDecisions      Expense[]             @relation("ExpenseDecider")
   expenseReimbursements Expense[]             @relation("ExpenseReimburser")
+  targetsCreated        Target[]              @relation("TargetCreator")
+  salesImported         SalesImport[]         @relation("SalesImporter")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -362,6 +368,8 @@ model OrgNode {
   pharmacies           Pharmacy[]
   depotCoverages       DepotCoverage[]
   orders               Order[]
+  targets              Target[]
+  salesImports         SalesImport[]
 
   @@unique([tenantId, code])
   @@index([tenantId, parentId])
@@ -430,6 +438,8 @@ model Product {
   orderItems        OrderItem[]
   returnLines       ReturnLine[]
   stockAlerts       StockAlert[]
+  targets           Target[]
+  salesImports      SalesImport[]
 
   @@unique([tenantId, code])
   @@index([tenantId, deletedAt, name])
@@ -526,8 +536,9 @@ model ImportJob {
   startedAt     DateTime?
   finishedAt    DateTime?
 
-  tenant    Tenant @relation(fields: [tenantId], references: [id])
-  createdBy User   @relation(fields: [createdById], references: [id])
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  createdBy    User          @relation(fields: [createdById], references: [id])
+  salesImports SalesImport[]
 
   @@index([tenantId, createdById, createdAt])
 }
@@ -991,8 +1002,9 @@ model Distributor {
   updatedAt DateTime          @updatedAt
   deletedAt DateTime?
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-  depot  Depot  @relation(fields: [depotId], references: [id])
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  depot        Depot         @relation(fields: [depotId], references: [id])
+  salesImports SalesImport[]
 
   @@unique([tenantId, code])
   @@index([tenantId, depotId])
@@ -1441,4 +1453,86 @@ model Expense {
   @@unique([tenantId, mpoId, day])
   @@index([tenantId, status, day])
   @@index([tenantId, mpoId, day])
+}
+
+enum TargetType {
+  /// Distributor purchases from the company (SalesImport).
+  PRIMARY
+  /// Pharmacy orders taken by MPOs (delivered Order lines).
+  SECONDARY
+}
+
+/// Annual sales target of one territory, for one product or (productId null) all products, split
+/// into 12 TargetMonth rows. Never overwritten in place by imports; edits are audited; soft delete.
+/// Unique per (type, year, territory, product) among live rows: partial indexes in the migration.
+model Target {
+  id          String     @id @default(cuid())
+  tenantId    String     @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  type        TargetType
+  year        Int
+  territoryId String
+  productId   String?
+  /// BDT for the year; the months add up to it exactly.
+  annualValue Decimal    @db.Decimal(14, 2)
+  /// Units for the year (product targets only).
+  annualQty   Int?
+  /// 12 non-negative month weights used for the split (Jan..Dec); equal = even split.
+  weights     Json
+  createdById String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  territory OrgNode       @relation(fields: [territoryId], references: [id])
+  product   Product?      @relation(fields: [productId], references: [id])
+  createdBy User          @relation("TargetCreator", fields: [createdById], references: [id])
+  months    TargetMonth[]
+
+  @@index([tenantId, year, type])
+  @@index([tenantId, territoryId, year])
+}
+
+model TargetMonth {
+  id       String  @id @default(cuid())
+  tenantId String  @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  targetId String
+  /// 1..12
+  month    Int
+  value    Decimal @db.Decimal(14, 2)
+  qty      Int?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  target Target @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, month])
+}
+
+/// One primary-sale line (distributor invoice line) imported from CSV (ImportJob type SALES).
+/// Unique per invoice + product, so re-importing a file never counts a sale twice.
+model SalesImport {
+  id            String   @id @default(cuid())
+  tenantId      String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  importJobId   String?
+  invoiceNo     String
+  /// Dhaka calendar day of the invoice.
+  invoiceDate   DateTime @db.Date
+  distributorId String
+  territoryId   String
+  productId     String
+  qty           Int
+  value         Decimal  @db.Decimal(14, 2)
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  importJob   ImportJob?  @relation(fields: [importJobId], references: [id], onDelete: SetNull)
+  distributor Distributor @relation(fields: [distributorId], references: [id])
+  territory   OrgNode     @relation(fields: [territoryId], references: [id])
+  product     Product     @relation(fields: [productId], references: [id])
+  createdBy   User        @relation("SalesImporter", fields: [createdById], references: [id])
+
+  @@unique([tenantId, invoiceNo, productId])
+  @@index([tenantId, territoryId, invoiceDate])
+  @@index([tenantId, invoiceDate])
 }

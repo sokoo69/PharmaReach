@@ -57,7 +57,7 @@ Queues: notifications, reports, reminders, ai, imports, stock-alerts.
 
 - Worker process: `npm run worker` (src/worker/index.ts), run beside the web server. Producers: src/lib/queue.ts.
 - Job data always carries tenantId; handlers run inside runWithTenant(tenantId) and re-load the acting user's current permissions (loadUserAccess), never trusting rights captured at enqueue time.
-- imports: CSV import of doctors/pharmacies (src/modules/imports). Upload validates into an ImportJob (PREVIEW); confirm enqueues; the worker re-validates and inserts in chunks of 200 with one audit row per record. Not auto-retried; re-uploading is safe because duplicates (same name + territory) are skipped.
+- imports: CSV import of doctors, pharmacies and primary sales (src/modules/imports). Upload validates into an ImportJob (PREVIEW); confirm enqueues; the worker re-validates and inserts in chunks of 200 with one audit row per record. Not auto-retried; re-uploading is safe because duplicates (same name + territory; sales: same invoice + product) are skipped.
 - stock-alerts: a BullMQ job scheduler ("stock-alerts-daily", 07:00 Asia/Dhaka) registered by the worker at start (upsertJobScheduler, idempotent). The job scans every ACTIVE company in turn (runWithTenant), raising/refreshing/resolving StockAlert rows; retried 3× with backoff (the scan is idempotent). Depot staff see open alerts on /inventory; inventory:manage can run the scan now (POST /api/v1/stock-alerts/run, audited).
 
 ## Attendance and leave
@@ -65,6 +65,10 @@ Queues: notifications, reports, reminders, ai, imports, stock-alerts.
 Attendance is not a separate action: dcr checkIn calls recordAttendance(). The admin /attendance page (attendance:read) shows the daily table, the monthly grid (CSV with report:export) and leave requests; people listed are those holding a territory in the viewer's territory scope (ACCOUNTS_HR is national). MPOs see their own month and leave at /m/leave.
 
 Expenses: MPOs open /m/expense (online) to see the day's route and DA/TA from the server (GET /api/v1/expenses/preview) and submit it; line managers (Area Manager) approve or reject on /expenses (Claims tab); Accounts/HR (expense:reimburse, no longer expense:approve) pays from the Monthly summary tab (POST /api/v1/expenses/reimburse; GET /api/v1/expenses/summary, CSV with report:export). Offline visits count once synced.
+
+## Targets
+
+/targets (target:read; target:manage = National Sales Manager): targets per territory and product with the month split, achievement per month or year, and the Primary sales tab (sales:read). Primary sales come in through /targets/sales-import (the shared CSV import wizard, type SALES).
 
 ## Realtime
 

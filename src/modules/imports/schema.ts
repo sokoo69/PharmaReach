@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const IMPORT_TYPES = ["DOCTOR", "PHARMACY"] as const;
+export const IMPORT_TYPES = ["DOCTOR", "PHARMACY", "SALES"] as const;
 export type ImportType = (typeof IMPORT_TYPES)[number];
 export type ImportStatus = "PREVIEW" | "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
 
@@ -17,6 +17,9 @@ export const ROW_ERROR_CODES = [
   "duplicate_in_file",
   "duplicate_existing",
   "credit_forbidden",
+  "unknown_distributor",
+  "unknown_product",
+  "future_date",
 ] as const;
 export type RowErrorCode = (typeof ROW_ERROR_CODES)[number];
 

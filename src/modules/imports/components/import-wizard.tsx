@@ -31,12 +31,19 @@ const STATUS_TONE = {
   FAILED: "danger",
 } as const;
 
+const LIST_HREF = { DOCTOR: "/doctors", PHARMACY: "/pharmacies", SALES: "/targets" } as const;
+const LIST_TAGS = {
+  DOCTOR: ["Doctor"],
+  PHARMACY: ["Pharmacy"],
+  SALES: ["Sales", "Target"],
+} as const;
+
 export function ImportWizard({ type }: { type: ImportType }) {
   const t = useTranslations("imports");
   const format = useFormatter();
   const dispatch = useAppDispatch();
   const errorMessage = useApiErrorMessage();
-  const listHref = type === "DOCTOR" ? "/doctors" : "/pharmacies";
+  const listHref = LIST_HREF[type];
   const [file, setFile] = useState<File | null>(null);
   const [importId, setImportId] = useState<string | null>(null);
   const [upload, uploadState] = useUploadImportMutation();
@@ -51,7 +58,7 @@ export function ImportWizard({ type }: { type: ImportType }) {
   // Lists elsewhere refresh once rows were created.
   useEffect(() => {
     if (job?.status === "DONE") {
-      dispatch(baseApi.util.invalidateTags([type === "DOCTOR" ? "Doctor" : "Pharmacy", "Import"]));
+      dispatch(baseApi.util.invalidateTags([...LIST_TAGS[type], "Import"]));
     }
   }, [job?.status, type, dispatch]);
 
@@ -111,7 +118,7 @@ export function ImportWizard({ type }: { type: ImportType }) {
             <li>{t("rules.columns", { columns: IMPORT_COLUMNS[type].join(", ") })}</li>
             <li>{t(`${type}.rules`)}</li>
             <li>{t("rules.limits", { maxRows: MAX_IMPORT_ROWS })}</li>
-            <li>{t("rules.duplicates")}</li>
+            <li>{t(`${type}.duplicates`)}</li>
           </ul>
           <form onSubmit={submit} className="flex flex-col gap-3 border-t border-slate-200 pt-4">
             <h2 className="text-base font-semibold text-slate-900">{t("step2")}</h2>
