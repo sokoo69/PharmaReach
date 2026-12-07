@@ -13,7 +13,15 @@ export const SETTINGS_LIMITS = {
   sampleAlertMismatchUnits: { min: 1, max: 1000 },
   lowStockUnits: { min: 0, max: 1_000_000 },
   nearExpiryDays: { min: 1, max: 365 },
+  outstationKm: { min: 0, max: 500 },
+  maxKmPerDay: { min: 0, max: 1000 },
 } as const;
+
+/** A rate in BDT (Decimal string, up to 2 decimals), never a float. */
+const rate = z
+  .string()
+  .trim()
+  .regex(/^\d{1,6}(\.\d{1,2})?$/, "invalid_amount");
 
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
 const L = SETTINGS_LIMITS;
@@ -52,6 +60,16 @@ export const companySettingsSchema = z
       .array(z.enum(WEEKDAYS))
       .max(6)
       .transform((d) => WEEKDAYS.filter((w) => d.includes(w))),
+    /** Daily allowance for a day worked in the headquarter area (BDT). */
+    daHeadquarter: rate,
+    /** Daily allowance when the day's route reaches outstationKm (BDT). */
+    daOutstation: rate,
+    /** Route km from which the day counts as outstation. 0 = never. */
+    outstationKm: int(L.outstationKm.min, L.outstationKm.max),
+    /** Travel allowance per km of route between consecutive check-ins (BDT). */
+    taPerKm: rate,
+    /** Route km paid at most per day. 0 = no cap. */
+    maxKmPerDay: int(L.maxKmPerDay.min, L.maxKmPerDay.max),
   })
   .strict();
 export type CompanySettings = z.output<typeof companySettingsSchema>;
@@ -68,6 +86,11 @@ export const DEFAULT_SETTINGS: CompanySettings = {
   nearExpiryDays: 90,
   lateAfter: "10:00",
   weeklyOff: ["FRI"],
+  daHeadquarter: "300",
+  daOutstation: "500",
+  outstationKm: 40,
+  taPerKm: "4",
+  maxKmPerDay: 150,
 };
 
 const shape = companySettingsSchema.shape;
@@ -99,6 +122,11 @@ const storedSettingsSchema = z
     nearExpiryDays: shape.nearExpiryDays.catch(D.nearExpiryDays),
     lateAfter: shape.lateAfter.catch(D.lateAfter),
     weeklyOff: shape.weeklyOff.catch(D.weeklyOff),
+    daHeadquarter: shape.daHeadquarter.catch(D.daHeadquarter),
+    daOutstation: shape.daOutstation.catch(D.daOutstation),
+    outstationKm: shape.outstationKm.catch(D.outstationKm),
+    taPerKm: shape.taPerKm.catch(D.taPerKm),
+    maxKmPerDay: shape.maxKmPerDay.catch(D.maxKmPerDay),
   })
   .catch(D);
 

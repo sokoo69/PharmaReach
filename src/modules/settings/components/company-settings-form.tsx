@@ -29,6 +29,11 @@ type FormState = {
   nearExpiryDays: string;
   lateAfter: string;
   weeklyOff: Weekday[];
+  daHeadquarter: string;
+  daOutstation: string;
+  outstationKm: string;
+  taPerKm: string;
+  maxKmPerDay: string;
 };
 type ErrorKey =
   | "gpsRadiusM"
@@ -40,7 +45,12 @@ type ErrorKey =
   | "lowStockUnits"
   | "nearExpiryDays"
   | "lateAfter"
-  | "weeklyOff";
+  | "weeklyOff"
+  | "daHeadquarter"
+  | "daOutstation"
+  | "outstationKm"
+  | "taPerKm"
+  | "maxKmPerDay";
 
 const toForm = (s: CompanySettings): FormState => ({
   gpsRadiusM: String(s.gpsRadiusM),
@@ -58,6 +68,11 @@ const toForm = (s: CompanySettings): FormState => ({
   nearExpiryDays: String(s.nearExpiryDays),
   lateAfter: s.lateAfter,
   weeklyOff: s.weeklyOff,
+  daHeadquarter: s.daHeadquarter,
+  daOutstation: s.daOutstation,
+  outstationKm: String(s.outstationKm),
+  taPerKm: s.taPerKm,
+  maxKmPerDay: String(s.maxKmPerDay),
 });
 
 /** "" → NaN, so an empty field fails validation instead of becoming 0. */
@@ -133,6 +148,11 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
       nearExpiryDays: num(form.nearExpiryDays),
       lateAfter: form.lateAfter,
       weeklyOff: form.weeklyOff,
+      daHeadquarter: form.daHeadquarter,
+      daOutstation: form.daOutstation,
+      outstationKm: num(form.outstationKm),
+      taPerKm: form.taPerKm,
+      maxKmPerDay: num(form.maxKmPerDay),
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], true])));
@@ -305,6 +325,36 @@ function SettingsFields({ initial }: { initial: CompanySettings }) {
           </div>
           {errors.weeklyOff && <p className="text-sm text-red-700">{t("errors.weeklyOff")}</p>}
         </fieldset>
+      </Section>
+      <Section title={t("expenseTitle")} description={t("expenseDescription")}>
+        <div className="grid max-w-xl gap-4 sm:grid-cols-3">
+          {(["daHeadquarter", "daOutstation", "taPerKm"] as const).map((k) => (
+            <Input
+              key={k}
+              inputMode="decimal"
+              label={t(k)}
+              value={form[k]}
+              onChange={(e) => update({ [k]: e.target.value })}
+              error={errors[k] ? t("errors.amount") : undefined}
+            />
+          ))}
+        </div>
+        <div className="grid max-w-md gap-4 sm:grid-cols-2">
+          {(["outstationKm", "maxKmPerDay"] as const).map((k) => (
+            <Input
+              key={k}
+              type="number"
+              inputMode="numeric"
+              label={t(k)}
+              hint={t(`${k}Hint`)}
+              min={L[k].min}
+              max={L[k].max}
+              value={form[k]}
+              onChange={(e) => update({ [k]: e.target.value })}
+              error={errors[k] ? t("errors.range", L[k]) : undefined}
+            />
+          ))}
+        </div>
       </Section>
       <div className="flex items-center gap-3">
         <Button type="submit" loading={saving}>

@@ -182,6 +182,7 @@ afterAll(async () => {
     "sampleLedger",
     "dcrSample",
     "sampleAllocation",
+    "attendance",
     "dcr",
     "sampleBatch",
     "auditLog",

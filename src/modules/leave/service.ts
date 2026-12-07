@@ -113,15 +113,19 @@ export async function createLeave(
   return toDto(await db.leaveRequest.findFirstOrThrow({ where: { id }, select }));
 }
 
+/** Own rows plus those of people in scope. (An empty `{}` inside OR matches nothing in Prisma.) */
+async function withOwn(viewer: SessionUser): Promise<Prisma.LeaveRequestWhereInput> {
+  const others = await othersWhere(viewer);
+  return Object.keys(others).length ? { OR: [{ userId: viewer.id }, others] } : {};
+}
+
 export async function listLeaves(
   viewer: SessionUser,
   q: LeaveListQuery,
   canSeeOthers: boolean,
 ): Promise<{ items: LeaveDto[]; total: number }> {
   const who: Prisma.LeaveRequestWhereInput =
-    q.mine || !canSeeOthers
-      ? { userId: viewer.id }
-      : { OR: [{ userId: viewer.id }, await othersWhere(viewer)] };
+    q.mine || !canSeeOthers ? { userId: viewer.id } : await withOwn(viewer);
   const where: Prisma.LeaveRequestWhereInput = {
     AND: [
       who,

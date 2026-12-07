@@ -12,6 +12,7 @@ import {
   CalendarCheck,
   Store,
   Undo2,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -57,6 +58,7 @@ export const MORE_ITEMS = {
   samples: { href: "/m/samples", key: "samples", icon: FlaskConical },
   returns: { href: "/m/returns", key: "returns", icon: Undo2 },
   leave: { href: "/m/leave", key: "leave", icon: CalendarCheck },
+  expense: { href: "/m/expense", key: "expense", icon: Wallet },
   security: { href: "/settings/security", key: "security", icon: KeyRound },
   web: { href: "/dashboard?web=1", key: "web", icon: LayoutDashboard },
 } as const satisfies Record<string, Item>;

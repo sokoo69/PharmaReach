@@ -25,7 +25,7 @@ Supply: Depot(code unique, soft delete), DepotAssignment(userId, depotId, startD
 
 Performance: Target(scope, scopeId, productId?, period, type PRIMARY|SECONDARY, valueTarget), SalesImport(CSV rows for primary sales), IncentiveRule, IncentivePeriod(status OPEN|FROZEN), IncentiveResult(mpoId, breakdown Json).
 
-HR: Expense(mpoId, date, type DA|TA, km, amount, status), Attendance(userId, day, firstCheckInAt, firstDcrId; unique per user + day), LeaveRequest(userId, type CASUAL|SICK|ANNUAL|UNPAID|OTHER, startDate, endDate, days, reason, status PENDING|APPROVED|REJECTED|CANCELLED, decidedBy/At, decisionNote).
+HR: Expense(mpoId, day, visits, km Decimal(7,1), outstation, daAmount, taAmount, total Decimal(12,2), rates + route Json snapshots, note, status SUBMITTED|APPROVED|REJECTED, decidedBy/At, decisionNote; unique per MPO + day), Attendance(userId, day, firstCheckInAt, firstDcrId; unique per user + day), LeaveRequest(userId, type CASUAL|SICK|ANNUAL|UNPAID|OTHER, startDate, endDate, days, reason, status PENDING|APPROVED|REJECTED|CANCELLED, decidedBy/At, decisionNote).
 
 Rules:
 
@@ -54,3 +54,5 @@ Depot stock rules (src/modules/inventory/rules.ts): a receipt adds to the batch 
 Attendance (src/modules/attendance/rules.ts): a row is written on each DCR check-in (the earliest check-in of the Dhaka day wins, so late-synced offline visits move it earlier). Only the first check-in time is stored; the status is worked out when read, so settings changes apply to past days: worked (PRESENT, or LATE after settings.lateAfter) > ON_LEAVE (approved leave) > WEEKLY_OFF (settings.weeklyOff) > UPCOMING (future) > ABSENT. Only days a person held a territory count.
 
 Leave (src/modules/leave): days = calendar days in the range minus weekly off days (must be > 0); at most 60 days; start no more than 7 days back; no overlap with the person's PENDING/APPROVED leave (checked with the user row locked). Decided by leave:approve holders whose scope covers the requester (never their own); the requester may cancel while pending, or while approved but not yet started.
+
+Expense (src/modules/expenses/rules.ts): the route is the day's valid (GPS-verified) check-ins in time order; km = haversine between consecutive check-ins, summed exactly and rounded once to 0.1 km, then capped at settings.maxKmPerDay (0 = no cap). DA = settings.daOutstation when km >= outstationKm (0 = never), else daHeadquarter, paid only with at least one valid visit. TA = km × taPerKm. Money in whole paisa, stored as Decimal; DB check total = DA + TA. The MPO sends only the day: the server recalculates and snapshots rates and route. Submit for today or up to 7 days back; a SUBMITTED or REJECTED claim may be sent again (recalculated in place), an APPROVED one may not. Decided by expense:approve holders whose scope covers the MPO (never their own), under the same User row lock as submission.

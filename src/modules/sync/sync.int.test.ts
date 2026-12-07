@@ -155,6 +155,7 @@ afterAll(async () => {
   for (const model of [
     "syncOp",
     "dcrProduct",
+    "attendance",
     "dcr",
     "auditLog",
     "doctor",

@@ -122,7 +122,8 @@
       "daily": "Daily report",
       "samples": "My samples",
       "returns": "Returns",
-      "leave": "Attendance & leave"
+      "leave": "Attendance & leave",
+      "expense": "Daily expense (DA/TA)"
     },
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
@@ -1092,7 +1093,8 @@
     "errors": {
       "range": "Enter a whole number from {min} to {max}.",
       "time": "Enter a time like 09:30.",
-      "weeklyOff": "At least one working day is needed."
+      "weeklyOff": "At least one working day is needed.",
+      "amount": "Enter an amount like 300 or 4.50."
     },
     "gpsAccuracy": "GPS accuracy limit (meters)",
     "gpsAccuracyHint": "A check-in counts only when the phone reports this accuracy or better. {min} to {max} m.",
@@ -1110,7 +1112,16 @@
     "attendanceDescription": "Attendance is taken from each field person's first check-in of the day.",
     "lateAfter": "Late after",
     "lateAfterHint": "A first check-in after this time marks the day late (Dhaka time).",
-    "weeklyOff": "Weekly days off"
+    "weeklyOff": "Weekly days off",
+    "expenseTitle": "Daily allowance (DA/TA)",
+    "expenseDescription": "DA is paid for each day with at least one verified visit. TA is paid per km of the straight-line route between consecutive verified check-ins.",
+    "daHeadquarter": "DA, headquarter day (BDT)",
+    "daOutstation": "DA, outstation day (BDT)",
+    "taPerKm": "TA per km (BDT)",
+    "outstationKm": "Outstation from (km)",
+    "outstationKmHint": "A day whose route reaches this many km gets the outstation DA. 0 = never.",
+    "maxKmPerDay": "Most km paid per day",
+    "maxKmPerDayHint": "0 = no limit."
   },
   "auditPage": {
     "title": "Audit log",
@@ -1854,6 +1865,59 @@
       "wrong_status": "This request was already decided. Reload to see it.",
       "own_request": "You cannot decide your own leave.",
       "not_cancellable": "This leave has started and can no longer be cancelled."
+    }
+  },
+  "expenses": {
+    "title": "Expenses",
+    "subtitle": "Daily DA/TA claims, worked out from each person's verified visit route.",
+    "myTitle": "Daily expense",
+    "myClaims": "My claims",
+    "status": {
+      "SUBMITTED": "Submitted",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "day": "Day",
+    "month": "Month",
+    "statusFilter": "Status",
+    "allStatuses": "All statuses",
+    "loading": "Loading…",
+    "empty": "No claims.",
+    "needOnline": "Expenses need internet.",
+    "route": "{count, plural, =0 {No verified visits} one {Route: # verified visit} other {Route: # verified visits}}",
+    "noRoute": "No verified check-ins on this day.",
+    "start": "Start",
+    "legKm": "+{km} km",
+    "invalidVisits": "{count, plural, one {# visit failed GPS check and is not counted.} other {# visits failed GPS check and are not counted.}}",
+    "syncHint": "Visits still on the phone count once they sync.",
+    "da": "DA",
+    "ta": "TA",
+    "headquarter": "headquarter",
+    "outstation": "outstation",
+    "total": "Total",
+    "kmAtRate": "{km} km × {rate}",
+    "kmOnly": "{km} km",
+    "capped": "Route was {route} km; paid up to the daily limit.",
+    "note": "Note (optional)",
+    "submit": "Submit claim",
+    "submitAgain": "Submit again (recalculate)",
+    "submitted": "Claim submitted.",
+    "sentTotal": "Sent: {total}",
+    "listTotal": "Total: {total}",
+    "visitsKm": "{count, plural, one {# visit} other {# visits}} · {km} km",
+    "details": "Route and amounts",
+    "hideDetails": "Hide details",
+    "decidedBy": "Decided by {name}",
+    "decisionNote": "Note (optional)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "errors": {
+      "future_day": "You cannot claim a day that has not come yet.",
+      "too_old": "Claims can be sent up to 7 days back.",
+      "no_visits": "No verified visits on this day, so there is nothing to claim.",
+      "already_approved": "This day's claim is already approved.",
+      "wrong_status": "This claim was already decided. Reload to see it.",
+      "own_request": "You cannot decide your own claim."
     }
   }
 }

@@ -26,7 +26,7 @@
 - [x] Depot order processing (approve/reject with credit check, FEFO stock allocation and deduction in one transaction, dispatch, delivery confirmation, status timeline)
 - [x] Returns (ReturnClaim: damaged/expired/good, depot approval, credit + restock in one transaction), dues (payments, outstanding per pharmacy, statement), daily BullMQ low-stock / near-expiry / expired alerts
 - [x] Attendance (auto from first check-in of the Dhaka day, daily table, monthly grid + CSV, Accounts/HR view), leave request and approval
-- [ ] Expense (DA/TA)
+- [x] Expense: DA/TA auto-calculated from the visit route (km between consecutive valid check-ins, rates and daily cap from company settings), MPO daily submission, approval by line manager / Accounts-HR
 - [ ] Targets, incentives
 - [ ] Dashboards, reports, export
 - [ ] Notifications, distributor portal

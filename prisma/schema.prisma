@@ -151,6 +151,7 @@ model Tenant {
   stockAlerts          StockAlert[]
   attendances          Attendance[]
   leaveRequests        LeaveRequest[]
+  expenses             Expense[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -240,6 +241,8 @@ model User {
   attendances          Attendance[]
   leaveRequests        LeaveRequest[]        @relation("LeaveRequester")
   leaveDecisions       LeaveRequest[]        @relation("LeaveDecider")
+  expenses             Expense[]             @relation("ExpenseMpo")
+  expenseDecisions     Expense[]             @relation("ExpenseDecider")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -1386,4 +1389,46 @@ model LeaveRequest {
 
   @@index([tenantId, userId, startDate])
   @@index([tenantId, status, startDate])
+}
+
+enum ExpenseStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+/// Daily DA/TA claim of a field person. Amounts are computed by the server from the day's valid
+/// check-ins and the company rates at submission (src/modules/expenses/rules.ts); never typed in.
+model Expense {
+  id           String        @id @default(cuid())
+  tenantId     String        @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId        String
+  /// Dhaka calendar day.
+  day          DateTime      @db.Date
+  /// Valid check-ins on the route.
+  visits       Int
+  /// Route distance between consecutive check-ins, after the daily cap.
+  km           Decimal       @db.Decimal(7, 1)
+  outstation   Boolean
+  daAmount     Decimal       @db.Decimal(12, 2)
+  taAmount     Decimal       @db.Decimal(12, 2)
+  total        Decimal       @db.Decimal(12, 2)
+  /// Snapshot of the rates used and of the route (stops and leg km), so later edits do not change it.
+  rates        Json
+  route        Json
+  note         String?
+  status       ExpenseStatus @default(SUBMITTED)
+  submittedAt  DateTime      @default(now())
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id])
+  mpo       User   @relation("ExpenseMpo", fields: [mpoId], references: [id])
+  decidedBy User?  @relation("ExpenseDecider", fields: [decidedById], references: [id])
+
+  @@unique([tenantId, mpoId, day])
+  @@index([tenantId, status, day])
 }
