@@ -87,6 +87,10 @@ Live updates: DCR check-in/check-out publish {type, mpoId, dcrId} on Redis chann
 
 Photo proof and literature go to private storage (src/lib/storage: StorageDriver interface; "local" disk driver now, S3-compatible driver to add for multi-server). Store only the key + timestamp in DB; files are streamed through authenticated routes after the same access check as their record, never public URLs. Uploads are type-checked by magic bytes.
 
+## Reports
+
+src/modules/reports, report:read, /reports and /reports/[key]; one route GET /api/v1/reports/[key]?from&to&node. A report is an entry in the registry (defs.ts): its columns (key + type text|int|decimal|money|pct; labels under reports.columns) and run(ctx) → rows + totals. The context (context.ts) holds the inclusive Dhaka date range (max 366 days, zod) and the territories the viewer may read (scope, narrowed to a unit the viewer reaches, same rule as the dashboards). MPO-level reports list everyone who held a territory in scope during the range, with the latest such territory. Secondary sales = DELIVERED orders by orderedAt; primary = SalesImport by invoiceDate; targets are prorated by the days of each month in the range. Money is summed in paisa (BigInt) and returned as strings. The UI is one shared ReportView (presets, dates, unit, table + totals row) built from the column definitions. To add a report: a definition in defs.ts, its key in REPORT_KEYS, and its title/description/note translations.
+
 ## AI
 
 Score, forecast, route order and next-best-action run as server services.

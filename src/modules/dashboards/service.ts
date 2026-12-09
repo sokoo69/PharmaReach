@@ -6,8 +6,8 @@ import { PERMS } from "@/lib/permissions";
 import { can } from "@/lib/rbac";
 import { getTerritoryScope, territoriesUnder } from "@/modules/assignments/scope";
 import type { OrgNodeType } from "@/modules/org/schema";
-import { toPaisa } from "@/modules/orders/rules";
-import { isUnder, kpis, paisaToTaka, pathTo, personStatus } from "./rules";
+import { decimalToPaisa, paisaToTaka } from "@/lib/money";
+import { isUnder, kpis, pathTo, personStatus } from "./rules";
 import type { CheckInPoint, DrillRow, Drilldown, LiveTeam, NodeRef, PersonRow } from "./schema";
 
 /**
@@ -18,8 +18,7 @@ import type { CheckInPoint, DrillRow, Drilldown, LiveTeam, NodeRef, PersonRow } 
 
 const NOT_SOLD = ["CANCELLED", "REJECTED"] as const;
 const ZERO = BigInt(0);
-const paisaOf = (d: { toFixed: (n: number) => string } | null | undefined) =>
-  d ? BigInt(toPaisa(d.toFixed(2))) : ZERO;
+const paisaOf = decimalToPaisa;
 
 type Node = NodeRef & { parentId: string | null };
 
@@ -184,7 +183,7 @@ async function teamDay(
 }
 
 /** Territory ids for the view: a drill-down unit, else the viewer's scope (null = all). */
-async function viewTerritories(
+export async function viewTerritories(
   viewer: SessionUser,
   nodeId: string | undefined,
 ): Promise<{ territoryIds: string[] | null; node: Node | null }> {
@@ -315,4 +314,12 @@ export async function drilldown(viewer: SessionUser, nodeId?: string): Promise<D
     rows,
     totals: { ...total.kpis, mtdCalls: total.mtdCalls, mtdOrderValue: paisaToTaka(total.paisa) },
   };
+}
+
+/** Zones, regions, areas and territories the viewer may open (filters for reports and the live view). */
+export async function reachableUnits(viewer: SessionUser): Promise<NodeRef[]> {
+  const [nodes, roots] = await Promise.all([orgNodes(), managedRoots(viewer)]);
+  return nodes
+    .filter((n) => n.type !== "MARKET" && (roots.all || isUnder(nodes, n.id, roots.ids)))
+    .map(ref);
 }

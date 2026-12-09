@@ -2271,5 +2271,94 @@
     "openLive": "Live view",
     "noUnits": "No units here.",
     "mtdLine": "Month to date: {calls} calls, {value} in orders."
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Field, sales and cost reports for your scope, for any date range up to a year.",
+    "allReports": "All reports",
+    "presets": "Quick ranges",
+    "preset": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "last30": "Last 30 days",
+      "thisYear": "This year"
+    },
+    "from": "From",
+    "to": "To",
+    "unit": "Unit",
+    "allUnits": "All my units",
+    "rangeError": "Pick a range of at most {max} days, start before end.",
+    "empty": "No data for this range.",
+    "total": "Total",
+    "columns": {
+      "mpo": "MPO",
+      "territory": "Territory",
+      "area": "Area",
+      "product": "Product",
+      "doctors": "Doctors",
+      "visited": "Visited",
+      "coveragePct": "Coverage",
+      "aDoctors": "A-class doctors",
+      "aVisited": "A-class visited",
+      "aCoveragePct": "A-class coverage",
+      "calls": "Calls",
+      "fieldDays": "Field days",
+      "avgCalls": "Calls / day",
+      "doctorCalls": "Doctor calls",
+      "pharmacyCalls": "Pharmacy calls",
+      "validCalls": "Valid calls",
+      "validPct": "Valid",
+      "secondaryQty": "Secondary qty",
+      "secondaryValue": "Secondary sales",
+      "primaryQty": "Primary qty",
+      "primaryValue": "Primary sales",
+      "totalValue": "Total sales",
+      "sharePct": "Share",
+      "target": "Target",
+      "achievementPct": "Achievement",
+      "orders": "Orders",
+      "planned": "Allocation plan",
+      "received": "Received",
+      "issued": "Issued",
+      "returned": "Returned",
+      "doctorsGiven": "Doctors given",
+      "utilizationPct": "Utilization",
+      "expense": "Approved expense",
+      "pendingExpense": "Pending expense",
+      "sales": "Secondary sales",
+      "ratioPct": "Expense / sales"
+    },
+    "list": {
+      "doctor-coverage": {
+        "title": "Doctor coverage",
+        "description": "Doctors in each MPO's territory and how many were visited, with A-class apart.",
+        "note": "Each MPO is shown with the latest territory they held in the range; any check-in counts as a visit."
+      },
+      "call-average": {
+        "title": "Call average",
+        "description": "Field days, calls and calls per field day per MPO, doctor and pharmacy split.",
+        "note": "A field day is a Dhaka day with at least one check-in. Valid = inside the GPS radius."
+      },
+      "product-sales": {
+        "title": "Product-wise sales",
+        "description": "Secondary (delivered orders) and primary (distributor invoices) quantity and value per product.",
+        "note": "Secondary = delivered orders by order date; primary = imported invoices by invoice date."
+      },
+      "territory-comparison": {
+        "title": "Territory comparison",
+        "description": "Secondary target vs sales, primary sales, orders and calls per territory.",
+        "note": "Monthly targets are prorated by the days of each month inside the range."
+      },
+      "sample-utilization": {
+        "title": "Sample utilization",
+        "description": "Samples received, issued to doctors and returned per MPO, against the allocation plan.",
+        "note": "Utilization = issued / received in the range. The plan counts every month the range touches."
+      },
+      "expense-sales": {
+        "title": "Expense vs sales",
+        "description": "Approved and reimbursed DA/TA per MPO against their delivered secondary sales.",
+        "note": "Pending = submitted, not yet decided (not in the ratio)."
+      }
+    }
   }
 }

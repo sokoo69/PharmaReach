@@ -1,3 +1,4 @@
+import { paisaToTaka } from "@/lib/money";
 import type { DayCounts, Kpis, PersonRow, PersonStatus } from "./schema";
 
 /** n / d as a percentage with 1 decimal; null when d = 0. */
@@ -58,14 +59,6 @@ export function kpis(rows: readonly KpiInput[]): Kpis {
     ordersToday,
     orderValueToday: paisaToTaka(paisa),
   };
-}
-
-export function paisaToTaka(paisa: bigint): string {
-  const neg = paisa < BigInt(0);
-  const abs = neg ? -paisa : paisa;
-  const hundred = BigInt(100);
-  const cents = String(abs % hundred).padStart(2, "0");
-  return `${neg ? "-" : ""}${abs / hundred}.${cents}`;
 }
 
 type Tree = { id: string; parentId: string | null };

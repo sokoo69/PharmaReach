@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isUnder, kpis, paisaToTaka, pathTo, pct, personStatus } from "./rules";
+import { paisaToTaka } from "@/lib/money";
+import { isUnder, kpis, pathTo, pct, personStatus } from "./rules";
 
 const row = (o: Partial<Parameters<typeof kpis>[0][number]>) => ({
   planned: 0,

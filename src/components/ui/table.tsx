@@ -18,6 +18,8 @@ export type TableProps<T> = {
   loading?: boolean;
   emptyMessage?: ReactNode;
   onRowClick?: (row: T) => void;
+  /** Totals row rendered in <tfoot> with the same cells. */
+  footer?: T | null;
   className?: string;
 };
 
@@ -31,6 +33,7 @@ export function Table<T>({
   loading = false,
   emptyMessage,
   onRowClick,
+  footer,
   className,
 }: TableProps<T>) {
   const t = useTranslations("common");
@@ -90,6 +93,20 @@ export function Table<T>({
             ))
           )}
         </tbody>
+        {footer && status === null && (
+          <tfoot className="bg-slate-50 font-semibold">
+            <tr className="border-t border-slate-200">
+              {columns.map((c) => (
+                <td
+                  key={c.key}
+                  className={cn("px-4 py-3 text-slate-900", ALIGN[c.align ?? "left"], c.className)}
+                >
+                  {c.cell(footer)}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
