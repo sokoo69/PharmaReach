@@ -2,7 +2,7 @@ import type { SessionUser } from "@/lib/api";
 import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { skipTake } from "@/lib/pagination";
+import { EXPORT_MAX_ROWS, skipTake } from "@/lib/pagination";
 import { Prisma } from "@/generated/prisma/client";
 import type { ProductData, ProductDto, ProductListQuery } from "./schema";
 
@@ -19,7 +19,7 @@ type Row = Omit<ProductDto, "price"> & { price: Prisma.Decimal };
 const toDto = (r: Row): ProductDto => ({ ...r, price: r.price.toFixed(2) });
 
 /** Export is capped so one request cannot pull an unbounded table. */
-export const EXPORT_LIMIT = 10_000;
+export const EXPORT_LIMIT = EXPORT_MAX_ROWS;
 
 function listWhere(query: Pick<ProductListQuery, "q" | "focus">): Prisma.ProductWhereInput {
   return {
@@ -45,7 +45,11 @@ export async function listProducts(
   return { items: rows.map(toDto), total };
 }
 
-/** Every matching product (same filters as the list), for CSV export. */
+export async function countProducts(query: Pick<ProductListQuery, "q" | "focus">): Promise<number> {
+  return db.product.count({ where: listWhere(query) });
+}
+
+/** Every matching product (same filters as the list), for export. */
 export async function exportProducts(
   query: Pick<ProductListQuery, "q" | "focus">,
 ): Promise<ProductDto[]> {

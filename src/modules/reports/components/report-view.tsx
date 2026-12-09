@@ -11,6 +11,7 @@ import { Table, type Column } from "@/components/ui/table";
 import { addDays, dhakaDate } from "@/lib/dates";
 import { useGetReachableUnitsQuery } from "@/modules/dashboards/api";
 import { useApiErrorMessage } from "@/store/use-api-error";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 import { useGetReportQuery } from "../api";
 import { MAX_RANGE_DAYS, type ReportColumn, type ReportKey, type ReportRow } from "../schema";
 
@@ -57,15 +58,9 @@ export function useCellFormat() {
 
 /**
  * Shared report screen: date range (presets or custom, up to a year), optional unit, and a table
- * built from the report's column definitions with a totals row. `actions` = page header buttons.
+ * built from the report's column definitions with a totals row. export of the same view.
  */
-export function ReportView({
-  reportKey,
-  actions,
-}: {
-  reportKey: ReportKey;
-  actions?: (args: { from: string; to: string; node?: string }) => ReactNode;
-}) {
+export function ReportView({ reportKey, canExport }: { reportKey: ReportKey; canExport: boolean }) {
   const t = useTranslations("reports");
   const tTypes = useTranslations("orgPage.types");
   const generic = useApiErrorMessage();
@@ -101,7 +96,13 @@ export function ReportView({
         subtitle={t(`list.${reportKey}.description`)}
         actions={
           <>
-            {actions?.({ ...range, node: node || undefined })}
+            {canExport && (
+              <ExportMenu
+                exportKey={`report.${reportKey}`}
+                params={{ ...range, node: node || undefined }}
+                disabled={invalid}
+              />
+            )}
             <Link
               href="/reports"
               className="inline-flex h-10 items-center gap-1.5 rounded-md px-3 text-sm text-slate-700 hover:bg-slate-100"

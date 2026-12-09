@@ -3,7 +3,7 @@ import type { SessionUser } from "@/lib/api";
 import { dateToDay, dhakaDate, dhakaDayStart, dhakaDayEnd } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { skipTake } from "@/lib/pagination";
+import { EXPORT_MAX_ROWS, skipTake } from "@/lib/pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { chamberSchema } from "@/modules/doctors/schema";
@@ -263,6 +263,10 @@ export async function listDcrs(
   return { items: rows.map(toItem), total };
 }
 
+export async function countDcrs(viewer: SessionUser, q: Partial<DcrListQuery>): Promise<number> {
+  return db.dcr.count({ where: await listWhere(viewer, q) });
+}
+
 export async function exportDcrs(
   viewer: SessionUser,
   q: Partial<DcrListQuery>,
@@ -271,7 +275,7 @@ export async function exportDcrs(
     where: await listWhere(viewer, q),
     select: listSelect,
     orderBy: { checkInAt: "asc" },
-    take: 10_000,
+    take: EXPORT_MAX_ROWS,
   });
   return rows.map(toItem);
 }

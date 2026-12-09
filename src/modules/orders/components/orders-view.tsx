@@ -25,6 +25,7 @@ import { canDo } from "../rules";
 import { ORDER_STATUSES, type OrderDto, type OrderStatus } from "../schema";
 import { OrderStatusBadge } from "./order-status-badge";
 import { OrderTimeline } from "./order-timeline";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const PAGE_SIZE = 20;
 const REASONS = [
@@ -107,7 +108,16 @@ export function OrdersView({ perms }: { perms: OrderPerms }) {
   ];
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={
+          <ExportMenu
+            exportKey="orders"
+            params={{ status: status || undefined, q: q.trim() || undefined }}
+          />
+        }
+      />
       <div className="flex flex-wrap gap-3">
         <Input
           type="search"

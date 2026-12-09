@@ -230,7 +230,6 @@
     "title": "Daily call reports",
     "subtitle": "Visits recorded in the field, with GPS checks and what was discussed.",
     "dailyReport": "Daily report",
-    "export": "Export CSV",
     "from": "From",
     "to": "To",
     "colPerson": "Person",
@@ -748,7 +747,6 @@
       "focus": "Focus only",
       "regular": "Non-focus only"
     },
-    "export": "Export CSV",
     "yes": "Yes",
     "no": "No",
     "deleteTitle": "Delete product",
@@ -765,7 +763,6 @@
     "title": "Doctors",
     "subtitle": "Doctors in your territories, with chambers and visiting hours.",
     "newDoctor": "New doctor",
-    "export": "Export CSV",
     "searchPlaceholder": "Name, specialty or degree",
     "allClasses": "All classes",
     "allSpecialties": "All specialties",
@@ -829,7 +826,6 @@
     "title": "Pharmacies",
     "subtitle": "Pharmacies in your territories, with credit limits and dues.",
     "newPharmacy": "New pharmacy",
-    "export": "Export CSV",
     "searchPlaceholder": "Name, owner, phone or address",
     "allStatuses": "All statuses",
     "allTerritories": "All territories",
@@ -1829,7 +1825,6 @@
     "emptyDay": "No field people in your scope on this day.",
     "emptyMonth": "No field people in your scope this month.",
     "workdays": "Working days",
-    "exportCsv": "Download CSV",
     "monthOf": "{name}: month",
     "notAssigned": "No territory that day",
     "myTitle": "My attendance",
@@ -1956,7 +1951,6 @@
       "reimbursed": "Reimbursed",
       "rejected": "Rejected",
       "month": "Month",
-      "exportCsv": "Download CSV",
       "caption": "Expenses per MPO",
       "empty": "No claims this month.",
       "reimburse": "Reimburse",
@@ -2360,5 +2354,21 @@
         "note": "Pending = submitted, not yet decided (not in the ratio)."
       }
     }
+  },
+  "exports": {
+    "export": "Export",
+    "preparing": "Preparing…",
+    "formats": {
+      "CSV": "CSV",
+      "XLSX": "Excel",
+      "PDF": "PDF"
+    },
+    "queued": "Large export: preparing in the background…",
+    "ready": "Ready: download ({rows} rows)",
+    "failed": "Export failed. Try again.",
+    "forbidden": "You are not allowed to export this.",
+    "dismiss": "Dismiss",
+    "generated": "Generated",
+    "page": "Page"
   }
 }

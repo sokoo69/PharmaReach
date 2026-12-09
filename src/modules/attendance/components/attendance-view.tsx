@@ -1,6 +1,5 @@
 "use client";
 
-import { Download } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,6 +13,7 @@ import { useGetDailyAttendanceQuery, useGetMonthlyAttendanceQuery } from "../api
 import { DAY_STATUSES } from "../rules";
 import type { DailyRow, MonthRow } from "../schema";
 import { DayStatusBadge, MonthGrid } from "./status-badge";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 type Tab = "daily" | "monthly" | "leave";
 
@@ -167,15 +167,7 @@ function Monthly({ canExport }: { canExport: boolean }) {
           value={month}
           onChange={(e) => e.target.value && setMonth(e.target.value)}
         />
-        {canExport && (
-          <a
-            href={`/api/v1/attendance/monthly?month=${month}&format=csv`}
-            className="text-brand-700 inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium hover:underline"
-          >
-            <Download className="size-4" aria-hidden />
-            {t("exportCsv")}
-          </a>
-        )}
+        {canExport && <ExportMenu exportKey="attendance-monthly" params={{ month }} />}
       </div>
       <Table
         columns={columns}

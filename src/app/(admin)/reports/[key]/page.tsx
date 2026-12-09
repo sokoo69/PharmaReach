@@ -19,5 +19,5 @@ export default async function ReportPage({ params }: PageProps<"/reports/[key]">
   const [{ user }, { key }] = await Promise.all([requireSession(), params]);
   if (!can(user, PERMS.report.read)) return <Forbidden />;
   if (!isReportKey(key)) notFound();
-  return <ReportView reportKey={key} />;
+  return <ReportView reportKey={key} canExport={can(user, PERMS.report.export)} />;
 }

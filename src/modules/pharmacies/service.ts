@@ -2,7 +2,7 @@ import type { SessionUser } from "@/lib/api";
 import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { skipTake } from "@/lib/pagination";
+import { EXPORT_MAX_ROWS, skipTake } from "@/lib/pagination";
 import { PERMS } from "@/lib/permissions";
 import { can } from "@/lib/rbac";
 import { Prisma } from "@/generated/prisma/client";
@@ -43,7 +43,7 @@ const toDto = (r: Row): PharmacyDto => ({
   dueAmount: r.dueAmount.toFixed(2),
 });
 
-const EXPORT_LIMIT = 10_000;
+const EXPORT_LIMIT = EXPORT_MAX_ROWS;
 
 function listWhere(
   scope: TerritoryScope,
@@ -80,6 +80,14 @@ export async function listPharmacies(
     db.pharmacy.count({ where }),
   ]);
   return { items: rows.map(toDto), total };
+}
+
+/** How many pharmacies an export with these filters would contain. */
+export async function countPharmacies(
+  user: SessionUser,
+  query: Partial<PharmacyListQuery>,
+): Promise<number> {
+  return db.pharmacy.count({ where: listWhere(await getTerritoryScope(user), query) });
 }
 
 export async function exportPharmacies(

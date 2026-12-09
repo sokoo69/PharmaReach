@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { apiErrorReason, useApiErrorMessage } from "@/store/use-api-error";
 import { useGetExpenseSummaryQuery, useReimburseExpensesMutation } from "../api";
 import type { SummaryRow } from "../schema";
 import { useMoney } from "./expense-parts";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const REASONS = ["nothing_to_reimburse", "own_request", "future_day"] as const;
 
@@ -84,15 +85,7 @@ export function ExpenseSummaryView(props: { canReimburse: boolean; canExport: bo
           value={month}
           onChange={(e) => e.target.value && setMonth(e.target.value)}
         />
-        {props.canExport && (
-          <a
-            href={`/api/v1/expenses/summary?month=${month}&format=csv`}
-            className="text-brand-700 inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium hover:underline"
-          >
-            <Download className="size-4" aria-hidden />
-            {t("exportCsv")}
-          </a>
-        )}
+        {props.canExport && <ExportMenu exportKey="expense-summary" params={{ month }} />}
         {data && (
           <dl className="ml-auto flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {(["total", "pending", "payable", "reimbursed"] as const).map((k) => (

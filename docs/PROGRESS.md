@@ -34,7 +34,7 @@
 - [ ] More incentive rule types
 - [x] Live manager dashboards: Area Manager live team (SSE, check-in map, calls vs plan, KPI cards), NSM drill-down Zone > Region > Area
 - [x] Core reports with date filters: doctor coverage, call average, product-wise sales, territory comparison, sample utilization, expense vs sales (shared registry + ReportView)
-- [ ] Export (PDF, Excel, CSV)
+- [x] Generic export (CSV, Excel, PDF) for the major lists and every report; large exports as BullMQ jobs with a download link
 - [ ] Notifications, distributor portal
 - [ ] Billing, super admin, bn translations
 - [ ] Fake-visit detection, AI features

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Download, FileUp, Plus, Search } from "lucide-react";
+import { AlertTriangle, FileUp, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -15,6 +15,7 @@ import { Table, type Column } from "@/components/ui/table";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { pharmacyParams, useGetPharmacyOptionsQuery, useListPharmaciesQuery } from "../api";
 import { PHARMACY_STATUSES, type PharmacyDto, type PharmacyStatus } from "../schema";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const PAGE_SIZE = 20;
 const STATUS_TONE = { ACTIVE: "brand", INACTIVE: "neutral", BLOCKED: "danger" } as const;
@@ -49,7 +50,6 @@ export function PharmaciesView({ canCreate }: { canCreate: boolean }) {
     pageSize: PAGE_SIZE,
     ...filters,
   });
-  const exportHref = `/api/v1/pharmacies/export?${new URLSearchParams(pharmacyParams(filters))}`;
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "BDT" });
   const resetPage =
     <T,>(fn: (v: T) => void) =>
@@ -112,10 +112,7 @@ export function PharmaciesView({ canCreate }: { canCreate: boolean }) {
         subtitle={t("subtitle")}
         actions={
           <>
-            <a href={exportHref} className={buttonClasses({ variant: "secondary" })} download>
-              <Download className="size-4" aria-hidden />
-              {t("export")}
-            </a>
+            <ExportMenu exportKey="pharmacies" params={pharmacyParams(filters)} />
             {canCreate && (
               <Link href="/pharmacies/import" className={buttonClasses({ variant: "secondary" })}>
                 <FileUp className="size-4" aria-hidden />

@@ -9,6 +9,7 @@ import { Table, type Column } from "@/components/ui/table";
 import { dayToDate, dhakaDate } from "@/lib/dates";
 import { useGetTargetOptionsQuery, useListPrimarySalesQuery } from "../api";
 import type { SaleDto } from "../schema";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const PAGE_SIZE = 50;
 
@@ -52,6 +53,17 @@ export function PrimarySales() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
+        <div className="order-last ml-auto">
+          <ExportMenu
+            exportKey="primary-sales"
+            params={{
+              month: month || undefined,
+              territoryId: territoryId || undefined,
+              distributorId: distributorId || undefined,
+              q: q.trim() || undefined,
+            }}
+          />
+        </div>
         <Input
           type="month"
           label={t("month")}

@@ -5,7 +5,7 @@ import { audit, type RequestMeta } from "@/lib/audit";
 import { dateToDay, dayToDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { skipTake } from "@/lib/pagination";
+import { EXPORT_MAX_ROWS, skipTake } from "@/lib/pagination";
 import type { Prisma } from "@/generated/prisma/client";
 import {
   assertTerritoryInScope,
@@ -58,7 +58,7 @@ function withChamberIds(input: DoctorData["chambers"], existing: Chamber[] = [])
   return input.map((c) => ({ ...c, id: c.id && known.has(c.id) ? c.id : randomUUID() }));
 }
 
-const EXPORT_LIMIT = 10_000;
+const EXPORT_LIMIT = EXPORT_MAX_ROWS;
 
 function listWhere(
   scope: TerritoryScope,
@@ -96,6 +96,14 @@ export async function listDoctors(
     db.doctor.count({ where }),
   ]);
   return { items: rows.map(toDto), total };
+}
+
+/** How many doctors an export with these filters would contain. */
+export async function countDoctors(
+  user: SessionUser,
+  query: Partial<DoctorListQuery>,
+): Promise<number> {
+  return db.doctor.count({ where: listWhere(await getTerritoryScope(user), query) });
 }
 
 export async function exportDoctors(

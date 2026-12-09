@@ -1,11 +1,11 @@
 "use client";
 
-import { Download, ExternalLink, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
@@ -14,6 +14,7 @@ import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListProductsQuery } from "../api";
 import { PRODUCT_FOCUS_FILTERS, type ProductDto } from "../schema";
 import { DeleteProductModal, ProductFormModal } from "./product-modals";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const PAGE_SIZE = 20;
 type Focus = (typeof PRODUCT_FOCUS_FILTERS)[number];
@@ -46,11 +47,6 @@ export function ProductsView({ canManage }: { canManage: boolean }) {
     q: q || undefined,
     focus: focus || undefined,
   });
-
-  const exportHref = `/api/v1/products/export?${new URLSearchParams({
-    ...(q && { q }),
-    ...(focus && { focus }),
-  })}`;
 
   const columns: Column<ProductDto>[] = [
     {
@@ -134,10 +130,7 @@ export function ProductsView({ canManage }: { canManage: boolean }) {
         subtitle={t("subtitle")}
         actions={
           <>
-            <a href={exportHref} className={buttonClasses({ variant: "secondary" })} download>
-              <Download className="size-4" aria-hidden />
-              {t("export")}
-            </a>
+            <ExportMenu exportKey="products" params={{ q, focus }} />
             {canManage && (
               <Button onClick={() => setForm("new")}>
                 <Plus className="size-4" aria-hidden />

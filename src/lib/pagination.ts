@@ -15,3 +15,6 @@ export const skipTake = ({ page, pageSize }: ListQuery) => ({
   skip: (page - 1) * pageSize,
   take: pageSize,
 });
+
+/** Most rows one export may contain (background exports included). */
+export const EXPORT_MAX_ROWS = 50_000;

@@ -8,9 +8,11 @@ import {
   redisConnection,
   STOCK_ALERTS_SCHEDULE,
   stockAlertsQueue,
+  type ExportJobData,
   type ImportJobData,
   type StockAlertJobData,
 } from "@/lib/queue";
+import { processExport } from "@/modules/exports/service";
 import { processImport } from "@/modules/imports/processor";
 import { runStockAlertsForAll } from "@/modules/stock-alerts/service";
 
@@ -19,6 +21,10 @@ const workers = [
     connection: redisConnection(true),
     // One import at a time keeps duplicate checks between concurrent imports consistent.
     concurrency: 1,
+  }),
+  new Worker<ExportJobData>(QUEUES.exports, (job) => processExport(job.data), {
+    connection: redisConnection(true),
+    concurrency: 2,
   }),
   new Worker<StockAlertJobData>(
     QUEUES.stockAlerts,

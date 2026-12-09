@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileUp, MapPin, Plus, Search } from "lucide-react";
+import { FileUp, MapPin, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -12,8 +12,9 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
 import { useApiErrorMessage } from "@/store/use-api-error";
-import { cleanParams, useGetDoctorOptionsQuery, useListDoctorsQuery } from "../api";
+import { useGetDoctorOptionsQuery, useListDoctorsQuery } from "../api";
 import { DOCTOR_CLASSES, type DoctorClass, type DoctorDto } from "../schema";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const PAGE_SIZE = 20;
 const CLASS_TONE = { A: "brand", B: "warning", C: "neutral" } as const;
@@ -43,9 +44,6 @@ export function DoctorsView({ canCreate }: { canCreate: boolean }) {
     territoryId: filters.territoryId,
   };
   const { data, isFetching, error } = useListDoctorsQuery({ page, pageSize: PAGE_SIZE, ...params });
-  const exportHref = `/api/v1/doctors/export?${new URLSearchParams(
-    cleanParams(params) as Record<string, string>,
-  )}`;
 
   const setFilter = (key: keyof typeof filters, value: string) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -100,10 +98,7 @@ export function DoctorsView({ canCreate }: { canCreate: boolean }) {
         subtitle={t("subtitle")}
         actions={
           <>
-            <a href={exportHref} className={buttonClasses({ variant: "secondary" })} download>
-              <Download className="size-4" aria-hidden />
-              {t("export")}
-            </a>
+            <ExportMenu exportKey="doctors" params={params} />
             {canCreate && (
               <Link href="/doctors/import" className={buttonClasses({ variant: "secondary" })}>
                 <FileUp className="size-4" aria-hidden />

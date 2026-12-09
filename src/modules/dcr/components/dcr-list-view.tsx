@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Download, FileText, Search, TriangleAlert } from "lucide-react";
+import { Camera, FileText, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListFieldPeopleQuery } from "@/modules/plan-deviation/api";
 import { dcrParams, useListDcrsQuery, type DcrListArgs } from "../api";
 import type { DcrListItem } from "../schema";
+import { ExportMenu } from "@/modules/exports/components/export-menu";
 
 const PAGE_SIZE = 20;
 type Filters = Omit<DcrListArgs, "page" | "pageSize">;
@@ -109,14 +110,7 @@ export function DcrListView() {
               <FileText className="size-4" aria-hidden />
               {t("dailyReport")}
             </Link>
-            <a
-              href={`/api/v1/dcr/export?${new URLSearchParams(dcrParams(filters))}`}
-              className={buttonClasses({ variant: "secondary" })}
-              download
-            >
-              <Download className="size-4" aria-hidden />
-              {t("export")}
-            </a>
+            <ExportMenu exportKey="dcr" params={dcrParams(filters)} />
           </>
         }
       />

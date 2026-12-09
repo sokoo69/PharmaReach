@@ -122,6 +122,7 @@ model Tenant {
   doctors              Doctor[]
   pharmacies           Pharmacy[]
   importJobs           ImportJob[]
+  exportJobs           ExportJob[]
   tourPlans            TourPlan[]
   tourPlanItems        TourPlanItem[]
   tourPlanEvents       TourPlanEvent[]
@@ -227,6 +228,7 @@ model User {
   territoryAssignments       TerritoryAssignment[]
   managerAssignments         ManagerAssignment[]
   importJobs                 ImportJob[]
+  exportJobs                 ExportJob[]
   tourPlans                  TourPlan[]              @relation("TourPlanOwner")
   tourPlansToApprove         TourPlan[]              @relation("TourPlanApprover")
   tourPlanEvents             TourPlanEvent[]
@@ -1714,4 +1716,48 @@ model IncentiveDispute {
   resolvedBy User?           @relation("IncentiveDisputeResolver", fields: [resolvedById], references: [id])
 
   @@index([tenantId, month, status])
+}
+
+enum ExportFormat {
+  CSV
+  XLSX
+  PDF
+}
+
+enum ExportStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// A large export built in the background (src/modules/exports). Small exports stream directly and
+/// leave only an audit row. The file lives in private storage under fileKey until expiresAt; only
+/// its creator may download it.
+model ExportJob {
+  id          String       @id @default(cuid())
+  tenantId    String       @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  createdById String
+  /// Exporter key, e.g. "doctors" or "report.call-average".
+  key         String
+  format      ExportFormat
+  /// The validated list / report filters.
+  params      Json
+  locale      String
+  status      ExportStatus @default(QUEUED)
+  rowCount    Int?
+  fileKey     String?
+  fileName    String?
+  /// Job-level failure code (e.g. "permission", "error").
+  failureCode String?
+  createdAt   DateTime     @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  expiresAt   DateTime?
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id])
+  createdBy User   @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId, createdById, createdAt])
+  @@index([tenantId, status, expiresAt])
 }

@@ -1,10 +1,16 @@
 import { Queue, type ConnectionOptions } from "bullmq";
 
 /** Queue names (docs/ARCHITECTURE.md). Workers run in a separate process: src/worker/index.ts. */
-export const QUEUES = { imports: "imports", stockAlerts: "stock-alerts" } as const;
+export const QUEUES = {
+  imports: "imports",
+  stockAlerts: "stock-alerts",
+  exports: "exports",
+} as const;
 
 /** Every job carries its tenant; the worker runs the handler inside runWithTenant(tenantId). */
 export type ImportJobData = { importId: string; tenantId: string };
+/** One large export (src/modules/exports). */
+export type ExportJobData = { exportId: string; tenantId: string };
 /** Daily scan of every company (no tenantId) or one company on demand. */
 export type StockAlertJobData = { tenantId?: string };
 
@@ -35,6 +41,7 @@ export function redisConnection(forWorker = false): ConnectionOptions {
 const globalForQueues = globalThis as unknown as {
   importsQueue?: Queue<ImportJobData>;
   stockAlertsQueue?: Queue<StockAlertJobData>;
+  exportsQueue?: Queue<ExportJobData>;
 };
 
 export function importsQueue(): Queue<ImportJobData> {
@@ -63,4 +70,17 @@ export function stockAlertsQueue(): Queue<StockAlertJobData> {
     },
   });
   return globalForQueues.stockAlertsQueue;
+}
+
+export function exportsQueue(): Queue<ExportJobData> {
+  globalForQueues.exportsQueue ??= new Queue<ExportJobData>(QUEUES.exports, {
+    connection: redisConnection(),
+    defaultJobOptions: {
+      // A failed export is marked FAILED on its job row; the user simply exports again.
+      attempts: 1,
+      removeOnComplete: { age: 7 * 24 * 3600, count: 1000 },
+      removeOnFail: { age: 30 * 24 * 3600 },
+    },
+  });
+  return globalForQueues.exportsQueue;
 }
