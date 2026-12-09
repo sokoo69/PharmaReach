@@ -5,8 +5,6 @@ import { runWithTenant } from "@/lib/tenant-context";
 import { nodeQuerySchema } from "@/modules/dashboards/schema";
 import { liveMpoIds } from "@/modules/dashboards/service";
 
-export const dynamic = "force-dynamic";
-
 const HEARTBEAT_MS = 25_000;
 /** Who is in the team can change during the day: re-read it now and then. */
 const REFRESH_MS = 5 * 60_000;
