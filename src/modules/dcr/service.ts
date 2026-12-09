@@ -4,6 +4,7 @@ import { audit, type RequestMeta } from "@/lib/audit";
 import { dhakaDate, dhakaDayEnd, dhakaDayStart } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { publishLive } from "@/lib/live";
 import { recordAttendance } from "@/modules/attendance/service";
 import type { LatLng } from "@/lib/geo";
 import { Prisma } from "@/generated/prisma/client";
@@ -200,6 +201,12 @@ export async function checkIn(
       flags,
     },
   });
+  void publishLive(user.tenantId, {
+    type: "dcr.check_in",
+    mpoId: user.id,
+    dcrId: row.id,
+    at: at.toISOString(),
+  });
   return toDto(row);
 }
 
@@ -282,6 +289,12 @@ export async function checkOut(
       console.error("sample alert failed", err),
     );
   }
+  void publishLive(user.tenantId, {
+    type: "dcr.check_out",
+    mpoId: user.id,
+    dcrId: id,
+    at: new Date().toISOString(),
+  });
   return toDto(after);
 }
 

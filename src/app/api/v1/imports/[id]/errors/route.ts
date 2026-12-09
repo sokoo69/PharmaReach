@@ -13,8 +13,7 @@ export const GET = requirePermission<{ id: string }>([], async (_req, { params, 
   const { type, fileName, rows } = await getImportErrors(user, params.id);
   const t = await getTranslations("imports.codes");
   const columns = IMPORT_COLUMNS[type];
-  const message = (code: RowErrorCode) =>
-    ROW_ERROR_CODES.includes(code) ? t(code) : code;
+  const message = (code: RowErrorCode) => (ROW_ERROR_CODES.includes(code) ? t(code) : code);
   const csv = toCsv([
     [...columns, "row", "errors"],
     ...rows.map((r) => [

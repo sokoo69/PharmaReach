@@ -67,7 +67,9 @@
     "returns": "Returns",
     "dues": "Dues",
     "attendance": "Attendance",
-    "incentives": "Incentives"
+    "incentives": "Incentives",
+    "live": "Live team",
+    "overview": "Sales overview"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2208,5 +2210,66 @@
       "reason": "What is wrong?",
       "submit": "Send"
     }
+  },
+  "dashboards": {
+    "liveTitle": "Live team",
+    "liveTitleOf": "Live team: {name}",
+    "liveSubtitle": "Today's check-ins, calls against the tour plan, and orders. Updates as visits happen.",
+    "liveOn": "Live",
+    "liveOff": "Reconnecting… (refreshing every minute)",
+    "updatedAt": "Updated {time}",
+    "backToOverview": "Back to overview",
+    "loading": "Loading…",
+    "loadError": "Could not load the dashboard. Try again.",
+    "mapTitle": "Check-ins today",
+    "showAll": "Show everyone",
+    "noCheckIns": "No check-ins yet today.",
+    "mapLegend": "One colour per MPO. Large dot = visit in progress; red ring = outside the GPS radius. Select a row to highlight one MPO.",
+    "invalid": "Outside GPS radius",
+    "inVisit": "In visit",
+    "planned": "Planned call",
+    "unplanned": "Unplanned call",
+    "teamTable": "Team today",
+    "noTeam": "No field people in your scope today.",
+    "mpo": "MPO",
+    "status": "Status",
+    "statuses": {
+      "IN_VISIT": "In visit",
+      "ACTIVE": "Working",
+      "NOT_STARTED": "Not started",
+      "ON_LEAVE": "On leave"
+    },
+    "callsVsPlan": "Calls vs plan",
+    "calls": "Calls",
+    "unplannedN": "{n} unplanned",
+    "valid": "Valid",
+    "lastCheckIn": "Last check-in",
+    "ordersToday": "Orders today",
+    "noPlan": "No approved plan",
+    "kpi": {
+      "active": "Active today",
+      "activeHint": "{leave} on leave, {notStarted} not started",
+      "calls": "Calls today",
+      "callsHint": "{valid} valid, {unplanned} unplanned",
+      "plan": "Plan achieved",
+      "planHint": "{done} of {planned} planned calls",
+      "valid": "GPS valid",
+      "validHint": "Check-ins inside the radius",
+      "avgCalls": "Calls per active MPO",
+      "avgCallsHint": "Today",
+      "orders": "Orders today",
+      "ordersHint": "{count, plural, one {# order} other {# orders}}"
+    },
+    "overviewTitle": "Sales overview",
+    "overviewSubtitle": "Drill down Zone › Region › Area. Today's field activity and month-to-date calls and orders.",
+    "breadcrumb": "Units",
+    "top": "All units",
+    "unit": "Unit",
+    "callsToday": "Calls today",
+    "mtdCalls": "Calls (month)",
+    "mtdOrders": "Orders (month)",
+    "openLive": "Live view",
+    "noUnits": "No units here.",
+    "mtdLine": "Month to date: {calls} calls, {value} in orders."
   }
 }

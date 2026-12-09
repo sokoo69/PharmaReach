@@ -26,7 +26,6 @@ const BY_CODE: Record<string, LoginError> = {
   device_missing: "deviceMissing",
 };
 
-
 export function loginErrorForCode(code: unknown): LoginError | null {
   return typeof code === "string" && (DEVICE_CODES as readonly string[]).includes(code)
     ? BY_CODE[code]

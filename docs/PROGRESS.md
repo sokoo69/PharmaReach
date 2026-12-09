@@ -32,7 +32,8 @@
 - [x] Live achievement % per MPO (primary + secondary), one incentive rule (rate above a threshold), IncentiveResult with breakdown, MPO breakdown view, leaderboard (MPOs and areas)
 - [x] Incentive periods (freeze / reopen), recalculation with reason and run trail, MPO disputes, NSM approval of the incentive policy (maker-checker)
 - [ ] More incentive rule types
-- [ ] Dashboards, reports, export
+- [x] Live manager dashboards: Area Manager live team (SSE, check-in map, calls vs plan, KPI cards), NSM drill-down Zone > Region > Area
+- [ ] Reports, export
 - [ ] Notifications, distributor portal
 - [ ] Billing, super admin, bn translations
 - [ ] Fake-visit detection, AI features

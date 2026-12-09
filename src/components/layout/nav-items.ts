@@ -26,6 +26,8 @@ import {
   Users,
   Warehouse,
   type LucideIcon,
+  Radio,
+  Map as MapIcon,
   Trophy,
 } from "lucide-react";
 import type { Messages } from "@/lib/i18n/messages";
@@ -41,6 +43,8 @@ export type NavItem = {
 
 export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
+  { href: "/live", labelKey: "live", icon: Radio, permission: PERMS.report.read },
+  { href: "/overview", labelKey: "overview", icon: MapIcon, permission: PERMS.report.read },
   { href: "/org", labelKey: "org", icon: Network, permission: PERMS.org.read },
   { href: "/doctors", labelKey: "doctors", icon: Stethoscope, permission: PERMS.doctor.read },
   { href: "/pharmacies", labelKey: "pharmacies", icon: Store, permission: PERMS.pharmacy.read },

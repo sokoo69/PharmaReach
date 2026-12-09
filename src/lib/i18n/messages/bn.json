@@ -67,7 +67,9 @@
     "returns": "রিটার্ন",
     "dues": "বকেয়া",
     "attendance": "উপস্থিতি",
-    "incentives": "ইনসেনটিভ"
+    "incentives": "ইনসেনটিভ",
+    "live": "লাইভ টিম",
+    "overview": "সেলস ওভারভিউ"
   },
   "dashboard": {
     "title": "ড্যাশবোর্ড",
@@ -2208,5 +2210,66 @@
       "reason": "কী ভুল?",
       "submit": "পাঠান"
     }
+  },
+  "dashboards": {
+    "liveTitle": "লাইভ টিম",
+    "liveTitleOf": "লাইভ টিম: {name}",
+    "liveSubtitle": "আজকের চেক-ইন, ট্যুর প্ল্যানের বিপরীতে কল এবং অর্ডার। ভিজিট হলেই আপডেট হয়।",
+    "liveOn": "লাইভ",
+    "liveOff": "পুনঃসংযোগ হচ্ছে… (প্রতি মিনিটে রিফ্রেশ)",
+    "updatedAt": "আপডেট {time}",
+    "backToOverview": "ওভারভিউতে ফিরুন",
+    "loading": "লোড হচ্ছে…",
+    "loadError": "ড্যাশবোর্ড লোড করা যায়নি। আবার চেষ্টা করুন।",
+    "mapTitle": "আজকের চেক-ইন",
+    "showAll": "সবাইকে দেখান",
+    "noCheckIns": "আজ এখনও কোনো চেক-ইন নেই।",
+    "mapLegend": "প্রতি MPO-র এক রং। বড় বিন্দু = ভিজিট চলছে; লাল রিং = GPS সীমার বাইরে। একজন MPO-কে আলাদা দেখতে সারি নির্বাচন করুন।",
+    "invalid": "GPS সীমার বাইরে",
+    "inVisit": "ভিজিটে আছেন",
+    "planned": "পরিকল্পিত কল",
+    "unplanned": "অপরিকল্পিত কল",
+    "teamTable": "আজকের টিম",
+    "noTeam": "আজ আপনার আওতায় কোনো ফিল্ড কর্মী নেই।",
+    "mpo": "MPO",
+    "status": "অবস্থা",
+    "statuses": {
+      "IN_VISIT": "ভিজিটে",
+      "ACTIVE": "কাজে আছেন",
+      "NOT_STARTED": "শুরু করেননি",
+      "ON_LEAVE": "ছুটিতে"
+    },
+    "callsVsPlan": "কল বনাম প্ল্যান",
+    "calls": "কল",
+    "unplannedN": "{n}টি অপরিকল্পিত",
+    "valid": "বৈধ",
+    "lastCheckIn": "শেষ চেক-ইন",
+    "ordersToday": "আজকের অর্ডার",
+    "noPlan": "অনুমোদিত প্ল্যান নেই",
+    "kpi": {
+      "active": "আজ সক্রিয়",
+      "activeHint": "{leave} জন ছুটিতে, {notStarted} জন শুরু করেননি",
+      "calls": "আজকের কল",
+      "callsHint": "{valid}টি বৈধ, {unplanned}টি অপরিকল্পিত",
+      "plan": "প্ল্যান অর্জন",
+      "planHint": "{planned}টি পরিকল্পিত কলের {done}টি",
+      "valid": "GPS বৈধ",
+      "validHint": "সীমার ভেতরে চেক-ইন",
+      "avgCalls": "সক্রিয় MPO প্রতি কল",
+      "avgCallsHint": "আজ",
+      "orders": "আজকের অর্ডার",
+      "ordersHint": "{count, plural, other {#টি অর্ডার}}"
+    },
+    "overviewTitle": "সেলস ওভারভিউ",
+    "overviewSubtitle": "জোন › রিজিয়ন › এরিয়া ধরে বিস্তারিত দেখুন। আজকের মাঠের কাজ এবং মাসের এ পর্যন্ত কল ও অর্ডার।",
+    "breadcrumb": "ইউনিট",
+    "top": "সব ইউনিট",
+    "unit": "ইউনিট",
+    "callsToday": "আজকের কল",
+    "mtdCalls": "কল (মাস)",
+    "mtdOrders": "অর্ডার (মাস)",
+    "openLive": "লাইভ দেখুন",
+    "noUnits": "এখানে কোনো ইউনিট নেই।",
+    "mtdLine": "মাসের এ পর্যন্ত: {calls}টি কল, {value} অর্ডার।"
   }
 }
