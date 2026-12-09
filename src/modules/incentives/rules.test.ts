@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeIncentive, rank } from "./rules";
+import { changedAmount, checkFreeze, computeIncentive, rank } from "./rules";
 
 const rule = { thresholdPct: "90", ratePct: "2" };
 
@@ -83,5 +83,33 @@ describe("rank", () => {
     const out = rank([r("A", 100, "5"), r("B", 90, "5"), r("C", 90, "5"), r("D", 50, "5")]);
     expect(out.map((x) => x.rank)).toEqual([1, 2, 2, 4]);
     expect(out.map((x) => x.name)).toEqual(["A", "B", "C", "D"]);
+  });
+});
+
+describe("checkFreeze", () => {
+  const base = {
+    month: "2026-11",
+    currentMonth: "2026-12",
+    status: "OPEN" as const,
+    runs: 1,
+    openDisputes: 0,
+  };
+  it("a past, calculated month without open disputes can be frozen", () => {
+    expect(checkFreeze(base)).toEqual({ ok: true });
+  });
+  it("refuses the current or a future month, uncalculated, disputed or frozen months", () => {
+    expect(checkFreeze({ ...base, month: "2026-12" })).toMatchObject({ reason: "month_not_over" });
+    expect(checkFreeze({ ...base, month: "2027-01" })).toMatchObject({ reason: "month_not_over" });
+    expect(checkFreeze({ ...base, runs: 0 })).toMatchObject({ reason: "not_calculated" });
+    expect(checkFreeze({ ...base, openDisputes: 2 })).toMatchObject({ reason: "open_disputes" });
+    expect(checkFreeze({ ...base, status: "FROZEN" })).toMatchObject({ reason: "already_frozen" });
+  });
+});
+
+describe("changedAmount", () => {
+  it("compares in paisa; new results count as changed", () => {
+    expect(changedAmount("10.00", "10")).toBe(false);
+    expect(changedAmount("10.00", "10.01")).toBe(true);
+    expect(changedAmount(undefined, "0.00")).toBe(true);
   });
 });

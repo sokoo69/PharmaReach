@@ -538,7 +538,8 @@
       "export": "Export",
       "national": "See all territories",
       "credit": "Set credit limit and status",
-      "reimburse": "Mark reimbursed"
+      "reimburse": "Mark reimbursed",
+      "dispute": "Dispute"
     }
   },
   "roles": {
@@ -2090,12 +2091,24 @@
     "ratePct": "Rate (% of sales above the threshold)",
     "rateHint": "For example 2.",
     "example": "Example: target ৳100,000, achieved ৳110,000 → threshold amount = {threshold}% of target; incentive = {rate}% of what is above it.",
-    "saved": "Saved.",
-    "lastChanged": "Last changed by {name} on {when}.",
     "errors": {
-      "no_rule": "Set the incentive rule first.",
+      "no_rule": "No approved incentive rule yet. Propose one and have it approved first.",
       "future_month": "This month has not started.",
-      "pct": "Enter a percentage from 0 to {max} (up to 2 decimals)."
+      "pct": "Enter a percentage from 0 to {max} (up to 2 decimals).",
+      "already_frozen": "This month is already frozen.",
+      "already_open": "There is already an open dispute on this incentive.",
+      "month_not_over": "A month can be frozen only after it ends.",
+      "no_result": "No calculated incentive for this month yet.",
+      "not_calculated": "Calculate incentives before freezing the month.",
+      "not_frozen": "This month is not frozen.",
+      "open_disputes": "Resolve the open disputes before freezing.",
+      "own_proposal": "You cannot approve your own proposal.",
+      "own_request": "You cannot decide on your own dispute.",
+      "pending_exists": "A change is already awaiting approval.",
+      "period_frozen": "This month is frozen. Ask the National Sales Manager to reopen it.",
+      "reason_required": "Give a reason for recalculating.",
+      "wrong_status": "This was already decided. Refresh to see the latest.",
+      "noteMin": "Write at least {min} characters."
     },
     "myTitle": "My achievement",
     "prevMonth": "Previous month",
@@ -2117,6 +2130,83 @@
     "thresholdAmount": "Threshold amount",
     "aboveThreshold": "Sales above the threshold",
     "incentive": "Incentive",
-    "notEligible": "Below the threshold: no incentive yet."
+    "notEligible": "Below the threshold: no incentive yet.",
+    "policy": {
+      "active": "Approved rule in use",
+      "none": "No approved rule yet. Incentives cannot be calculated.",
+      "approvedLine": "Proposed by {proposer}, approved by {approver} on {when}.",
+      "pending": "Change awaiting approval",
+      "status": {
+        "PENDING": "Awaiting approval",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "WITHDRAWN": "Withdrawn"
+      },
+      "proposedLine": "Proposed by {name} on {when}",
+      "decidedLine": "decided by {name} on {when}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve this incentive rule?",
+      "rejectTitle": "Reject this incentive rule?",
+      "decisionNote": "Comment (required to reject)",
+      "ownHint": "You proposed this change; another National Sales Manager must approve it.",
+      "awaiting": "Waiting for the National Sales Manager.",
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "Withdraw this proposal?",
+      "propose": "Propose a change",
+      "proposeHelp": "The new rule applies only after the National Sales Manager approves it.",
+      "note": "Why the change (optional)",
+      "submit": "Send for approval",
+      "history": "History"
+    },
+    "period": {
+      "title": "Incentive period",
+      "status": {
+        "OPEN": "Open",
+        "FROZEN": "Frozen"
+      },
+      "openDisputes": "{count, plural, one {# open dispute} other {# open disputes}}",
+      "frozenLine": "Frozen by {name} on {when}.",
+      "reopenedLine": "Reopened by {name} on {when}: {reason}",
+      "frozenHint": "Frozen months cannot be recalculated or disputed.",
+      "recalculate": "Recalculate",
+      "recalculateHelp": "Figures for this month are replaced. The reason and every changed amount are kept in the audit trail.",
+      "freeze": "Freeze month",
+      "freezeConfirm": "Freeze this month? Incentives can no longer change unless the National Sales Manager reopens it.",
+      "reopen": "Reopen month",
+      "reopenHelp": "Reopening allows recalculation and new disputes. The reason is recorded.",
+      "reason": "Reason",
+      "changedCount": "{count, plural, =0 {No amounts changed.} one {# amount changed.} other {# amounts changed.}}",
+      "runs": "Calculation trail",
+      "noRuns": "Not calculated yet.",
+      "runLine": "{name}: {people} MPOs, {changed} changed, {total} (from {threshold}%, rate {rate}%)",
+      "disputes": "Disputes",
+      "noDisputes": "No disputes this month.",
+      "disputeStatus": {
+        "OPEN": "Open",
+        "RESOLVED": "Resolved",
+        "REJECTED": "Rejected"
+      },
+      "resolve": "Resolve",
+      "rejectDispute": "Reject",
+      "resolveTitle": "Resolve {name}'s dispute",
+      "rejectTitle": "Reject {name}'s dispute",
+      "response": "Response to the MPO",
+      "resolvedLine": "{name}: {note}"
+    },
+    "dispute": {
+      "yours": "Your dispute",
+      "status": {
+        "OPEN": "Under review",
+        "RESOLVED": "Resolved",
+        "REJECTED": "Rejected"
+      },
+      "response": "{name} on {when}: {note}",
+      "frozen": "This month is final; it can no longer be disputed.",
+      "flag": "Dispute this incentive",
+      "help": "Tell your manager what looks wrong (missing orders, wrong target…).",
+      "reason": "What is wrong?",
+      "submit": "Send"
+    }
   }
 }

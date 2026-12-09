@@ -29,7 +29,45 @@ export const leaderboardQuerySchema = z.object({
   basis: z.enum(TARGET_TYPES),
   level: z.enum(["MPO", "AREA"]),
 });
-export const calculateSchema = z.object({ month }).strict();
+const reason = z.string().trim().min(5).max(300);
+const optionalNote = z
+  .string()
+  .trim()
+  .max(300)
+  .nullish()
+  .transform((v) => v || null);
+
+/** reason is required when the month was calculated before (recalculation). */
+export const calculateSchema = z
+  .object({
+    month,
+    reason: z
+      .string()
+      .trim()
+      .max(300)
+      .nullish()
+      .transform((v) => v || null),
+  })
+  .strict();
+
+export const proposalSchema = incentiveRuleSchema.extend({ note: optionalNote }).strict();
+export type ProposalInput = z.input<typeof proposalSchema>;
+export type ProposalData = z.output<typeof proposalSchema>;
+
+export const decisionSchema = z
+  .object({ decision: z.enum(["APPROVE", "REJECT"]), note: optionalNote })
+  .strict();
+
+export const reopenSchema = z.object({ month, reason }).strict();
+export const freezeSchema = z.object({ month }).strict();
+export const disputeSchema = z.object({ month, reason }).strict();
+export const disputeDecisionSchema = z
+  .object({ decision: z.enum(["RESOLVE", "REJECT"]), note: z.string().trim().min(3).max(300) })
+  .strict();
+export const disputeListSchema = z.object({
+  month,
+  status: z.enum(["OPEN", "RESOLVED", "REJECTED"]).optional(),
+});
 
 type Ref = { id: string; code: string; name: string };
 
@@ -38,7 +76,70 @@ export type RuleDto = {
   thresholdPct: string;
   ratePct: string;
   updatedAt: string;
+  /** Who proposed it, and the National Sales Manager who approved it. */
   updatedBy: string;
+  approvedBy: string;
+  approvedAt: string;
+};
+
+export type ProposalStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+export type ProposalDto = {
+  id: string;
+  basis: TargetType;
+  thresholdPct: string;
+  ratePct: string;
+  note: string | null;
+  status: ProposalStatus;
+  proposedBy: { id: string; name: string };
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+};
+
+export type PolicyDto = {
+  active: RuleDto | null;
+  pending: ProposalDto | null;
+  history: ProposalDto[];
+};
+
+export type DisputeStatus = "OPEN" | "RESOLVED" | "REJECTED";
+export type DisputeDto = {
+  id: string;
+  month: string;
+  mpo: { id: string; name: string };
+  amount: string;
+  reason: string;
+  status: DisputeStatus;
+  createdAt: string;
+  resolutionNote: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+};
+
+export type RunDto = {
+  id: string;
+  basis: TargetType;
+  thresholdPct: string;
+  ratePct: string;
+  people: number;
+  changed: number;
+  total: string;
+  reason: string | null;
+  runBy: string;
+  createdAt: string;
+};
+
+export type PeriodDto = {
+  month: string;
+  status: "OPEN" | "FROZEN";
+  frozenBy: string | null;
+  frozenAt: string | null;
+  reopenedBy: string | null;
+  reopenedAt: string | null;
+  reopenReason: string | null;
+  runs: RunDto[];
+  openDisputes: number;
 };
 
 /** Target and achievement on one basis for a month. */
@@ -76,6 +177,9 @@ export type Breakdown = {
 export type MpoDetail = {
   month: string;
   mpo: { id: string; name: string };
+  periodStatus: "OPEN" | "FROZEN";
+  /** Latest dispute on the calculated result, if any. */
+  dispute: DisputeDto | null;
   live: Breakdown | null;
   result: {
     amount: string;

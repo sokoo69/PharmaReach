@@ -8,7 +8,7 @@
  * figures as /targets.
  */
 import type { SessionUser } from "@/lib/api";
-import { audit, auditMany, type RequestMeta } from "@/lib/audit";
+import { auditMany, type RequestMeta } from "@/lib/audit";
 import { addDays, dayToDate, dhakaDate, dhakaDayStart } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -16,11 +16,11 @@ import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { achievementPct, sumMoney } from "@/modules/targets/rules";
 import type { TargetType } from "@/modules/targets/schema";
-import { computeIncentive, rank } from "./rules";
+import { changedAmount, computeIncentive, rank } from "./rules";
+import { frozenError, latestDispute, lockPeriod, periodStatus } from "./periods";
 import type {
   AchievementMonth,
   Breakdown,
-  IncentiveRuleInputData,
   LeaderboardRow,
   Line,
   MpoAchievement,
@@ -57,7 +57,9 @@ export async function getRule(): Promise<RuleDto | null> {
       thresholdPct: true,
       ratePct: true,
       updatedAt: true,
+      approvedAt: true,
       updatedBy: { select: { name: true } },
+      approvedBy: { select: { name: true } },
     },
   });
   return (
@@ -67,33 +69,10 @@ export async function getRule(): Promise<RuleDto | null> {
       ratePct: r.ratePct.toFixed(2),
       updatedAt: r.updatedAt.toISOString(),
       updatedBy: r.updatedBy.name,
+      approvedBy: r.approvedBy.name,
+      approvedAt: r.approvedAt.toISOString(),
     }
   );
-}
-
-export async function saveRule(
-  actor: SessionUser,
-  data: IncentiveRuleInputData,
-  meta: RequestMeta,
-): Promise<RuleDto> {
-  const before = await getRule();
-  const fields = { ...data, updatedById: actor.id };
-  await db.incentiveRule.upsert({
-    where: { tenantId: actor.tenantId },
-    create: fields,
-    update: fields,
-  });
-  const after = (await getRule())!;
-  await audit(actor, meta, {
-    entity: "IncentiveRule",
-    entityId: actor.tenantId,
-    action: "incentive.rule",
-    before: before
-      ? { basis: before.basis, thresholdPct: before.thresholdPct, ratePct: before.ratePct }
-      : undefined,
-    after: { basis: after.basis, thresholdPct: after.thresholdPct, ratePct: after.ratePct },
-  });
-  return after;
 }
 
 // ---------- achievement ----------
@@ -341,6 +320,8 @@ export async function mpoDetail(
   return {
     month,
     mpo,
+    periodStatus: await periodStatus(month),
+    dispute: await latestDispute(mpoId, month),
     live: row ? await breakdownFor(row, live.rule, month) : null,
     result: result && {
       amount: money(result.amount),
@@ -353,62 +334,123 @@ export async function mpoDetail(
 }
 
 /**
- * Calculates and stores the month's incentive for every MPO in the actor's scope with the current
- * rule. Recalculation replaces the figures; each change is audited (before/after amount).
+ * Calculates and stores the month's incentive for every MPO in the actor's scope with the approved
+ * rule. Figures are worked out first, then written in one transaction under the month's lock: a
+ * frozen month is refused; recalculating a month needs a reason. Each run is kept (IncentiveRun)
+ * and each result change is audited with its before/after amount.
  */
 export async function calculateIncentives(
   actor: SessionUser,
   month: string,
+  reason: string | null,
   meta: RequestMeta,
-): Promise<{ count: number; total: string }> {
+): Promise<{ count: number; changed: number; total: string }> {
   if (`${month}-01` > dhakaDate(new Date())) {
     throw new AppError("VALIDATION", "This month has not started", { reason: "future_month" });
   }
+  if ((await periodStatus(month)) === "FROZEN") throw frozenError();
   const live = await achievementMonth(actor, month);
   const rule = live.rule;
-  if (!rule)
-    throw new AppError("VALIDATION", "Set the incentive rule first", { reason: "no_rule" });
-  const before = new Map(
-    (
-      await db.incentiveResult.findMany({
-        where: { month, mpoId: { in: live.rows.map((r) => r.mpo.id) } },
-        select: { mpoId: true, amount: true },
-      })
-    ).map((r) => [r.mpoId, money(r.amount)]),
-  );
-  const audits = [];
-  const amounts: string[] = [];
+  if (!rule) throw new AppError("VALIDATION", "No approved incentive rule", { reason: "no_rule" });
+  const computed: { row: MpoAchievement; breakdown: Breakdown; basis: Line; amount: string }[] = [];
   for (const row of live.rows) {
     const breakdown = await breakdownFor(row, rule, month);
     const basis = rule.basis === "PRIMARY" ? row.primary : row.secondary;
-    const amount = breakdown.incentive!.amount;
-    const fields = {
-      territoryId: row.territory.id,
-      targetValue: basis.target,
-      achievedValue: basis.achieved,
-      achievementPct: basis.pct,
-      amount,
-      breakdown: breakdown as unknown as Prisma.InputJsonValue,
-      calculatedById: actor.id,
-      calculatedAt: new Date(),
-    };
-    const saved = await db.incentiveResult.upsert({
-      where: { tenantId_mpoId_month: { tenantId: actor.tenantId, mpoId: row.mpo.id, month } },
-      create: { mpoId: row.mpo.id, month, ...fields },
-      update: fields,
-      select: { id: true },
-    });
-    amounts.push(amount);
-    audits.push({
-      entity: "IncentiveResult",
-      entityId: saved.id,
-      action: "incentive.calculate",
-      before: before.has(row.mpo.id) ? { amount: before.get(row.mpo.id) } : undefined,
-      after: { mpoId: row.mpo.id, month, basis: rule.basis, pct: basis.pct, amount },
-    });
+    computed.push({ row, breakdown, basis, amount: breakdown.incentive!.amount });
   }
-  await auditMany(actor, meta, audits);
-  return { count: live.rows.length, total: sumMoney(amounts) };
+  const ids = live.rows.map((r) => r.mpo.id);
+  const outcome = await db.$transaction(
+    async (tx) => {
+      if ((await lockPeriod(tx, month)) === "FROZEN") throw frozenError();
+      const before = new Map(
+        (
+          await tx.incentiveResult.findMany({
+            where: { month, mpoId: { in: ids } },
+            select: { mpoId: true, amount: true },
+          })
+        ).map((r) => [r.mpoId, money(r.amount)]),
+      );
+      const calculatedBefore =
+        before.size > 0 || (await tx.incentiveRun.count({ where: { month } })) > 0;
+      if (calculatedBefore && !reason) {
+        throw new AppError("VALIDATION", "Say why the month is recalculated", {
+          reason: "reason_required",
+        });
+      }
+      const saved = [];
+      for (const c of computed) {
+        const fields = {
+          territoryId: c.row.territory.id,
+          targetValue: c.basis.target,
+          achievedValue: c.basis.achieved,
+          achievementPct: c.basis.pct,
+          amount: c.amount,
+          breakdown: c.breakdown as unknown as Prisma.InputJsonValue,
+          calculatedById: actor.id,
+          calculatedAt: new Date(),
+        };
+        const r = await tx.incentiveResult.upsert({
+          where: { tenantId_mpoId_month: { tenantId: actor.tenantId, mpoId: c.row.mpo.id, month } },
+          create: { mpoId: c.row.mpo.id, month, ...fields },
+          update: fields,
+          select: { id: true },
+        });
+        saved.push({ id: r.id, c, before: before.get(c.row.mpo.id) });
+      }
+      const changed = saved.filter((x) => changedAmount(x.before, x.c.amount)).length;
+      const total = sumMoney(computed.map((c) => c.amount));
+      const run = await tx.incentiveRun.create({
+        data: {
+          month,
+          basis: rule.basis,
+          thresholdPct: rule.thresholdPct,
+          ratePct: rule.ratePct,
+          people: computed.length,
+          changed,
+          total,
+          reason: calculatedBefore ? reason : null,
+          runById: actor.id,
+        },
+        select: { id: true },
+      });
+      return { saved, changed, total, runId: run.id, recalculated: calculatedBefore };
+    },
+    { timeout: 60_000 },
+  );
+  await auditMany(actor, meta, [
+    {
+      entity: "IncentiveRun",
+      entityId: outcome.runId,
+      action: outcome.recalculated ? "incentive.recalculate" : "incentive.calculate",
+      after: {
+        month,
+        basis: rule.basis,
+        thresholdPct: rule.thresholdPct,
+        ratePct: rule.ratePct,
+        people: computed.length,
+        changed: outcome.changed,
+        total: outcome.total,
+        reason: outcome.recalculated ? reason : null,
+      },
+    },
+    ...outcome.saved
+      .filter((x) => changedAmount(x.before, x.c.amount))
+      .map((x) => ({
+        entity: "IncentiveResult",
+        entityId: x.id,
+        action: "incentive.result",
+        before: x.before === undefined ? undefined : { amount: x.before },
+        after: {
+          mpoId: x.c.row.mpo.id,
+          month,
+          basis: rule.basis,
+          pct: x.c.basis.pct,
+          amount: x.c.amount,
+          runId: outcome.runId,
+        },
+      })),
+  ]);
+  return { count: computed.length, changed: outcome.changed, total: outcome.total };
 }
 
 /** Ranked MPOs, or areas (their MPOs' targets and sales added up), on one basis. */

@@ -26,7 +26,9 @@ export const PERMISSION_MODULES = {
   payment: ["read", "create"],
   sales: ["read", "import"],
   target: ["read", "manage"],
-  incentive: ["read", "manage"],
+  /** manage: propose the policy, calculate, freeze, resolve disputes; approve: approve the policy
+   *  and reopen a frozen month (National Sales Manager); dispute: flag one's own result (MPO). */
+  incentive: ["read", "manage", "approve", "dispute"],
   /** approve: line manager decides claims in scope; reimburse: Accounts marks approved claims paid. */
   expense: ["read", "create", "approve", "reimburse"],
   attendance: ["read"],
@@ -136,6 +138,7 @@ export const SYSTEM_ROLES: Record<
         P.sales.read,
         P.sales.import,
         P.incentive.manage,
+        P.incentive.approve,
         P.return.approve,
       ]),
     ],
@@ -164,6 +167,7 @@ export const SYSTEM_ROLES: Record<
       P.return.create,
       P.target.read,
       P.incentive.read,
+      P.incentive.dispute,
       P.expense.read,
       P.expense.create,
       P.attendance.read,

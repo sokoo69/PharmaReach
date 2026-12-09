@@ -30,7 +30,8 @@
 - [x] Expense approval by Area Manager (rejection needs a comment), reimbursement by Accounts (per MPO and month, with payment day and reference), monthly expense summary per MPO (CSV)
 - [x] Targets by territory and product (value + units), PRIMARY/SECONDARY, annual → monthly split (even or weighted, exact), achievement, National Sales Manager UI; primary sales CSV import (SalesImport)
 - [x] Live achievement % per MPO (primary + secondary), one incentive rule (rate above a threshold), IncentiveResult with breakdown, MPO breakdown view, leaderboard (MPOs and areas)
-- [ ] Incentive periods (freeze), more rule types
+- [x] Incentive periods (freeze / reopen), recalculation with reason and run trail, MPO disputes, NSM approval of the incentive policy (maker-checker)
+- [ ] More incentive rule types
 - [ ] Dashboards, reports, export
 - [ ] Notifications, distributor portal
 - [ ] Billing, super admin, bn translations

@@ -10,9 +10,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("incentives"))("title") };
 }
 
-/** Leaderboard, live achievement and incentives for people in scope; the rule (incentive:manage). */
+/** Leaderboard, live achievement and incentives for people in scope; the policy (incentive:manage proposes, incentive:approve approves). */
 export default async function Page() {
   const { user } = await requireSession();
   if (!can(user, PERMS.incentive.read) || !can(user, PERMS.target.read)) return <Forbidden />;
-  return <IncentivesView canManage={can(user, PERMS.incentive.manage)} />;
+  return (
+    <IncentivesView
+      userId={user.id}
+      canManage={can(user, PERMS.incentive.manage)}
+      canApprove={can(user, PERMS.incentive.approve)}
+    />
+  );
 }

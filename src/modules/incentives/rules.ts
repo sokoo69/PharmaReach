@@ -74,3 +74,29 @@ export function rank<T extends Rankable>(rows: readonly T[]): (T & { rank: numbe
     return { ...r, rank: first + 1 };
   });
 }
+
+export type FreezeCheck =
+  | { ok: true }
+  | { ok: false; reason: "month_not_over" | "not_calculated" | "open_disputes" | "already_frozen" };
+
+/**
+ * A month can be frozen once it is over, has been calculated, and has no open disputes. Frozen
+ * months take no calculation and no new disputes until reopened (incentive:approve, with reason).
+ */
+export function checkFreeze(input: {
+  month: string;
+  currentMonth: string;
+  status: "OPEN" | "FROZEN";
+  runs: number;
+  openDisputes: number;
+}): FreezeCheck {
+  if (input.status === "FROZEN") return { ok: false, reason: "already_frozen" };
+  if (input.month >= input.currentMonth) return { ok: false, reason: "month_not_over" };
+  if (input.runs === 0) return { ok: false, reason: "not_calculated" };
+  if (input.openDisputes > 0) return { ok: false, reason: "open_disputes" };
+  return { ok: true };
+}
+
+/** Whether a recalculation changed a result (new results count as changed). */
+export const changedAmount = (before: string | undefined, after: string) =>
+  before === undefined || toPaisa(before) !== toPaisa(after);

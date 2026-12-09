@@ -158,6 +158,10 @@ model Tenant {
   salesImports         SalesImport[]
   incentiveRules       IncentiveRule[]
   incentiveResults     IncentiveResult[]
+  incentiveProposals   IncentiveRuleProposal[]
+  incentivePeriods     IncentivePeriod[]
+  incentiveRuns        IncentiveRun[]
+  incentiveDisputes    IncentiveDispute[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -216,45 +220,53 @@ model User {
   updatedAt            DateTime   @updatedAt
   deletedAt            DateTime?
 
-  tenant                Tenant?               @relation(fields: [tenantId], references: [id])
-  userRoles             UserRole[]
-  auditLogs             AuditLog[]
-  notifications         Notification[]
-  territoryAssignments  TerritoryAssignment[]
-  managerAssignments    ManagerAssignment[]
-  importJobs            ImportJob[]
-  tourPlans             TourPlan[]            @relation("TourPlanOwner")
-  tourPlansToApprove    TourPlan[]            @relation("TourPlanApprover")
-  tourPlanEvents        TourPlanEvent[]
-  dcrs                  Dcr[]
-  syncOps               SyncOp[]
-  sampleAllocations     SampleAllocation[]
-  sampleLedger          SampleLedger[]        @relation("SampleLedgerMpo")
-  sampleLedgerCreated   SampleLedger[]        @relation("SampleLedgerBy")
-  sampleCounts          SampleCount[]         @relation("SampleCountMpo")
-  sampleCountsToReview  SampleCount[]         @relation("SampleCountApprover")
-  sampleAlerts          SampleAlert[]         @relation("SampleAlertMpo")
-  sampleAlertsResolved  SampleAlert[]         @relation("SampleAlertResolver")
-  devices               Device[]              @relation("DeviceOwner")
-  devicesDecided        Device[]              @relation("DeviceDecider")
-  depotAssignments      DepotAssignment[]
-  stockMovements        StockMovement[]
-  orders                Order[]
-  orderEvents           OrderEvent[]          @relation("OrderEventActor")
-  returnsCreated        ReturnClaim[]         @relation("ReturnCreatedBy")
-  returnsDecided        ReturnClaim[]         @relation("ReturnDecidedBy")
-  paymentsCreated       Payment[]             @relation("PaymentCreatedBy")
-  attendances           Attendance[]
-  leaveRequests         LeaveRequest[]        @relation("LeaveRequester")
-  leaveDecisions        LeaveRequest[]        @relation("LeaveDecider")
-  expenses              Expense[]             @relation("ExpenseMpo")
-  expenseDecisions      Expense[]             @relation("ExpenseDecider")
-  expenseReimbursements Expense[]             @relation("ExpenseReimburser")
-  targetsCreated        Target[]              @relation("TargetCreator")
-  salesImported         SalesImport[]         @relation("SalesImporter")
-  incentiveRulesEdited  IncentiveRule[]       @relation("IncentiveRuleEditor")
-  incentiveResults      IncentiveResult[]     @relation("IncentiveResultMpo")
-  incentivesCalculated  IncentiveResult[]     @relation("IncentiveCalculator")
+  tenant                     Tenant?                 @relation(fields: [tenantId], references: [id])
+  userRoles                  UserRole[]
+  auditLogs                  AuditLog[]
+  notifications              Notification[]
+  territoryAssignments       TerritoryAssignment[]
+  managerAssignments         ManagerAssignment[]
+  importJobs                 ImportJob[]
+  tourPlans                  TourPlan[]              @relation("TourPlanOwner")
+  tourPlansToApprove         TourPlan[]              @relation("TourPlanApprover")
+  tourPlanEvents             TourPlanEvent[]
+  dcrs                       Dcr[]
+  syncOps                    SyncOp[]
+  sampleAllocations          SampleAllocation[]
+  sampleLedger               SampleLedger[]          @relation("SampleLedgerMpo")
+  sampleLedgerCreated        SampleLedger[]          @relation("SampleLedgerBy")
+  sampleCounts               SampleCount[]           @relation("SampleCountMpo")
+  sampleCountsToReview       SampleCount[]           @relation("SampleCountApprover")
+  sampleAlerts               SampleAlert[]           @relation("SampleAlertMpo")
+  sampleAlertsResolved       SampleAlert[]           @relation("SampleAlertResolver")
+  devices                    Device[]                @relation("DeviceOwner")
+  devicesDecided             Device[]                @relation("DeviceDecider")
+  depotAssignments           DepotAssignment[]
+  stockMovements             StockMovement[]
+  orders                     Order[]
+  orderEvents                OrderEvent[]            @relation("OrderEventActor")
+  returnsCreated             ReturnClaim[]           @relation("ReturnCreatedBy")
+  returnsDecided             ReturnClaim[]           @relation("ReturnDecidedBy")
+  paymentsCreated            Payment[]               @relation("PaymentCreatedBy")
+  attendances                Attendance[]
+  leaveRequests              LeaveRequest[]          @relation("LeaveRequester")
+  leaveDecisions             LeaveRequest[]          @relation("LeaveDecider")
+  expenses                   Expense[]               @relation("ExpenseMpo")
+  expenseDecisions           Expense[]               @relation("ExpenseDecider")
+  expenseReimbursements      Expense[]               @relation("ExpenseReimburser")
+  targetsCreated             Target[]                @relation("TargetCreator")
+  salesImported              SalesImport[]           @relation("SalesImporter")
+  incentiveRulesEdited       IncentiveRule[]         @relation("IncentiveRuleEditor")
+  incentiveResults           IncentiveResult[]       @relation("IncentiveResultMpo")
+  incentivesCalculated       IncentiveResult[]       @relation("IncentiveCalculator")
+  incentiveRulesApproved     IncentiveRule[]         @relation("IncentiveRuleApprover")
+  incentiveProposals         IncentiveRuleProposal[] @relation("IncentiveProposer")
+  incentiveProposalDecisions IncentiveRuleProposal[] @relation("IncentiveProposalDecider")
+  incentivePeriodsFrozen     IncentivePeriod[]       @relation("IncentiveFreezer")
+  incentivePeriodsReopened   IncentivePeriod[]       @relation("IncentiveReopener")
+  incentiveRuns              IncentiveRun[]          @relation("IncentiveRunner")
+  incentiveDisputes          IncentiveDispute[]      @relation("IncentiveDisputer")
+  incentiveDisputesResolved  IncentiveDispute[]      @relation("IncentiveDisputeResolver")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -1543,7 +1555,8 @@ model SalesImport {
   @@index([tenantId, invoiceDate])
 }
 
-/// The company's one incentive rule (one row per tenant): when an MPO's achievement on `basis`
+/// The company's one incentive rule in force (one row per tenant, approved by the National Sales
+/// Manager through IncentiveRuleProposal): when an MPO's achievement on `basis`
 /// reaches thresholdPct of target, they earn ratePct of the sales above that threshold amount.
 /// Rules: src/modules/incentives/rules.ts.
 model IncentiveRule {
@@ -1552,12 +1565,16 @@ model IncentiveRule {
   basis        TargetType
   thresholdPct Decimal    @db.Decimal(5, 2)
   ratePct      Decimal    @db.Decimal(5, 2)
+  /// Who proposed the policy now in force, and the National Sales Manager who approved it.
   updatedById  String
+  approvedById String
+  approvedAt   DateTime
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  tenant    Tenant @relation(fields: [tenantId], references: [id])
-  updatedBy User   @relation("IncentiveRuleEditor", fields: [updatedById], references: [id])
+  tenant     Tenant @relation(fields: [tenantId], references: [id])
+  updatedBy  User   @relation("IncentiveRuleEditor", fields: [updatedById], references: [id])
+  approvedBy User   @relation("IncentiveRuleApprover", fields: [approvedById], references: [id])
 
   @@unique([tenantId])
 }
@@ -1579,11 +1596,122 @@ model IncentiveResult {
   calculatedById String
   calculatedAt   DateTime @default(now())
 
-  tenant       Tenant  @relation(fields: [tenantId], references: [id])
-  mpo          User    @relation("IncentiveResultMpo", fields: [mpoId], references: [id])
-  territory    OrgNode @relation(fields: [territoryId], references: [id])
-  calculatedBy User    @relation("IncentiveCalculator", fields: [calculatedById], references: [id])
+  tenant       Tenant             @relation(fields: [tenantId], references: [id])
+  mpo          User               @relation("IncentiveResultMpo", fields: [mpoId], references: [id])
+  territory    OrgNode            @relation(fields: [territoryId], references: [id])
+  calculatedBy User               @relation("IncentiveCalculator", fields: [calculatedById], references: [id])
+  disputes     IncentiveDispute[]
 
   @@unique([tenantId, mpoId, month])
   @@index([tenantId, month])
+}
+
+enum ProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// A proposed change of the incentive policy. Takes effect only when someone with
+/// incentive:approve (National Sales Manager), not the proposer, approves it. One PENDING at a time.
+model IncentiveRuleProposal {
+  id           String         @id @default(cuid())
+  tenantId     String         @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  basis        TargetType
+  thresholdPct Decimal        @db.Decimal(5, 2)
+  ratePct      Decimal        @db.Decimal(5, 2)
+  note         String?
+  status       ProposalStatus @default(PENDING)
+  proposedById String
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime       @default(now())
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id])
+  proposedBy User   @relation("IncentiveProposer", fields: [proposedById], references: [id])
+  decidedBy  User?  @relation("IncentiveProposalDecider", fields: [decidedById], references: [id])
+
+  @@index([tenantId, createdAt])
+}
+
+enum IncentivePeriodStatus {
+  OPEN
+  FROZEN
+}
+
+/// Incentive month ("YYYY-MM"). No row = OPEN. FROZEN blocks calculation and new disputes;
+/// unfreezing needs incentive:approve and a reason. All changes run under this row's lock.
+model IncentivePeriod {
+  id           String                @id @default(cuid())
+  tenantId     String                @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  month        String
+  status       IncentivePeriodStatus @default(OPEN)
+  frozenById   String?
+  frozenAt     DateTime?
+  /// Last unfreeze: who, when, why.
+  reopenedById String?
+  reopenedAt   DateTime?
+  reopenReason String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id])
+  frozenBy   User?  @relation("IncentiveFreezer", fields: [frozenById], references: [id])
+  reopenedBy User?  @relation("IncentiveReopener", fields: [reopenedById], references: [id])
+
+  @@unique([tenantId, month])
+}
+
+/// One calculation of a month: the policy used, totals, and why it was recalculated.
+model IncentiveRun {
+  id           String     @id @default(cuid())
+  tenantId     String     @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  month        String
+  basis        TargetType
+  thresholdPct Decimal    @db.Decimal(5, 2)
+  ratePct      Decimal    @db.Decimal(5, 2)
+  people       Int
+  /// Results whose amount differs from the previous calculation (new ones included).
+  changed      Int
+  total        Decimal    @db.Decimal(14, 2)
+  /// Required when the month had been calculated before.
+  reason       String?
+  runById      String
+  createdAt    DateTime   @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  runBy  User   @relation("IncentiveRunner", fields: [runById], references: [id])
+
+  @@index([tenantId, month, createdAt])
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED
+  REJECTED
+}
+
+/// An MPO flags their calculated incentive. One OPEN dispute per result; a month with open
+/// disputes cannot be frozen.
+model IncentiveDispute {
+  id             String        @id @default(cuid())
+  tenantId       String        @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  resultId       String
+  mpoId          String
+  month          String
+  reason         String
+  status         DisputeStatus @default(OPEN)
+  resolutionNote String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  tenant     Tenant          @relation(fields: [tenantId], references: [id])
+  result     IncentiveResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  mpo        User            @relation("IncentiveDisputer", fields: [mpoId], references: [id])
+  resolvedBy User?           @relation("IncentiveDisputeResolver", fields: [resolvedById], references: [id])
+
+  @@index([tenantId, month, status])
 }

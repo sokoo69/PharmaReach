@@ -3,8 +3,8 @@ import { PERMS } from "@/lib/permissions";
 import { calculateSchema } from "@/modules/incentives/schema";
 import { calculateIncentives } from "@/modules/incentives/service";
 
-/** Calculate and store the month's incentives for everyone in scope (recalculation allowed). */
+/** Calculate the month for everyone in scope; recalculation needs a reason; frozen months refused. */
 export const POST = requirePermission(PERMS.incentive.manage, async (req, { user, meta }) => {
-  const { month } = calculateSchema.parse(await readJson(req));
-  return ok(await calculateIncentives(user, month, meta));
+  const { month, reason } = calculateSchema.parse(await readJson(req));
+  return ok(await calculateIncentives(user, month, reason, meta));
 });

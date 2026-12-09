@@ -72,7 +72,7 @@ Expenses: MPOs open /m/expense (online) to see the day's route and DA/TA from th
 
 ## Achievement and incentives
 
-/incentives (incentive:read + target:read): leaderboard (MPOs or areas, primary or secondary), live achievement per MPO in scope with the incentive estimate, row breakdown; incentive:manage sets the rule and calculates the month. MPOs see only their own month at /m/incentive (live and calculated breakdown); every query is limited to the viewer's territory scope.
+/incentives (incentive:read + target:read): leaderboard (MPOs or areas, primary or secondary), live achievement per MPO in scope with the incentive estimate, row breakdown; incentive:manage proposes rule changes, calculates or recalculates (with reason) the month, freezes it and resolves disputes; incentive:approve (NSM) approves the policy and reopens frozen months. MPOs see only their own month at /m/incentive (live and calculated breakdown) and can flag a dispute while the month is open; every query is limited to the viewer's territory scope.
 
 ## Realtime
 

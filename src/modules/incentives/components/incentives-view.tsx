@@ -1,8 +1,8 @@
 "use client";
 
-import { Calculator, Medal } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { Medal } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,28 +13,31 @@ import { cn } from "@/lib/cn";
 import { dhakaDate } from "@/lib/dates";
 import { Pct } from "@/modules/targets/components/targets-view";
 import { TARGET_TYPES, type TargetType } from "@/modules/targets/schema";
-import { apiErrorReason, useApiErrorMessage } from "@/store/use-api-error";
-import {
-  useCalculateIncentivesMutation,
-  useGetAchievementQuery,
-  useGetIncentiveDetailQuery,
-  useGetIncentiveRuleQuery,
-  useGetLeaderboardQuery,
-  useSaveIncentiveRuleMutation,
-} from "../api";
-import type { LeaderboardRow, MpoAchievement, RuleDto } from "../schema";
+import { useGetAchievementQuery, useGetIncentiveDetailQuery, useGetLeaderboardQuery } from "../api";
+import type { LeaderboardRow, MpoAchievement } from "../schema";
 import { Breakdown, useMoney } from "./breakdown";
+import { PeriodPanel } from "./period-panel";
+import { PolicyPanel } from "./policy-panel";
 
 type Tab = "leaderboard" | "achievement" | "rule";
 
-/** Managers: leaderboard (MPOs / areas), live achievement and incentives; NSM sets the rule. */
-export function IncentivesView({ canManage }: { canManage: boolean }) {
+/** Managers: leaderboard, live achievement, incentive periods and disputes; the policy (proposed, NSM-approved). */
+export function IncentivesView({
+  userId,
+  canManage,
+  canApprove,
+}: {
+  userId: string;
+  canManage: boolean;
+  canApprove: boolean;
+}) {
   const t = useTranslations("incentives");
   const [tab, setTab] = useState<Tab>("leaderboard");
   const [month, setMonth] = useState(() => dhakaDate(new Date()).slice(0, 7));
-  const tabs: Tab[] = canManage
-    ? ["leaderboard", "achievement", "rule"]
-    : ["leaderboard", "achievement"];
+  const tabs: Tab[] =
+    canManage || canApprove
+      ? ["leaderboard", "achievement", "rule"]
+      : ["leaderboard", "achievement"];
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
@@ -72,8 +75,12 @@ export function IncentivesView({ canManage }: { canManage: boolean }) {
         )}
       </div>
       {tab === "leaderboard" && <Leaderboard month={month} />}
-      {tab === "achievement" && <Achievement month={month} canManage={canManage} />}
-      {tab === "rule" && <RuleForm />}
+      {tab === "achievement" && (
+        <Achievement month={month} canManage={canManage} canApprove={canApprove} />
+      )}
+      {tab === "rule" && (
+        <PolicyPanel userId={userId} canManage={canManage} canApprove={canApprove} />
+      )}
     </div>
   );
 }
@@ -171,16 +178,21 @@ function Leaderboard({ month }: { month: string }) {
   );
 }
 
-function Achievement({ month, canManage }: { month: string; canManage: boolean }) {
+function Achievement({
+  month,
+  canManage,
+  canApprove,
+}: {
+  month: string;
+  canManage: boolean;
+  canApprove: boolean;
+}) {
   const t = useTranslations("incentives");
   const tTypes = useTranslations("targets.types");
   const tCommon = useTranslations("common");
   const money = useMoney();
-  const generic = useApiErrorMessage();
   const { data, isFetching } = useGetAchievementQuery(month);
-  const [calculate, calc] = useCalculateIncentivesMutation();
   const [open, setOpen] = useState<MpoAchievement | null>(null);
-  const reason = apiErrorReason(calc.error);
   const both = (l: MpoAchievement["primary"]) => (
     <span className="inline-flex flex-col items-end">
       <Pct pct={l.pct} />
@@ -226,31 +238,8 @@ function Achievement({ month, canManage }: { month: string; canManage: boolean }
               })
             : t("noRule")}
         </p>
-        {canManage && (
-          <Button
-            loading={calc.isLoading}
-            disabled={!data?.rule}
-            onClick={() => {
-              if (window.confirm(t("calculateConfirm"))) void calculate(month);
-            }}
-          >
-            <Calculator className="size-4" aria-hidden />
-            {t("calculate")}
-          </Button>
-        )}
       </div>
-      {calc.isSuccess && calc.data && (
-        <p role="status" className="bg-brand-50 text-brand-700 rounded-md px-3 py-2 text-sm">
-          {t("calculatedDone", { count: calc.data.count, total: money(calc.data.total) })}
-        </p>
-      )}
-      {calc.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {reason === "no_rule" || reason === "future_month"
-            ? t(`errors.${reason}`)
-            : generic(calc.error)}
-        </p>
-      ) : null}
+      {canManage && <PeriodPanel month={month} hasRule={!!data?.rule} canApprove={canApprove} />}
       <Table
         columns={columns}
         rows={data?.rows ?? []}
@@ -295,90 +284,5 @@ function Detail({ month, mpoId }: { month: string; mpoId: string }) {
         <p className="text-sm text-slate-500">{t("noTerritory")}</p>
       )}
     </div>
-  );
-}
-
-function RuleForm() {
-  const t = useTranslations("incentives");
-  const { data: rule, isLoading } = useGetIncentiveRuleQuery();
-  if (isLoading) return <p className="text-sm text-slate-500">{t("loading")}</p>;
-  return <RuleFields key={rule?.updatedAt ?? "new"} rule={rule ?? null} />;
-}
-
-const validPct = (v: string, max: number) =>
-  /^\d{1,3}(\.\d{1,2})?$/.test(v.trim()) && Number(v) <= max;
-
-function RuleFields({ rule }: { rule: RuleDto | null }) {
-  const t = useTranslations("incentives");
-  const tTypes = useTranslations("targets.types");
-  const tCommon = useTranslations("common");
-  const format = useFormatter();
-  const generic = useApiErrorMessage();
-  const [basis, setBasis] = useState<TargetType>(rule?.basis ?? "SECONDARY");
-  const [threshold, setThreshold] = useState(rule ? String(Number(rule.thresholdPct)) : "90");
-  const [rate, setRate] = useState(rule ? String(Number(rule.ratePct)) : "2");
-  const [errors, setErrors] = useState({ threshold: false, rate: false });
-  const [save, saving] = useSaveIncentiveRuleMutation();
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const next = { threshold: !validPct(threshold, 500), rate: !validPct(rate, 100) };
-    setErrors(next);
-    if (next.threshold || next.rate) return;
-    await save({ basis, thresholdPct: threshold.trim(), ratePct: rate.trim() });
-  };
-  return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-4" noValidate>
-      <p className="text-sm text-slate-600">{t("ruleHelp")}</p>
-      {saving.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {generic(saving.error)}
-        </p>
-      ) : null}
-      <Select
-        label={t("basis")}
-        value={basis}
-        onChange={(e) => setBasis(e.target.value as TargetType)}
-        options={TARGET_TYPES.map((v) => ({ value: v, label: tTypes(v) }))}
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          inputMode="decimal"
-          label={t("thresholdPct")}
-          hint={t("thresholdHint")}
-          value={threshold}
-          onChange={(e) => setThreshold(e.target.value)}
-          error={errors.threshold ? t("errors.pct", { max: 500 }) : undefined}
-        />
-        <Input
-          inputMode="decimal"
-          label={t("ratePct")}
-          hint={t("rateHint")}
-          value={rate}
-          onChange={(e) => setRate(e.target.value)}
-          error={errors.rate ? t("errors.pct", { max: 100 }) : undefined}
-        />
-      </div>
-      <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
-        {t("example", { threshold: threshold || "0", rate: rate || "0" })}
-      </p>
-      <div className="flex items-center gap-3">
-        <Button type="submit" loading={saving.isLoading}>
-          {tCommon("save")}
-        </Button>
-        {saving.isSuccess && (
-          <span role="status" className="text-brand-700 text-sm">
-            {t("saved")}
-          </span>
-        )}
-        {rule && (
-          <span className="text-xs text-slate-500">
-            {t("lastChanged", {
-              name: rule.updatedBy,
-              when: format.dateTime(new Date(rule.updatedAt), { dateStyle: "medium" }),
-            })}
-          </span>
-        )}
-      </div>
-    </form>
   );
 }

@@ -1,13 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { addDays, dhakaDate } from "@/lib/dates";
 import { useOnline } from "@/lib/offline/hooks";
-import { useGetIncentiveDetailQuery } from "../api";
+import { useCreateIncentiveDisputeMutation, useGetIncentiveDetailQuery } from "../api";
+import type { MpoDetail } from "../schema";
 import { Breakdown, useMoney } from "./breakdown";
+import { NoteDialog } from "./note-dialog";
 
 const shiftMonth = (month: string, by: number) => addDays(`${month}-15`, by * 30).slice(0, 7);
 
@@ -79,6 +82,7 @@ export function MyIncentive() {
               )}
             </div>
           </div>
+          {data.result && <DisputeBox month={month} detail={data} />}
           {data.result && (
             <div className="flex gap-1.5" role="group" aria-label={t("breakdown")}>
               {(["live", "result"] as const).map((v) => (
@@ -104,6 +108,70 @@ export function MyIncentive() {
             <p className="text-sm text-slate-500">{t("noTerritory")}</p>
           )}
         </>
+      )}
+    </div>
+  );
+}
+
+/** Flag a disagreement with the calculated incentive (open months only), and see the response. */
+function DisputeBox({ month, detail }: { month: string; detail: MpoDetail }) {
+  const t = useTranslations("incentives.dispute");
+  const format = useFormatter();
+  const [create, creating] = useCreateIncentiveDisputeMutation();
+  const [open, setOpen] = useState(false);
+  const d = detail.dispute;
+  const canFlag = detail.periodStatus === "OPEN" && d?.status !== "OPEN";
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+      {d && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <span className="flex-1 font-medium text-slate-900">{t("yours")}</span>
+            <Badge
+              tone={d.status === "OPEN" ? "warning" : d.status === "RESOLVED" ? "brand" : "danger"}
+            >
+              {t(`status.${d.status}`)}
+            </Badge>
+          </div>
+          <p className="text-slate-700">{d.reason}</p>
+          {d.resolutionNote && (
+            <p className="text-xs text-slate-600">
+              {t("response", {
+                name: d.resolvedBy ?? "",
+                when: d.resolvedAt
+                  ? format.dateTime(new Date(d.resolvedAt), { dateStyle: "medium" })
+                  : "",
+                note: d.resolutionNote,
+              })}
+            </p>
+          )}
+        </div>
+      )}
+      {detail.periodStatus === "FROZEN" ? (
+        <p className="text-xs text-slate-500">{t("frozen")}</p>
+      ) : (
+        canFlag && (
+          <Button variant="secondary" size="lg" onClick={() => setOpen(true)}>
+            <Flag className="size-4" aria-hidden />
+            {t("flag")}
+          </Button>
+        )
+      )}
+      {open && (
+        <NoteDialog
+          title={t("flag")}
+          intro={<p className="text-slate-600">{t("help")}</p>}
+          label={t("reason")}
+          submitLabel={t("submit")}
+          minLength={5}
+          loading={creating.isLoading}
+          error={creating.error}
+          onClose={() => setOpen(false)}
+          onSubmit={async (reason) => {
+            const res = await create({ month, reason });
+            if (!("error" in res)) setOpen(false);
+          }}
+        />
       )}
     </div>
   );
