@@ -43,5 +43,6 @@
 - [x] Super admin panel: plans, company usage, revenue, system health, read-only company view
 - [x] Full bn translations, numerals option, check:ui-text script
 - [x] Fake-visit detection (distance, speed between check-ins, mock location, photo time, device; risk score, flagged visits page, review)
-- [ ] AI features
+- [x] AI: prescription potential score and next best action on MPO home (rules, cached; LLM explanation, off until AI_PROVIDER is set)
+- [ ] AI: route optimization, territory sales forecast
 - [ ] Tests, security, deploy

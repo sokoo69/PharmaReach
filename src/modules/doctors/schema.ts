@@ -39,6 +39,8 @@ export const chamberSchema = z.object({
 });
 export type ChamberInput = z.input<typeof chamberSchema>;
 export type Chamber = Omit<z.output<typeof chamberSchema>, "id"> & { id: string };
+/** Doctor.chambers as stored. Never trusted blindly: a bad value reads as "no chambers". */
+export const storedChambersSchema = z.array(chamberSchema.extend({ id: z.string() })).catch([]);
 
 const optionalDay = z
   .string()

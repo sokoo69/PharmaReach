@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/auth";
 import { PERMS } from "@/lib/permissions";
 import { can } from "@/lib/rbac";
+import { NextBestCards } from "@/modules/ai/components/next-best-cards";
 import { InstallPrompt } from "@/modules/mpo/components/install-prompt";
 import { OnlineOnly } from "@/modules/mpo/components/online-only";
 import { SyncStatus } from "@/modules/mpo/components/sync-status";
@@ -26,6 +27,7 @@ export default async function MpoHomePage() {
       <SyncStatus />
       {can(user, PERMS.doctor.read) && (
         <OnlineOnly>
+          <NextBestCards />
           <VisitPlanCard />
           <OccasionsCard />
         </OnlineOnly>

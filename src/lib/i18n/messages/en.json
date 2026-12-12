@@ -447,6 +447,50 @@
     "anniversary": "Marriage anniversary",
     "anniversaryYears": "{years, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} marriage anniversary"
   },
+  "ai": {
+    "nextTitle": "Next best action",
+    "nextSubtitle": "Who to see today, and what to present",
+    "loading": "Loading…",
+    "nothingToday": "Nobody in particular today: your doctors are up to date, or their chambers are closed.",
+    "present": "Present {product}",
+    "score": "Score",
+    "scoreOf": "Why {score, number} out of 100?",
+    "points": "{points, number} of {max, number}",
+    "topTitle": "Prescription potential",
+    "topSubtitle": "The doctors with the highest scores in your territory",
+    "estimate": "An estimate from your company's records of the last 90 days. It does not show what a doctor really prescribes.",
+    "writtenByAi": "Written by AI from the numbers below",
+    "factor": {
+      "class": "Doctor class",
+      "orders": "Orders nearby",
+      "response": "Response to products",
+      "access": "Regular visits"
+    },
+    "fact": {
+      "class": "Class {value}",
+      "orders": "Pharmacies within 1 km order as much as, or more than, those near {pct, number}% of doctors",
+      "noOrders": "No orders from pharmacies within 1 km",
+      "response": "{positive, number} positive, {neutral, number} neutral, {negative, number} negative",
+      "noResponse": "No response recorded yet, so half the points",
+      "access": "{visits, number} of {expected, number} expected visits in 90 days"
+    },
+    "why": {
+      "OVERDUE": "Was due by {date}",
+      "DUE_SOON": "Due by {date}",
+      "NEVER_VISITED": "Not visited in 90 days",
+      "LONG_GAP": "Last visit {days, number} days ago",
+      "HIGH_POTENTIAL": "High potential",
+      "PLANNED_TODAY": "In today's plan"
+    },
+    "productWhy": {
+      "FOCUS": "Focus product",
+      "LIKED": "Good response last time",
+      "NEW": "Not presented in 90 days",
+      "SALES_GAP": "Sells in your territory, but not near this doctor",
+      "PEERS": "Others of this specialty respond well",
+      "REMIND": "Time for a reminder"
+    }
+  },
   "auth": {
     "title": "Sign in",
     "subtitle": "Sign in to your account.",
@@ -3183,7 +3227,8 @@
         "exports": "Exports",
         "notifications": "Emails and SMS",
         "reminders": "Reminders",
-        "stock-alerts": "Stock alerts"
+        "stock-alerts": "Stock alerts",
+        "ai": "AI explanations"
       },
       "waiting": "Waiting",
       "active": "Running",

@@ -3,6 +3,7 @@ import type { Queue } from "bullmq";
 import { unscopedDb } from "@/lib/db";
 import { errorSummary, describeError } from "@/lib/error-log";
 import {
+  aiQueue,
   exportsQueue,
   importsQueue,
   notificationsQueue,
@@ -39,6 +40,7 @@ const queues = (): Queue[] =>
     stockAlertsQueue(),
     importsQueue(),
     exportsQueue(),
+    aiQueue(),
   ] as unknown as Queue[];
 
 type Failed = SystemHealth["failedJobs"];

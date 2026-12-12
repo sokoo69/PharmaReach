@@ -186,7 +186,7 @@ describe("viewing a company", () => {
 it("reports health, queues and errors", async () => {
   const before = await systemHealth();
   expect(before).toMatchObject({ database: { ok: true }, redis: { ok: true } });
-  expect(before.queues).toHaveLength(5);
+  expect(before.queues).toHaveLength(6);
   expect(before.queues.every((q) => q.counts)).toBe(true);
   await recordError("api", "GET /test", new Error("boom"));
   const after = await systemHealth();

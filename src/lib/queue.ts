@@ -7,6 +7,7 @@ export const QUEUES = {
   exports: "exports",
   notifications: "notifications",
   reminders: "reminders",
+  ai: "ai",
 } as const;
 
 /** Every job carries its tenant; the worker runs the handler inside runWithTenant(tenantId). */
@@ -18,6 +19,9 @@ export type StockAlertJobData = { tenantId?: string };
 
 /** One email or SMS (src/modules/notifications). */
 export type NotificationJobData = { deliveryId: string; tenantId: string };
+
+/** Explanations of one MPO's suggestions (src/server/ai/service.ts). */
+export type AiJobData = { mpoId: string; tenantId: string };
 
 /** Reminders (src/modules/reminders), each for every company. Dhaka time. */
 export const REMINDER_SCHEDULES = {
@@ -60,6 +64,7 @@ const globalForQueues = globalThis as unknown as {
   exportsQueue?: Queue<ExportJobData>;
   notificationsQueue?: Queue<NotificationJobData>;
   remindersQueue?: Queue<object, void, ReminderJobName>;
+  aiQueue?: Queue<AiJobData>;
 };
 
 export function importsQueue(): Queue<ImportJobData> {
@@ -129,4 +134,18 @@ export function remindersQueue(): Queue<object, void, ReminderJobName> {
     },
   });
   return globalForQueues.remindersQueue;
+}
+
+export function aiQueue(): Queue<AiJobData> {
+  globalForQueues.aiQueue ??= new Queue<AiJobData>(QUEUES.ai, {
+    connection: redisConnection(),
+    defaultJobOptions: {
+      // Safe to retry: only texts that are still missing are asked for.
+      attempts: 3,
+      backoff: { type: "exponential", delay: 10_000 },
+      removeOnComplete: { age: 24 * 3600, count: 1000 },
+      removeOnFail: { age: 7 * 24 * 3600 },
+    },
+  });
+  return globalForQueues.aiQueue;
 }

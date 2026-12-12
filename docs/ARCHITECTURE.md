@@ -53,7 +53,7 @@ prisma/schema.prisma, prisma/seed.ts
 
 ## Background jobs (BullMQ)
 
-Queues: notifications, reminders, imports, exports, stock-alerts. Planned: ai.
+Queues: notifications, reminders, imports, exports, stock-alerts, ai.
 
 - Worker process: `npm run worker` (src/worker/index.ts), run beside the web server. Producers: src/lib/queue.ts.
 - Job data always carries tenantId; handlers run inside runWithTenant(tenantId) and re-load the acting user's current permissions (loadUserAccess), never trusting rights captured at enqueue time.
@@ -131,8 +131,11 @@ src/modules/exports. GET /api/v1/exports/[key]?format=CSV|XLSX|PDF&<the screen's
 
 ## AI
 
-Score, forecast, route order and next-best-action run as server services.
-Keep prompts and logic in src/server/ai. Cache results in DB.
+src/server/ai holds rules, prompts and LLM calls (server only); screens and types are in src/modules/ai. Rules decide, the LLM only words: everything works with AI_PROVIDER=off (the default).
+
+Prescription potential (potential.ts, 0-100): class 35, orders of pharmacies within 1 km of a chamber compared with the territory's other doctors 30, answers to presented products 20, visits against the expected frequency 15; last 90 days. It is an estimate from company records, not prescription data. Next best action (next-best.ts): doctors still owed a visit this month, not seen in the last 3 days and with a chamber open today, by potential, lateness and time since the last visit; each with one product (focus, the doctor's last answer, the specialty's answers, sales nearby).
+GET /api/v1/me/next-best (doctor:read, the MPO's territory today) fills two caches on demand: DoctorPotential (one row per doctor) and NextBestAction (one row per MPO, worked out again after a visit by the MPO, a new day, a transfer, or 3 hours). They are derived data, so no audit.
+Explanations: for the doctors shown, the queue "ai" asks the AiProvider (provider/, AI_PROVIDER=anthropic, structured output) for a bn and an en note in one request. Only specialty, class and counts are sent. accept() in explain.ts drops a note in the wrong language or with a number that was not given. The note is stored with a hash of its facts and asked for again only when they change. The screen never waits for it.
 
 ## Fake-visit detection
 

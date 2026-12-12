@@ -5,6 +5,7 @@
 import { Worker } from "bullmq";
 import { recordError } from "@/lib/error-log";
 import {
+  aiQueue,
   DELIVERY_SWEEP_EVERY_MS,
   notificationsQueue,
   QUEUES,
@@ -13,6 +14,7 @@ import {
   remindersQueue,
   STOCK_ALERTS_SCHEDULE,
   stockAlertsQueue,
+  type AiJobData,
   type ExportJobData,
   type ImportJobData,
   type NotificationJobData,
@@ -24,6 +26,7 @@ import { processImport } from "@/modules/imports/processor";
 import { processDelivery, sweepDeliveries } from "@/modules/notifications/delivery";
 import { runReminders } from "@/modules/reminders/service";
 import { runStockAlertsForAll } from "@/modules/stock-alerts/service";
+import { processExplanations } from "@/server/ai/service";
 
 const workers = [
   new Worker<ImportJobData>(QUEUES.imports, (job) => processImport(job.data), {
@@ -52,6 +55,10 @@ const workers = [
     (job) => runStockAlertsForAll(job.data.tenantId),
     { connection: redisConnection(true), concurrency: 1 },
   ),
+  new Worker<AiJobData>(QUEUES.ai, (job) => processExplanations(job.data), {
+    connection: redisConnection(true),
+    concurrency: 3,
+  }),
 ];
 
 // Registers (or updates) the daily scan; idempotent across worker restarts and replicas.
@@ -90,6 +97,7 @@ async function shutdown(signal: string) {
     stockAlertsQueue().close(),
     notificationsQueue().close(),
     remindersQueue().close(),
+    aiQueue().close(),
   ]);
   process.exit(0);
 }

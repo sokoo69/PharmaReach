@@ -142,6 +142,8 @@ model Tenant {
   sampleCountLines        SampleCountLine[]
   sampleAlerts            SampleAlert[]
   visitRisks              VisitRisk[]
+  doctorPotentials        DoctorPotential[]
+  nextBestActions         NextBestAction[]
   devices                 Device[]
   depots                  Depot[]
   depotAssignments        DepotAssignment[]
@@ -346,6 +348,7 @@ model User {
   sampleAlerts               SampleAlert[]            @relation("SampleAlertMpo")
   sampleAlertsResolved       SampleAlert[]            @relation("SampleAlertResolver")
   visitRisksReviewed         VisitRisk[]
+  nextBestAction             NextBestAction?
   devices                    Device[]                 @relation("DeviceOwner")
   devicesDecided             Device[]                 @relation("DeviceDecider")
   depotAssignments           DepotAssignment[]
@@ -553,6 +556,7 @@ model OrgNode {
   targets              Target[]
   salesImports         SalesImport[]
   incentiveResults     IncentiveResult[]
+  nextBestActions      NextBestAction[]
 
   @@unique([tenantId, code])
   @@index([tenantId, parentId])
@@ -648,16 +652,57 @@ model Doctor {
   updatedAt   DateTime    @updatedAt
   deletedAt   DateTime?
 
-  tenant        Tenant         @relation(fields: [tenantId], references: [id])
-  territory     OrgNode        @relation(fields: [territoryId], references: [id])
+  tenant        Tenant           @relation(fields: [tenantId], references: [id])
+  territory     OrgNode          @relation(fields: [territoryId], references: [id])
   tourPlanItems TourPlanItem[]
   dcrs          Dcr[]
   sampleLedger  SampleLedger[]
   sampleAlerts  SampleAlert[]
+  potential     DoctorPotential?
 
   @@index([tenantId, territoryId, deletedAt])
   @@index([tenantId, deletedAt, name])
   @@index([tenantId, specialty])
+}
+
+/// Cached prescription potential of a doctor (src/server/ai/potential.ts). Can be rebuilt at any time.
+model DoctorPotential {
+  id           String   @id @default(cuid())
+  tenantId     String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  doctorId     String   @unique
+  /// 0-100
+  score        Int
+  /// PotentialFactors; the points add up to score.
+  factors      Json
+  computedAt   DateTime
+  /// { bn, en } written by the LLM; null = none or not accepted.
+  explanation  Json?
+  /// Hash of the factors the explanation was asked for: another hash means it is out of date.
+  explainedFor String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, score])
+}
+
+/// Cached suggestions for one MPO's day (src/server/ai/next-best.ts), one row per MPO.
+model NextBestAction {
+  id          String   @id @default(cuid())
+  tenantId    String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  mpoId       String   @unique
+  territoryId String
+  /// Dhaka day the suggestions are for.
+  day         DateTime @db.Date
+  /// Action[], best first.
+  actions     Json
+  computedAt  DateTime
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  mpo       User    @relation(fields: [mpoId], references: [id], onDelete: Cascade)
+  territory OrgNode @relation(fields: [territoryId], references: [id])
+
+  @@index([tenantId])
 }
 
 /// Master data (soft delete). Same territory scope as Doctor (src/modules/assignments/scope.ts).
