@@ -34,6 +34,11 @@ export const productInputSchema = z.object({
 export type ProductInput = z.input<typeof productInputSchema>;
 export type ProductData = z.output<typeof productInputSchema>;
 
+/** Marketing changes only these two, so a price edited meanwhile is never put back. */
+export const promotionSchema = z.object({ isFocus: z.boolean(), literatureUrl }).strict();
+export type PromotionInput = z.input<typeof promotionSchema>;
+export type PromotionData = z.output<typeof promotionSchema>;
+
 export const PRODUCT_FOCUS_FILTERS = ["focus", "regular"] as const;
 
 export const productListQuerySchema = listQuerySchema.extend({

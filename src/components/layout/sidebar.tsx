@@ -29,7 +29,7 @@ export function Sidebar({
   }, [pathname, dispatch]);
 
   const visible = NAVS[nav].filter(
-    (item) => !item.permission || permissions.includes(item.permission),
+    (item) => !item.permission || [item.permission].flat().every((p) => permissions.includes(p)),
   );
   // Most specific match wins, so /samples is not also highlighted on /samples/review.
   const activeHref = visible

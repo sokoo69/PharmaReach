@@ -63,6 +63,7 @@ export const TYPES = {
   "incentive.rejected": { category: "DECISION", ...INCENTIVE },
   "incentive.dispute_resolved": { category: "DECISION", ...INCENTIVE },
   "incentive.dispute_rejected": { category: "DECISION", ...INCENTIVE },
+  "incentive.paid": { category: "DECISION", ...INCENTIVE },
 
   "order.created": { category: "ORDER", web: "/orders" },
   "order.approved": { category: "ORDER", ...ORDER },

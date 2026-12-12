@@ -61,6 +61,7 @@ export function PeriodPanel({
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-sm font-semibold text-slate-900">{t("title")}</h2>
         <Badge tone={frozen ? "neutral" : "brand"}>{t(`status.${period.status}`)}</Badge>
+        {period.paid && <Badge tone="brand">{t("paid")}</Badge>}
         {period.openDisputes > 0 && (
           <Badge tone="warning">{t("openDisputes", { count: period.openDisputes })}</Badge>
         )}
@@ -97,7 +98,7 @@ export function PeriodPanel({
             {t("freeze")}
           </Button>
         )}
-        {frozen && canApprove && (
+        {frozen && canApprove && !period.paid && (
           <Button size="sm" variant="secondary" onClick={() => setDialog("reopen")}>
             <LockOpen className="size-4" aria-hidden />
             {t("reopen")}
@@ -105,6 +106,15 @@ export function PeriodPanel({
         )}
       </div>
       {frozen && <p className="text-xs text-slate-600">{t("frozenHint")}</p>}
+      {period.paid && (
+        <p className="text-xs text-slate-600">
+          {t("paidLine", {
+            name: period.paid.by,
+            when: when(`${period.paid.on}T00:00:00+06:00`),
+            reference: period.paid.reference,
+          })}
+        </p>
+      )}
       {calc.isSuccess && calc.data && (
         <p role="status" className="bg-brand-50 text-brand-700 rounded-md px-3 py-2 text-sm">
           {tI("calculatedDone", { count: calc.data.count, total: money(calc.data.total) })}{" "}

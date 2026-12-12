@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { EXPORT_MAX_ROWS, skipTake } from "@/lib/pagination";
 import { Prisma } from "@/generated/prisma/client";
-import type { ProductData, ProductDto, ProductListQuery } from "./schema";
+import type { ProductData, ProductDto, ProductListQuery, PromotionData } from "./schema";
 
 const select = {
   id: true,
@@ -150,6 +150,21 @@ export async function updateProduct(
         select,
       }),
     ),
+  );
+  await auditProduct(actor, meta, "product.update", id, before, after);
+  return after;
+}
+
+/** Focus flag and literature link only (marketing). */
+export async function setPromotion(
+  actor: SessionUser,
+  id: string,
+  { isFocus, literatureUrl }: PromotionData,
+  meta: RequestMeta,
+): Promise<ProductDto> {
+  const before = await findProduct(id);
+  const after = toDto(
+    await db.product.update({ where: { id }, data: { isFocus, literatureUrl }, select }),
   );
   await auditProduct(actor, meta, "product.update", id, before, after);
   return after;

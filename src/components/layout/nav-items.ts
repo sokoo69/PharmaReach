@@ -11,7 +11,9 @@ import {
   CalendarDays,
   ClipboardList,
   FlaskConical,
+  Landmark,
   LayoutDashboard,
+  Megaphone,
   Network,
   Package,
   Receipt,
@@ -38,14 +40,31 @@ export type NavItem = {
   href: string;
   labelKey: keyof Messages["nav"];
   icon: LucideIcon;
-  /** Hidden unless the user has this permission. */
-  permission?: Permission;
+  /** Hidden unless the user has this permission (a list: all of them). */
+  permission?: Permission | readonly Permission[];
 };
 
 export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/live", labelKey: "live", icon: Radio, permission: PERMS.report.read },
   { href: "/overview", labelKey: "overview", icon: MapIcon, permission: PERMS.report.read },
+  {
+    href: "/marketing",
+    labelKey: "marketing",
+    icon: Megaphone,
+    permission: [PERMS.product.read, PERMS.sample.read, PERMS.org.national],
+  },
+  {
+    href: "/accounts",
+    labelKey: "accounts",
+    icon: Landmark,
+    permission: [
+      PERMS.expense.read,
+      PERMS.incentive.read,
+      PERMS.attendance.read,
+      PERMS.org.national,
+    ],
+  },
   { href: "/org", labelKey: "org", icon: Network, permission: PERMS.org.read },
   { href: "/doctors", labelKey: "doctors", icon: Stethoscope, permission: PERMS.doctor.read },
   { href: "/pharmacies", labelKey: "pharmacies", icon: Store, permission: PERMS.pharmacy.read },

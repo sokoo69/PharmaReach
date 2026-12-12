@@ -95,6 +95,10 @@ src/modules/reminders, queue "reminders", job schedulers registered by the worke
 
 src/modules/portal, route group (portal), permission distributor:portal (system role DISTRIBUTOR has only this and notification:read, so every company screen and API is closed to it; isPortalOnly() sends it to /portal). The distributor is always taken from the signed-in user's open DistributorUser link (requireDistributor), never from the request; no link, an ended link or an inactive distributor = FORBIDDEN not_linked. Depot staff choose "Delivered by" at dispatch (Order.distributorId, an active distributor of the order's depot, or the depot itself) and the distributor's users are notified. Portal: /portal (their dispatched and delivered orders, confirm delivery through the same completeDelivery() transaction as the depot), /portal/stock (batches in hand = dispatched to them and not delivered, plus units delivered this month; not the depot's stock), /portal/dues (pharmacies they deliver to, with today's due). Links are managed in the distributor dialog (distributor:manage, own depot only).
 
+## Marketing and accounts dashboards
+
+Both are company-wide, so they need org:national besides the read permissions of what they show (a nav item may ask for several permissions). /marketing (src/modules/marketing): per product and month, times detailed, doctors reached, positive responses, delivered sales; sample units allocated, given, held and still available (expired batches apart); literature links. Focus and literature are edited through PATCH /products/[id]/promotion, which never touches the price. /accounts (src/modules/accounts): every unpaid claim whatever its month, incentive payout status of the last six months with "mark as paid", attendance today and for the month.
+
 ## Files
 
 Photo proof and literature go to private storage (src/lib/storage: StorageDriver interface; "local" disk driver now, S3-compatible driver to add for multi-server). Store only the key + timestamp in DB; files are streamed through authenticated routes after the same access check as their record, never public URLs. Uploads are type-checked by magic bytes.

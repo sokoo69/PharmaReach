@@ -72,7 +72,9 @@
     "overview": "Sales overview",
     "portalOrders": "Deliveries",
     "portalStock": "My stock",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "marketing": "Marketing",
+    "accounts": "Accounts and HR"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -544,7 +546,8 @@
       "credit": "Set credit limit and status",
       "reimburse": "Mark reimbursed",
       "dispute": "Dispute",
-      "portal": "Use the distributor portal"
+      "portal": "Use the distributor portal",
+      "payout": "Mark paid out"
     }
   },
   "roles": {
@@ -2122,7 +2125,9 @@
       "period_frozen": "This month is frozen. Ask the National Sales Manager to reopen it.",
       "reason_required": "Give a reason for recalculating.",
       "wrong_status": "This was already decided. Refresh to see the latest.",
-      "noteMin": "Write at least {min} characters."
+      "noteMin": "Write at least {min} characters.",
+      "already_paid": "This month is already paid and can no longer change.",
+      "future_day": "The payment day cannot be in the future."
     },
     "myTitle": "My achievement",
     "prevMonth": "Previous month",
@@ -2206,7 +2211,9 @@
       "resolveTitle": "Resolve {name}'s dispute",
       "rejectTitle": "Reject {name}'s dispute",
       "response": "Response to the MPO",
-      "resolvedLine": "{name}: {note}"
+      "resolvedLine": "{name}: {note}",
+      "paid": "Paid",
+      "paidLine": "Paid by {name} on {when}. Reference: {reference}"
     },
     "dispute": {
       "yours": "Your dispute",
@@ -2221,7 +2228,8 @@
       "help": "Tell your manager what looks wrong (missing orders, wrong target…).",
       "reason": "What is wrong?",
       "submit": "Send"
-    }
+    },
+    "paidOn": "Paid on {when}"
   },
   "dashboards": {
     "liveTitle": "Live team",
@@ -2475,7 +2483,8 @@
         "rejected": "Your incentive policy proposal was rejected",
         "disputed": "{name} disputed their incentive for {month}",
         "dispute_resolved": "Your incentive dispute for {month} was accepted",
-        "dispute_rejected": "Your incentive dispute for {month} was rejected"
+        "dispute_rejected": "Your incentive dispute for {month} was rejected",
+        "paid": "Your incentive for {month} has been paid: ৳{total}"
       },
       "order": {
         "credit_hold": "Order {orderNo} from {pharmacy} (৳{total}) is over the credit limit and on hold",
@@ -2553,5 +2562,93 @@
       "not_linked": "Your account is not linked to an active distributor. Ask the company to add you.",
       "wrong_status": "This order was already delivered. Reload to see it."
     }
+  },
+  "marketing": {
+    "title": "Marketing overview",
+    "subtitle": "Focus products, literature and samples across the company.",
+    "month": "Month",
+    "loading": "Loading…",
+    "focusTitle": "Focus products",
+    "noFocus": "No focus products yet. Mark one in the list below.",
+    "product": "Product",
+    "detailed": "Times detailed",
+    "doctors": "Doctors reached",
+    "positive": "Positive response",
+    "soldQty": "Units sold",
+    "soldValue": "Sales value",
+    "salesHint": "Sales are delivered pharmacy orders, by order day.",
+    "literatureTitle": "Products and literature",
+    "literatureCount": "{count} of {total} products have literature",
+    "missingOnly": "Only without literature",
+    "literature": "Literature",
+    "open": "Open",
+    "missing": "No literature",
+    "focus": "Focus",
+    "edit": "Edit",
+    "editTitle": "Edit {name}",
+    "isFocus": "Focus product",
+    "url": "Literature link",
+    "urlHint": "Starts with http:// or https://. Leave empty to remove it.",
+    "urlInvalid": "Enter a valid link.",
+    "allSet": "Every product has literature.",
+    "samplesTitle": "Sample allocation",
+    "allocated": "Allocated",
+    "mpos": "MPOs",
+    "issued": "Given to doctors",
+    "held": "With MPOs now",
+    "available": "Can be allocated",
+    "expired": "Expired in store",
+    "noSamples": "No sample stock yet.",
+    "samplesHint": "Allocated and given are for the month; the rest is the stock right now.",
+    "allocate": "Go to samples",
+    "total": "Total"
+  },
+  "accounts": {
+    "title": "Accounts and HR",
+    "subtitle": "Claims to pay, incentive payouts and attendance across the company.",
+    "month": "Month",
+    "loading": "Loading…",
+    "payable": "Ready to pay",
+    "waiting": "Waiting for managers",
+    "reimbursed": "Paid this month",
+    "attendanceRate": "Attendance rate",
+    "claims": "{count, plural, one {# claim} other {# claims}}",
+    "rateHint": "{present} of {total} working days",
+    "expensesTitle": "Pending expenses",
+    "expensesHint": "All unpaid claims, from any month.",
+    "goExpenses": "Go to expenses",
+    "mpo": "MPO",
+    "oldest": "Oldest claim",
+    "noExpenses": "No unpaid claims.",
+    "payoutTitle": "Incentive payout",
+    "payoutHint": "The last six months. Only a frozen month can be paid.",
+    "people": "MPOs",
+    "total": "Total",
+    "status": "Status",
+    "disputes": "Open disputes",
+    "paid": "Paid",
+    "paidLine": "{when}, {reference}",
+    "toPay": "To pay",
+    "open": "Not frozen",
+    "nothing": "Nothing to pay",
+    "markPaid": "Mark as paid",
+    "payTitle": "Mark {month} as paid",
+    "payHelp": "{total} to {people, plural, one {# MPO} other {# MPOs}}. Once paid, the month cannot be reopened, and each MPO is told.",
+    "paidOnLabel": "Payment day",
+    "reference": "Payment reference",
+    "referenceInvalid": "Enter a reference (at least 2 characters).",
+    "attendanceTitle": "Attendance",
+    "today": "Today",
+    "monthTotals": "This month so far",
+    "present": "Present",
+    "late": "Late",
+    "onLeave": "On leave",
+    "absent": "Absent",
+    "absentees": "Most absent",
+    "absentDays": "{count, plural, one {# day} other {# days}}",
+    "noAbsentees": "Nobody was absent.",
+    "pendingLeave": "{count, plural, =0 {No leave requests waiting} one {# leave request waiting} other {# leave requests waiting}}",
+    "goAttendance": "Go to attendance",
+    "noPeople": "No field people today."
   }
 }

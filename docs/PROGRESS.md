@@ -38,7 +38,7 @@
 - [x] Notifications: bell with unread count, email and SMS providers, per-user preferences, BullMQ delivery; sent on approvals, decisions, orders and alerts
 - [x] Scheduled reminders (BullMQ): doctor birthday / anniversary to the MPO, pending approvals to managers, tour plan not submitted
 - [x] Distributor portal: orders handed over at dispatch, delivery confirmation, goods in hand, pharmacy dues; scoped to the linked distributor
-- [ ] Product manager and accounts dashboards
+- [x] Product manager and accounts dashboards
 - [ ] Billing, super admin, bn translations
 - [ ] Fake-visit detection, AI features
 - [ ] Tests, security, deploy

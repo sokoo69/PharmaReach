@@ -5,6 +5,7 @@ import type {
   DisputeStatus,
   LeaderboardRow,
   MpoDetail,
+  PayoutInput,
   PeriodDto,
   PolicyDto,
   ProposalDto,
@@ -78,6 +79,11 @@ export const incentivesApi = baseApi.injectEndpoints({
       transformResponse: unwrap<PeriodDto>,
       invalidatesTags: ["Incentive"],
     }),
+    payIncentivePeriod: build.mutation<PeriodDto, PayoutInput>({
+      query: (body) => ({ url: "incentives/period/payout", method: "POST", body }),
+      transformResponse: unwrap<PeriodDto>,
+      invalidatesTags: ["Incentive"],
+    }),
     calculateIncentives: build.mutation<CalcResult, { month: string; reason?: string | null }>({
       query: (body) => ({ url: "incentives/calculate", method: "POST", body }),
       transformResponse: unwrap<CalcResult>,
@@ -119,6 +125,7 @@ export const {
   useGetIncentivePeriodQuery,
   useFreezeIncentivePeriodMutation,
   useReopenIncentivePeriodMutation,
+  usePayIncentivePeriodMutation,
   useCalculateIncentivesMutation,
   useListIncentiveDisputesQuery,
   useCreateIncentiveDisputeMutation,

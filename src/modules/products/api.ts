@@ -1,5 +1,5 @@
 import { baseApi, type ApiEnvelope, type ApiMeta } from "@/store/api";
-import type { ProductDto, ProductInput } from "./schema";
+import type { ProductDto, ProductInput, PromotionInput } from "./schema";
 
 export type ProductListArgs = {
   page: number;
@@ -35,6 +35,11 @@ export const productsApi = baseApi.injectEndpoints({
       transformResponse: unwrap<ProductDto>,
       invalidatesTags: [LIST],
     }),
+    setPromotion: build.mutation<ProductDto, { id: string; body: PromotionInput }>({
+      query: ({ id, body }) => ({ url: `products/${id}/promotion`, method: "PATCH", body }),
+      transformResponse: unwrap<ProductDto>,
+      invalidatesTags: [LIST],
+    }),
     deleteProduct: build.mutation<null, string>({
       query: (id) => ({ url: `products/${id}`, method: "DELETE" }),
       invalidatesTags: [LIST],
@@ -47,4 +52,5 @@ export const {
   useCreateProductMutation,
   useUpdateProductMutation,
   useDeleteProductMutation,
+  useSetPromotionMutation,
 } = productsApi;

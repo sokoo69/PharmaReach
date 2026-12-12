@@ -99,6 +99,8 @@ export const baseApi = createApi({
     "Leave",
     "Sales",
     "Incentive",
+    "Marketing",
+    "Accounts",
   ],
   endpoints: () => ({}),
 });

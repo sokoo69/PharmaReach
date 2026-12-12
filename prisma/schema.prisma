@@ -271,6 +271,7 @@ model User {
   incentiveProposalDecisions IncentiveRuleProposal[]  @relation("IncentiveProposalDecider")
   incentivePeriodsFrozen     IncentivePeriod[]        @relation("IncentiveFreezer")
   incentivePeriodsReopened   IncentivePeriod[]        @relation("IncentiveReopener")
+  incentivePeriodsPaid       IncentivePeriod[]        @relation("IncentivePayer")
   incentiveRuns              IncentiveRun[]           @relation("IncentiveRunner")
   incentiveDisputes          IncentiveDispute[]       @relation("IncentiveDisputer")
   incentiveDisputesResolved  IncentiveDispute[]       @relation("IncentiveDisputeResolver")
@@ -1740,12 +1741,19 @@ model IncentivePeriod {
   reopenedById String?
   reopenedAt   DateTime?
   reopenReason String?
+  /// Set by Accounts once the frozen month's incentives are paid; the month then stays frozen.
+  paidById     String?
+  paidAt       DateTime?
+  /// Dhaka day of the payment and its voucher / bank / bKash reference.
+  paidOn       DateTime?             @db.Date
+  paymentRef   String?
   createdAt    DateTime              @default(now())
   updatedAt    DateTime              @updatedAt
 
   tenant     Tenant @relation(fields: [tenantId], references: [id])
   frozenBy   User?  @relation("IncentiveFreezer", fields: [frozenById], references: [id])
   reopenedBy User?  @relation("IncentiveReopener", fields: [reopenedById], references: [id])
+  paidBy     User?  @relation("IncentivePayer", fields: [paidById], references: [id])
 
   @@unique([tenantId, month])
 }

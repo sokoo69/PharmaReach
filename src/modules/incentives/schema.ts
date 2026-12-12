@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isIsoDay } from "@/lib/dates";
 import { TARGET_TYPES, type TargetType } from "@/modules/targets/schema";
 import type { IncentiveCalc } from "./rules";
 
@@ -59,6 +60,14 @@ export const decisionSchema = z
   .strict();
 
 export const reopenSchema = z.object({ month, reason }).strict();
+export const payoutSchema = z
+  .object({
+    month,
+    paidOn: z.string().refine(isIsoDay, { message: "invalid_date" }),
+    reference: z.string().trim().min(2).max(100),
+  })
+  .strict();
+export type PayoutInput = z.input<typeof payoutSchema>;
 export const freezeSchema = z.object({ month }).strict();
 export const disputeSchema = z.object({ month, reason }).strict();
 export const disputeDecisionSchema = z
@@ -138,6 +147,8 @@ export type PeriodDto = {
   reopenedBy: string | null;
   reopenedAt: string | null;
   reopenReason: string | null;
+  /** Paid out by Accounts; the month can no longer be reopened. */
+  paid: { on: string; reference: string; by: string } | null;
   runs: RunDto[];
   openDisputes: number;
 };
@@ -178,6 +189,8 @@ export type MpoDetail = {
   month: string;
   mpo: { id: string; name: string };
   periodStatus: "OPEN" | "FROZEN";
+  /** Day Accounts paid this month's incentives. */
+  paidOn: string | null;
   /** Latest dispute on the calculated result, if any. */
   dispute: DisputeDto | null;
   live: Breakdown | null;

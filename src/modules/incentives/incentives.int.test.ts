@@ -10,6 +10,7 @@ import { addDays, dhakaDate } from "@/lib/dates";
 import { db, unscopedDb } from "@/lib/db";
 import { PERMISSIONS, SYSTEM_ROLES } from "@/lib/permissions";
 import { runWithTenant } from "@/lib/tenant-context";
+import { accountsOverview } from "@/modules/accounts/service";
 import { assign } from "@/modules/assignments/service";
 import { orgNodeCreateSchema } from "@/modules/org/schema";
 import { createOrgNode } from "@/modules/org/service";
@@ -21,6 +22,7 @@ import {
   freezeMonth,
   getPeriod,
   listDisputes,
+  markPaid,
   reopenMonth,
   resolveDispute,
 } from "./periods";
@@ -167,6 +169,7 @@ afterAll(async () => {
   if (!tenantId) return;
   const w = { tenantId };
   for (const m of [
+    "expense",
     "incentiveDispute",
     "incentiveRun",
     "incentivePeriod",
@@ -358,5 +361,80 @@ describe("achievement and incentive", () => {
       [1, "A1", "1000.00", "500.00", 50, 1],
       [2, "A2", "1000.00", "0.00", 0, 1],
     ]);
+  });
+
+  it("Accounts pays a frozen month once; a paid month stays closed", async () => {
+    const pay = (paidOn: string, reference = "BANK-77") =>
+      inTenant(() => markPaid(hr, { month, paidOn, reference }, meta));
+    const today = dhakaDate(new Date());
+    expect(await reasonOf(pay(today))).toBe("not_frozen");
+    await inTenant(() => freezeMonth(hr, month, meta));
+    expect(await reasonOf(pay(addDays(today, 1)))).toBe("future_day");
+    expect(await pay(today)).toMatchObject({
+      status: "FROZEN",
+      paid: { on: today, reference: "BANK-77", by: "Accounts" },
+    });
+    expect(await reasonOf(pay(today))).toBe("already_paid");
+    expect(await reasonOf(inTenant(() => reopenMonth(nsm, month, "Too late now", meta)))).toBe(
+      "already_paid",
+    );
+    expect((await inTenant(() => mpoDetail(m1, month))).paidOn).toBe(today);
+    const told = await inTenant(() =>
+      db.notification.findMany({ where: { type: "incentive.paid" }, select: { userId: true } }),
+    );
+    expect(told.map((n) => n.userId).sort()).toEqual([m1.id, m2.id].sort());
+  });
+
+  it("the Accounts dashboard shows payouts and every unpaid claim, whatever its month", async () => {
+    const claim = (mpoId: string, d: string, status: "SUBMITTED" | "APPROVED" | "REIMBURSED") =>
+      db.expense.create({
+        data: {
+          mpoId,
+          day: new Date(`${d}T00:00:00Z`),
+          visits: 1,
+          km: "1",
+          outstation: false,
+          daAmount: "100",
+          taAmount: "0.50",
+          total: "100.50",
+          rates: {},
+          route: [],
+          status,
+          ...(status === "REIMBURSED" && {
+            reimbursedById: hr.id,
+            reimbursedAt: new Date(),
+            reimbursedOn: new Date(`${day}T00:00:00Z`),
+            reimbursementRef: "R-1",
+          }),
+        },
+      });
+    await inTenant(async () => {
+      await claim(m1.id, `${year - 1}-01-05`, "APPROVED");
+      await claim(m1.id, day, "SUBMITTED");
+      await claim(m2.id, day, "SUBMITTED");
+      await claim(m2.id, `${month}-11`, "REIMBURSED");
+    });
+    const o = await inTenant(() => accountsOverview(hr, month));
+    expect(o.expenses).toMatchObject({
+      payable: { count: 1, total: "100.50" },
+      waiting: { count: 2, total: "201.00" },
+      reimbursed: { count: 1, total: "100.50" },
+    });
+    expect(o.expenses.rows.map((r) => [r.mpo.id, r.oldestDay])).toEqual([
+      [m1.id, `${year - 1}-01-05`],
+      [m2.id, day],
+    ]);
+    expect(o.payouts).toHaveLength(6);
+    expect(o.payouts[0]).toMatchObject({
+      month,
+      status: "FROZEN",
+      people: 2,
+      total: "40.00",
+      paid: { reference: "BANK-77" },
+    });
+    // Nobody checked in: both MPOs were absent on every working day of last month.
+    expect(o.attendance.month).toMatchObject({ present: 0, late: 0, onLeave: 0 });
+    expect(o.attendance.ratePct).toBe(0);
+    expect(o.attendance.absentees).toHaveLength(2);
   });
 });

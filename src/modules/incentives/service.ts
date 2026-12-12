@@ -9,7 +9,7 @@
  */
 import type { SessionUser } from "@/lib/api";
 import { auditMany, type RequestMeta } from "@/lib/audit";
-import { addDays, dayToDate, dhakaDate, dhakaDayStart } from "@/lib/dates";
+import { addDays, dateToDay, dayToDate, dhakaDate, dhakaDayStart } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
@@ -317,10 +317,15 @@ export async function mpoDetail(
     row?.mpo ??
     result?.mpo ??
     (await db.user.findFirstOrThrow({ where: { id: mpoId }, select: { id: true, name: true } }));
+  const period = await db.incentivePeriod.findFirst({
+    where: { month },
+    select: { status: true, paidOn: true },
+  });
   return {
     month,
     mpo,
-    periodStatus: await periodStatus(month),
+    periodStatus: period?.status ?? "OPEN",
+    paidOn: period?.paidOn ? dateToDay(period.paidOn) : null,
     dispute: await latestDispute(mpoId, month),
     live: row ? await breakdownFor(row, live.rule, month) : null,
     result: result && {

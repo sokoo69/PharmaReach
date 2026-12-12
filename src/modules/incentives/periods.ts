@@ -5,7 +5,7 @@
  */
 import type { SessionUser } from "@/lib/api";
 import { audit, type RequestMeta } from "@/lib/audit";
-import { dhakaDate } from "@/lib/dates";
+import { dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
@@ -63,6 +63,9 @@ export async function getPeriod(month: string): Promise<PeriodDto> {
         frozenAt: true,
         reopenedAt: true,
         reopenReason: true,
+        paidOn: true,
+        paymentRef: true,
+        paidBy: { select: { name: true } },
         frozenBy: { select: { name: true } },
         reopenedBy: { select: { name: true } },
       },
@@ -82,6 +85,9 @@ export async function getPeriod(month: string): Promise<PeriodDto> {
     reopenedBy: p?.reopenedBy?.name ?? null,
     reopenedAt: p?.reopenedAt?.toISOString() ?? null,
     reopenReason: p?.reopenReason ?? null,
+    paid: p?.paidOn
+      ? { on: dateToDay(p.paidOn), reference: p.paymentRef ?? "", by: p.paidBy?.name ?? "" }
+      : null,
     runs: runs.map((r): RunDto => ({
       id: r.id,
       basis: r.basis as TargetType,
@@ -146,6 +152,7 @@ export async function reopenMonth(
     if (status !== "FROZEN") {
       throw new AppError("CONFLICT", "This month is not frozen", { reason: "not_frozen" });
     }
+    await assertUnpaid(tx, month);
     await tx.incentivePeriod.update({
       where: { tenantId_month: { tenantId: actor.tenantId, month } },
       data: {
@@ -163,6 +170,64 @@ export async function reopenMonth(
     before: { status: "FROZEN" },
     after: { status: "OPEN", reason },
   });
+  return getPeriod(month);
+}
+
+/** Money that went out cannot be changed by reopening or paying again. Call under lockPeriod. */
+async function assertUnpaid(tx: Tx, month: string): Promise<void> {
+  const p = await tx.incentivePeriod.findFirstOrThrow({
+    where: { month },
+    select: { paidOn: true },
+  });
+  if (p.paidOn) {
+    throw new AppError("CONFLICT", "This month is already paid", { reason: "already_paid" });
+  }
+}
+
+/** incentive:payout: the whole frozen month was paid out. Tells every MPO who gets something. */
+export async function markPaid(
+  actor: SessionUser,
+  data: { month: string; paidOn: string; reference: string },
+  meta: RequestMeta,
+): Promise<PeriodDto> {
+  const { month, paidOn, reference } = data;
+  if (paidOn > dhakaDate(new Date())) {
+    throw new AppError("VALIDATION", "Payment day is in the future", { reason: "future_day" });
+  }
+  await db.$transaction(async (tx) => {
+    const status = await lockPeriod(tx, month);
+    if (status !== "FROZEN") {
+      throw new AppError("CONFLICT", "Freeze the month before paying", { reason: "not_frozen" });
+    }
+    await assertUnpaid(tx, month);
+    await tx.incentivePeriod.update({
+      where: { tenantId_month: { tenantId: actor.tenantId, month } },
+      data: {
+        paidById: actor.id,
+        paidAt: new Date(),
+        paidOn: dayToDate(paidOn),
+        paymentRef: reference,
+      },
+    });
+  });
+  await audit(actor, meta, {
+    entity: "IncentivePeriod",
+    entityId: month,
+    action: "incentive.payout",
+    after: { paidOn, reference },
+  });
+  const results = await db.incentiveResult.findMany({
+    where: { month, amount: { gt: 0 } },
+    select: { mpoId: true, amount: true },
+  });
+  for (const r of results) {
+    await notify({
+      type: "incentive.paid",
+      to: [r.mpoId],
+      params: { month, total: r.amount.toFixed(2) },
+      actorId: actor.id,
+    });
+  }
   return getPeriod(month);
 }
 

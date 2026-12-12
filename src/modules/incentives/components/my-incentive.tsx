@@ -80,6 +80,15 @@ export function MyIncentive() {
                   {format.dateTime(new Date(data.result.calculatedAt), { dateStyle: "medium" })}
                 </p>
               )}
+              {data.result && data.paidOn && (
+                <p className="text-brand-700 text-xs font-medium">
+                  {t("paidOn", {
+                    when: format.dateTime(new Date(`${data.paidOn}T00:00:00+06:00`), {
+                      dateStyle: "medium",
+                    }),
+                  })}
+                </p>
+              )}
             </div>
           </div>
           {data.result && <DisputeBox month={month} detail={data} />}

@@ -10,6 +10,8 @@ import { apiErrorReason, useApiErrorMessage } from "@/store/use-api-error";
 const REASONS = [
   "already_frozen",
   "already_open",
+  "already_paid",
+  "future_day",
   "future_month",
   "month_not_over",
   "no_result",
