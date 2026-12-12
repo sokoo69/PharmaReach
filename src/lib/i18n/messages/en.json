@@ -75,7 +75,10 @@
     "notifications": "Notifications",
     "marketing": "Marketing",
     "accounts": "Accounts and HR",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "plans": "Plans",
+    "revenue": "Revenue",
+    "health": "System health"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -501,7 +504,8 @@
     "INTERNAL": "Something went wrong. Please try again.",
     "PLAN_FEATURE": "Your company's plan does not include this. An admin can upgrade on the Subscription page.",
     "PLAN_USERS": "Your plan has no room for more users. Disable someone or upgrade on the Subscription page.",
-    "PLAN_MPOS": "Your plan has no room for more MPOs. Disable one or upgrade on the Subscription page."
+    "PLAN_MPOS": "Your plan has no room for more MPOs. Disable one or upgrade on the Subscription page.",
+    "READ_ONLY": "You are looking at this company read-only, so nothing can be changed or exported."
   },
   "permissions": {
     "modules": {
@@ -1281,7 +1285,9 @@
       "slugTaken": "This short name is already used.",
       "email": "Enter a valid email.",
       "emailTaken": "This email already has an account."
-    }
+    },
+    "colPlan": "Plan",
+    "colMpos": "MPOs"
   },
   "dcrSamples": {
     "title": "Samples given",
@@ -2713,7 +2719,8 @@
       "PENDING": "The payment for {plan} is not confirmed yet.",
       "SUCCEEDED": "Payment received. {plan} is active.",
       "FAILED": "The payment for {plan} did not go through. Your plan has not changed.",
-      "REFUND_DUE": "This invoice was already paid. The second payment for {plan} will be refunded."
+      "REFUND_DUE": "This invoice was already paid. The second payment for {plan} will be refunded.",
+      "REFUNDED": "The payment for {plan} was sent back to you."
     },
     "invoicesTitle": "Invoices",
     "noInvoices": "No invoices yet.",
@@ -2743,6 +2750,174 @@
       "gateway_down": "The payment company did not answer. Try again in a moment.",
       "no_gateway": "Online payment is not set up yet.",
       "over_limit": "Your company has more people than this plan allows."
+    }
+  },
+  "impersonation": {
+    "title": "View {name}",
+    "help": "You will see this company's screens read-only for up to {minutes} minutes. The reason is written to the company's audit log, where its admins can read it.",
+    "reason": "Reason",
+    "reasonHint": "For example the support ticket and what you need to check.",
+    "reasonInvalid": "Write at least 5 characters.",
+    "start": "Start viewing",
+    "failed": "Could not open the company. Reload the page and try again.",
+    "banner": "Viewing {name}, read-only, until {time}.",
+    "exit": "Stop viewing"
+  },
+  "platform": {
+    "errors": {
+      "code_taken": "This code is already used.",
+      "free_plan": "The Free plan must stay free and available: companies without a paid plan use it.",
+      "past_day": "The last day has already passed.",
+      "price_needed": "Set a price above zero. Only the Free plan is free.",
+      "wrong_status": "This was already handled. Reload the page."
+    },
+    "plans": {
+      "title": "Plans",
+      "subtitle": "Prices, limits and features companies can buy.",
+      "name": "Plan",
+      "price": "Price per month",
+      "users": "Users",
+      "mpos": "MPOs",
+      "features": "Features",
+      "coreOnly": "Core only",
+      "companies": "Companies",
+      "status": "Status",
+      "active": "On sale",
+      "hidden": "Hidden",
+      "unlimited": "No limit",
+      "edit": "Edit",
+      "add": "Add plan",
+      "editTitle": "Edit {name}",
+      "codeHint": "Capital letters, numbers and _. It cannot be changed later.",
+      "priceHint": "In BDT. A new price applies to new invoices only.",
+      "limitHint": "Leave empty for no limit.",
+      "form": {
+        "code": "Code",
+        "name": "Name",
+        "priceMonthly": "Price per month",
+        "maxUsers": "Most users",
+        "maxMpos": "Most MPOs",
+        "isActive": "Companies can buy this plan"
+      },
+      "invalid": {
+        "code": "Start with a letter; use 2 to 30 capital letters, numbers or _.",
+        "name": "Enter 2 to 60 characters.",
+        "priceMonthly": "Enter an amount like 12000.",
+        "maxUsers": "Enter a whole number, or leave empty.",
+        "maxMpos": "Enter a whole number, or leave empty."
+      },
+      "affects": "{count, plural, one {# company uses this plan. New limits and features apply to it at once.} other {# companies use this plan. New limits and features apply to them at once.}}"
+    },
+    "tenant": {
+      "title": "Company",
+      "back": "All companies",
+      "loading": "Loading…",
+      "since": "{slug}, since {when}",
+      "viewAs": "View as this company",
+      "changePlan": "Change plan",
+      "until": "Until {when}.",
+      "noEnd": "No end date.",
+      "freeRules": "The Free plan's limits apply now.",
+      "limit": "of {max, number} allowed",
+      "noLimit": "No limit",
+      "users": "Users",
+      "mpos": "MPOs",
+      "visits": "Visits in 30 days",
+      "orders": "Orders in 30 days",
+      "last30": "All pharmacy orders",
+      "activeMpos": "{count, plural, one {by # MPO} other {by # MPOs}}",
+      "data": "{doctors, plural, one {# doctor} other {# doctors}}, {pharmacies, plural, one {# pharmacy} other {# pharmacies}}, {products, plural, one {# product} other {# products}}.",
+      "lastActivity": "Last change: {when}.",
+      "noActivity": "No changes yet.",
+      "viewsTitle": "Support views",
+      "noViews": "Nobody has viewed this company.",
+      "when": "When",
+      "admin": "Viewed by",
+      "reason": "Reason",
+      "changePlanTitle": "Change plan of {name}",
+      "changePlanHelp": "For a payment outside the app, an agreement or a longer trial. It replaces the current plan now; no invoice is made.",
+      "plan": "Plan",
+      "pickPlan": "Choose a plan",
+      "planInvalid": "Choose a plan.",
+      "lastDay": "Last day",
+      "lastDayHint": "Leave empty for no end date.",
+      "note": "Reason",
+      "reasonInvalid": "Write at least 5 characters."
+    },
+    "revenue": {
+      "title": "Revenue",
+      "subtitle": "Subscription payments from all companies.",
+      "thisMonth": "This month",
+      "paymentCount": "{count, plural, =0 {No payments} one {# payment} other {# payments}}",
+      "recurringNow": "Monthly recurring",
+      "recurringHint": "Monthly price of every plan being paid for now",
+      "year": "Last 12 months",
+      "plansTitle": "Companies by plan",
+      "plan": "Plan",
+      "companies": "Companies",
+      "paying": "Paying",
+      "recurring": "Per month",
+      "stateCount": "{state}: {count, number}",
+      "monthsTitle": "Payments by month",
+      "month": "Month",
+      "share": "Share of the best month",
+      "payments": "Payments",
+      "total": "Amount",
+      "refundsTitle": "Refunds to make",
+      "refundsHint": "These invoices were paid twice. Send the second payment back, then mark it here.",
+      "company": "Company",
+      "invoice": "Invoice",
+      "reference": "Reference",
+      "markRefunded": "Mark as refunded",
+      "refundHelp": "Confirm that {amount} was sent back to {name}.",
+      "refundNote": "Refund reference or note",
+      "refundNoteInvalid": "Write at least 3 characters."
+    },
+    "health": {
+      "title": "System health",
+      "subtitle": "Database, Redis, background jobs and errors.",
+      "checkedAt": "Checked {when}. Refreshes every 30 seconds.",
+      "refresh": "Refresh",
+      "database": "Database",
+      "redis": "Redis",
+      "up": "Up, {ms, number} ms",
+      "down": "Down",
+      "errors24h": "Errors in 24 hours",
+      "sources": {
+        "api": "API",
+        "page": "Pages",
+        "worker": "Worker"
+      },
+      "sourceCount": "{source}: {count, number}",
+      "failedWork": "Failed work in 24 hours",
+      "failedWorkNote": "Messages: {messages, number} · Imports: {imports, number} · Exports: {exports, number}",
+      "queuesTitle": "Background queues",
+      "queuesHint": "Failed and done jobs are kept for a few days, so those numbers are not totals.",
+      "queue": "Queue",
+      "queues": {
+        "imports": "CSV imports",
+        "exports": "Exports",
+        "notifications": "Emails and SMS",
+        "reminders": "Reminders",
+        "stock-alerts": "Stock alerts"
+      },
+      "waiting": "Waiting",
+      "active": "Running",
+      "delayed": "Scheduled",
+      "failed": "Failed",
+      "completed": "Done",
+      "workers": "Worker",
+      "running": "{count, plural, one {# running} other {# running}}",
+      "noWorker": "Not running",
+      "failedJobsTitle": "Latest failed jobs",
+      "noFailedJobs": "No failed jobs.",
+      "errorsTitle": "Latest errors",
+      "week": "{count, plural, one {# error} other {# errors}} in 7 days",
+      "noErrors": "No errors recorded.",
+      "errorsUnavailable": "Errors cannot be read while Redis is down.",
+      "when": "When",
+      "where": "Where",
+      "message": "Message"
     }
   }
 }

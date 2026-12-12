@@ -5,6 +5,7 @@ export type AppErrorCode =
   | "VALIDATION"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "READ_ONLY"
   | "PLAN_FEATURE"
   | "PLAN_USERS"
   | "PLAN_MPOS"
@@ -17,6 +18,8 @@ const STATUS: Record<AppErrorCode, number> = {
   VALIDATION: 400,
   CONFLICT: 409,
   RATE_LIMITED: 429,
+  // A platform admin looking at a company (src/modules/impersonation).
+  READ_ONLY: 403,
   // The company's subscription does not allow it.
   PLAN_FEATURE: 403,
   PLAN_USERS: 403,

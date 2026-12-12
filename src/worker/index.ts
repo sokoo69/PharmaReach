@@ -3,6 +3,7 @@
  * Each job carries its tenantId; handlers run inside runWithTenant so the scoped db client applies.
  */
 import { Worker } from "bullmq";
+import { recordError } from "@/lib/error-log";
 import {
   DELIVERY_SWEEP_EVERY_MS,
   notificationsQueue,
@@ -74,7 +75,10 @@ for (const [name, pattern] of Object.entries(REMINDER_SCHEDULES) as [ReminderJob
 }
 
 for (const w of workers) {
-  w.on("failed", (job, err) => console.error(`[worker] ${w.name} job ${job?.id} failed:`, err));
+  w.on("failed", (job, err) => {
+    console.error(`[worker] ${w.name} job ${job?.id} failed:`, err);
+    recordError("worker", w.name, err);
+  });
   w.on("completed", (job) => console.log(`[worker] ${w.name} job ${job.id} done`));
 }
 console.log(`[worker] listening on: ${workers.map((w) => w.name).join(", ")}`);

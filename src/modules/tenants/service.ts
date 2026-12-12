@@ -6,7 +6,8 @@ import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
 import { hashPassword } from "@/lib/password";
 import type { z } from "zod";
-import { TRIAL_DAYS } from "@/modules/billing/plans";
+import { countedMpos, countedUsers } from "@/modules/billing/access";
+import { subscriptionState, TRIAL_DAYS } from "@/modules/billing/plans";
 import { syncSystemRoles } from "./provision";
 import type {
   TenantCreated,
@@ -25,7 +26,11 @@ const tenantSelect = {
   slug: true,
   status: true,
   createdAt: true,
-  _count: { select: { users: { where: { deletedAt: null } } } },
+  subscriptions: {
+    where: { endDate: null },
+    select: { status: true, periodEnd: true, plan: { select: { name: true } } },
+  },
+  _count: { select: { users: { where: countedUsers } } },
 } as const;
 
 type TenantRow = {
@@ -34,15 +39,33 @@ type TenantRow = {
   slug: string;
   status: TenantStatus;
   createdAt: Date;
+  subscriptions: { status: string; periodEnd: Date | null; plan: { name: string } }[];
   _count: { users: number };
 };
 
-const toDto = (t: TenantRow): TenantDto => ({
+/** MPOs per company. */
+async function mpoCounts(tenantIds: string[]): Promise<Map<string, number>> {
+  const rows = await unscopedDb.user.groupBy({
+    by: ["tenantId"],
+    where: { ...countedMpos, tenantId: { in: tenantIds } },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((r) => [r.tenantId!, r._count._all]));
+}
+
+const toDto = (t: TenantRow, mpos: ReadonlyMap<string, number>): TenantDto => ({
   id: t.id,
   name: t.name,
   slug: t.slug,
   status: t.status,
   userCount: t._count.users,
+  mpoCount: mpos.get(t.id) ?? 0,
+  plan: t.subscriptions[0]
+    ? {
+        name: t.subscriptions[0].plan.name,
+        state: subscriptionState(t.subscriptions[0], new Date()),
+      }
+    : null,
   createdAt: t.createdAt.toISOString(),
 });
 
@@ -70,7 +93,8 @@ export async function listTenants(query: z.output<typeof tenantListQuerySchema>)
     }),
     unscopedDb.tenant.count({ where }),
   ]);
-  return { items: rows.map(toDto), total };
+  const mpos = await mpoCounts(rows.map((r) => r.id));
+  return { items: rows.map((r) => toDto(r, mpos)), total };
 }
 
 /**
@@ -158,7 +182,7 @@ export async function createTenant(
   });
 
   return {
-    tenant: toDto(created.tenant),
+    tenant: toDto(created.tenant, new Map()),
     admin: { email: input.admin.email, temporaryPassword },
   };
 }
@@ -175,7 +199,8 @@ export async function setTenantStatus(
     select: tenantSelect,
   });
   if (!before) throw new AppError("NOT_FOUND", "Tenant not found");
-  if (before.status === status) return toDto(before);
+  const mpos = await mpoCounts([id]);
+  if (before.status === status) return toDto(before, mpos);
 
   const after = await unscopedDb.tenant.update({
     where: { id },
@@ -190,5 +215,5 @@ export async function setTenantStatus(
     before: { status: before.status },
     after: { status: after.status },
   });
-  return toDto(after);
+  return toDto(after, mpos);
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Forbidden } from "@/components/layout/forbidden";
 import { requireSession } from "@/lib/auth";
 // The signed-in user's own row; super admins have no tenant, so this reads by id unscoped.
 import { unscopedDb } from "@/lib/db";
@@ -12,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SecurityPage() {
   const [session, t] = await Promise.all([requireSession(), getTranslations("security")]);
+  if (session.user.impersonation) return <Forbidden />;
   const user = await unscopedDb.user.findUniqueOrThrow({
     where: { id: session.user.id },
     select: { twoFactorEnabled: true, twoFactorBackupCodes: true },

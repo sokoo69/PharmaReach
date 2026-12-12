@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Search } from "lucide-react";
+import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -11,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
+import { STATE_TONE } from "@/modules/platform/components/common";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListTenantsQuery, useSetTenantStatusMutation } from "../api";
 import { TENANT_STATUSES, type TenantDto, type TenantStatus } from "../schema";
@@ -21,6 +23,7 @@ const PAGE_SIZE = 20;
 export function TenantsView() {
   const t = useTranslations("tenantsPage");
   const tCommon = useTranslations("common");
+  const tState = useTranslations("billing.state");
   const format = useFormatter();
   const errorMessage = useApiErrorMessage();
   const [search, setSearch] = useState("");
@@ -61,7 +64,12 @@ export function TenantsView() {
       header: t("colName"),
       cell: (x) => (
         <div>
-          <div className="font-medium text-slate-900">{x.name}</div>
+          <Link
+            href={`/super/tenants/${x.id}`}
+            className="text-brand-700 font-medium hover:underline"
+          >
+            {x.name}
+          </Link>
           <div className="font-mono text-xs text-slate-500">{x.slug}</div>
         </div>
       ),
@@ -73,7 +81,25 @@ export function TenantsView() {
         <Badge tone={x.status === "ACTIVE" ? "brand" : "danger"}>{t(`status.${x.status}`)}</Badge>
       ),
     },
-    { key: "users", header: t("colUsers"), align: "right", cell: (x) => x.userCount },
+    {
+      key: "plan",
+      header: t("colPlan"),
+      cell: (x) => (
+        <span className="flex flex-wrap items-center gap-2">
+          {x.plan?.name ?? tState("FREE")}
+          {x.plan && x.plan.state !== "ACTIVE" && (
+            <Badge tone={STATE_TONE[x.plan.state]}>{tState(x.plan.state)}</Badge>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "users",
+      header: t("colUsers"),
+      align: "right",
+      cell: (x) => format.number(x.userCount),
+    },
+    { key: "mpos", header: t("colMpos"), align: "right", cell: (x) => format.number(x.mpoCount) },
     {
       key: "created",
       header: t("colCreated"),

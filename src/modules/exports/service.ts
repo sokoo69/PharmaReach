@@ -74,6 +74,8 @@ export async function startExport(
   locale: string,
   meta: RequestMeta,
 ): Promise<StartResult> {
+  // A support view shows screens; taking the company's data out is not part of it.
+  if (viewer.impersonation) throw new AppError("READ_ONLY", "No exports in a support view");
   const exporter = requireExporter(viewer, key);
   await assertPlanAllows(exporter.permissions);
   const params = exporter.parse(raw);

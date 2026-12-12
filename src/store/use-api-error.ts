@@ -19,6 +19,7 @@ const KNOWN = [
   "VALIDATION",
   "CONFLICT",
   "RATE_LIMITED",
+  "READ_ONLY",
   "PLAN_FEATURE",
   "PLAN_USERS",
   "PLAN_MPOS",

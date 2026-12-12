@@ -99,6 +99,12 @@ src/modules/portal, route group (portal), permission distributor:portal (system 
 
 Both are company-wide, so they need org:national besides the read permissions of what they show (a nav item may ask for several permissions). /marketing (src/modules/marketing): per product and month, times detailed, doctors reached, positive responses, delivered sales; sample units allocated, given, held and still available (expired batches apart); literature links. Focus and literature are edited through PATCH /products/[id]/promotion, which never touches the price. /accounts (src/modules/accounts): every unpaid claim whatever its month, incentive payout status of the last six months with "mark as paid", attendance today and for the month.
 
+## Super admin panel
+
+src/modules/platform, pages /super/_, API /api/v1/super/_ (requireSuperAdmin). Plans (code FREE must stay free and on sale: companies without a plan use it), setting a company's plan by hand, revenue from paid invoices in Dhaka months, refunds to make, and system health: database, Redis, BullMQ queues, and errors. src/lib/error-log.ts counts errors per hour in Redis (API, pages through src/instrumentation.ts, worker), keeps the latest ones with personal data masked, and never throws.
+
+Looking at a company (src/modules/impersonation): the super admin gives a reason, which goes to the company's audit log, then sees its screens for 30 minutes. The JWT holds the stored session's id; freshClaims (src/lib/auth.ts) rebuilds the claims from that row, so the cookie can only point at a recorded, open session. claims.ts gives only the ":read" permissions and switches isSuperAdmin off; requirePermission also refuses every request that is not GET (READ_ONLY), and account settings and exports are closed.
+
 ## Subscription billing
 
 src/modules/billing, page /subscription (billing:manage). plans.ts holds the rules: PLAN_FEATURES maps a feature to the permissions it covers; a permission in no feature is in every plan. requirePermission refuses a permission whose feature the plan lacks (PLAN_FEATURE); requireSession drops such permissions so menus and pages hide them, and keeps all of them in heldPermissions for deciding which roles may be handed out. No subscription, an ended trial, or a month unpaid for more than 7 days = the Free plan's rules; nobody is removed.

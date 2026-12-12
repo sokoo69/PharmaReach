@@ -29,11 +29,15 @@ export async function setLocale(input: unknown): Promise<void> {
     data: { locale },
   });
   if (count) {
-    await audit({ id: user.id, tenantId: user.tenantId }, await getRequestMeta(), {
-      entity: "User",
-      entityId: user.id,
-      action: "user.locale",
-      after: { locale },
-    });
+    await audit(
+      { id: user.id, tenantId: user.impersonation ? null : user.tenantId },
+      await getRequestMeta(),
+      {
+        entity: "User",
+        entityId: user.id,
+        action: "user.locale",
+        after: { locale },
+      },
+    );
   }
 }

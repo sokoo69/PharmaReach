@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { listQuerySchema } from "@/lib/pagination";
+import type { SubscriptionState } from "@/modules/billing/plans";
 
 export const TENANT_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
@@ -45,6 +46,9 @@ export type TenantDto = {
   slug: string;
   status: TenantStatus;
   userCount: number;
+  mpoCount: number;
+  /** The open subscription; null = never had one (Free). */
+  plan: { name: string; state: SubscriptionState } | null;
   createdAt: string;
 };
 

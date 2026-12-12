@@ -6,6 +6,8 @@ import { deviceStatus } from "@/modules/devices/login";
 import { isDeviceBound } from "@/modules/devices/rules";
 import { assertPlanAllows } from "@/modules/billing/access";
 import { auth } from "./auth";
+import { isReadRequest } from "@/modules/impersonation/claims";
+import { recordError } from "./error-log";
 import { AppError } from "./errors";
 import type { Permission } from "./permissions";
 import { canAll } from "./rbac";
@@ -35,10 +37,11 @@ function fail(error: AppError): Response {
   return Response.json({ data: null, error: body }, { status: error.status });
 }
 
-function toAppError(err: unknown): AppError {
+function toAppError(err: unknown, req: NextRequest): AppError {
   if (err instanceof AppError) return err;
   if (err instanceof ZodError) return new AppError("VALIDATION", "Invalid input", err.issues);
   console.error("[api] unhandled error", err);
+  recordError("api", `${req.method} ${req.nextUrl.pathname}`, err);
   return new AppError("INTERNAL", "Something went wrong");
 }
 
@@ -70,6 +73,9 @@ export function requirePermission<P = Record<string, never>>(
       if (!tenantId || !canAll(session.user, required)) {
         throw new AppError("FORBIDDEN", "You do not have permission to do this");
       }
+      if (session.user.impersonation && !isReadRequest(req.method)) {
+        throw new AppError("READ_ONLY", "Read-only view of a company");
+      }
       // Field users: every request checks the device, so a remote lock takes effect at once.
       if (isDeviceBound(session.user)) {
         const status = await deviceStatus(session.user.id, session.user.deviceKey);
@@ -91,7 +97,7 @@ export function requirePermission<P = Record<string, never>>(
     } catch (err) {
       // Let Next.js handle its own control-flow errors (prerender bail-out, redirect, notFound).
       unstable_rethrow(err);
-      return fail(toAppError(err));
+      return fail(toAppError(err, req));
     }
   };
 }
@@ -118,7 +124,7 @@ export function requireSuperAdmin<P = Record<string, never>>(
       return await handler(req, { params, user: session.user, meta });
     } catch (err) {
       unstable_rethrow(err);
-      return fail(toAppError(err));
+      return fail(toAppError(err, req));
     }
   };
 }

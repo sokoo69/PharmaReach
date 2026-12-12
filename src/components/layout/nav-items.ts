@@ -1,4 +1,5 @@
 import {
+  Activity,
   Bell,
   CalendarCheck,
   Undo2,
@@ -121,6 +122,9 @@ export const ADMIN_NAV: readonly NavItem[] = [
 /** Platform owner (User.isSuperAdmin) navigation. */
 export const SUPER_NAV: readonly NavItem[] = [
   { href: "/super/tenants", labelKey: "tenants", icon: Building2 },
+  { href: "/super/plans", labelKey: "plans", icon: CreditCard },
+  { href: "/super/revenue", labelKey: "revenue", icon: BarChart3 },
+  { href: "/super/health", labelKey: "health", icon: Activity },
   { href: "/settings/security", labelKey: "security", icon: KeyRound },
 ];
 

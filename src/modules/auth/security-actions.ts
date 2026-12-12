@@ -1,7 +1,7 @@
 "use server";
 
 import { audit } from "@/lib/audit";
-import { requireSession } from "@/lib/auth";
+import { requireOwnSession } from "@/lib/auth";
 import { getRequestMeta } from "@/lib/request-meta";
 import { secondFactorCodeSchema } from "./schema";
 import {
@@ -14,7 +14,7 @@ import {
 
 /** Self-service: any signed-in user manages their own 2FA, so no permission beyond the session. */
 async function auditSelf(action: string, after?: Record<string, unknown>) {
-  const session = await requireSession();
+  const session = await requireOwnSession();
   await audit(session.user, await getRequestMeta(), {
     entity: "User",
     entityId: session.user.id,
@@ -26,7 +26,7 @@ async function auditSelf(action: string, after?: Record<string, unknown>) {
 export async function startTwoFactorSetupAction(): Promise<
   ManageResult<{ qrDataUrl: string; secret: string }>
 > {
-  const session = await requireSession();
+  const session = await requireOwnSession();
   const result = await startSetup(session.user.id);
   // The secret itself is never logged (redacted); only that setup started.
   if (result.ok) await auditSelf("user.2fa.setup_start");
@@ -34,7 +34,7 @@ export async function startTwoFactorSetupAction(): Promise<
 }
 
 export async function confirmTwoFactorSetupAction(code: unknown): Promise<ManageResult<string[]>> {
-  const session = await requireSession();
+  const session = await requireOwnSession();
   const parsed = secondFactorCodeSchema.safeParse(code);
   if (!parsed.success) return { ok: false, error: "invalid_code" };
   const result = await confirmSetup(session.user.id, parsed.data);
@@ -43,7 +43,7 @@ export async function confirmTwoFactorSetupAction(code: unknown): Promise<Manage
 }
 
 export async function disableTwoFactorAction(code: unknown): Promise<ManageResult<null>> {
-  const session = await requireSession();
+  const session = await requireOwnSession();
   const parsed = secondFactorCodeSchema.safeParse(code);
   if (!parsed.success) return { ok: false, error: "invalid_code" };
   const result = await disable(session.user.id, parsed.data);
@@ -52,7 +52,7 @@ export async function disableTwoFactorAction(code: unknown): Promise<ManageResul
 }
 
 export async function regenerateBackupCodesAction(code: unknown): Promise<ManageResult<string[]>> {
-  const session = await requireSession();
+  const session = await requireOwnSession();
   const parsed = secondFactorCodeSchema.safeParse(code);
   if (!parsed.success) return { ok: false, error: "invalid_code" };
   const result = await regenerateBackupCodes(session.user.id, parsed.data);

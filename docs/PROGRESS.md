@@ -40,6 +40,7 @@
 - [x] Distributor portal: orders handed over at dispatch, delivery confirmation, goods in hand, pharmacy dues; scoped to the linked distributor
 - [x] Product manager and accounts dashboards
 - [x] Subscription billing: plan limits, payments (stub gateway), invoices
-- [ ] Super admin panel, bn translations
+- [x] Super admin panel: plans, company usage, revenue, system health, read-only company view
+- [ ] Full bn translations
 - [ ] Fake-visit detection, AI features
 - [ ] Tests, security, deploy

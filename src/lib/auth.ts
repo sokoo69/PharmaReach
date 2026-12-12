@@ -1,5 +1,6 @@
 import { cache } from "react";
 import NextAuth, { CredentialsSignin } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import {
@@ -21,6 +22,8 @@ import {
 } from "@/modules/auth/service/login";
 import { verifyLoginOtp } from "@/modules/auth/service/otp";
 import { permissionsInPlan } from "@/modules/billing/access";
+import { endIfExpired, impersonate } from "@/modules/impersonation/claims";
+import { activeImpersonation } from "@/modules/impersonation/service";
 import { audit } from "./audit";
 import { authConfig } from "./auth.config";
 // Auth runs before a tenant is known, so it reads users with the unscoped client.
@@ -70,6 +73,20 @@ async function deviceStillActive(claims: {
   return (await deviceStatus(claims.userId, claims.deviceKey)) === "ACTIVE";
 }
 
+/**
+ * The user's claims from the DB, or null to sign them out. With a support session id, a platform
+ * super admin gets the read-only view of that company instead, as long as it is still open.
+ */
+async function freshClaims(token: JWT, impersonationId: string | null): Promise<JWT | null> {
+  const access = await loadUserAccess(token.userId);
+  if (!access || !(await deviceStillActive({ ...access.claims, deviceKey: token.deviceKey })))
+    return null;
+  const own: JWT = { ...token, ...access.claims, loadedAt: Date.now(), impersonation: null };
+  if (!impersonationId || !access.claims.isSuperAdmin) return own;
+  const view = await activeImpersonation(impersonationId, token.userId);
+  return view ? impersonate(own, view) : own;
+}
+
 /** Turns a first-factor success into an Auth.js user, or the 2FA / denied errors. */
 async function finishFirstFactor(userId: string, method: LoginMethod): Promise<AuthorizedUser> {
   const result = await beginLogin(userId, method);
@@ -116,7 +133,7 @@ async function findGoogleUser(googleId: string, email: string) {
   return { id: linked.id };
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   pages: { signIn: "/login", error: "/login" },
   providers: [
@@ -196,7 +213,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (result.status !== "ok") return `/login?code=${result.status}`;
       return true;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token: current, user, account, trigger, session }) {
+      const token = endIfExpired(current, Date.now());
       if (account?.provider === "google") {
         const linked = await unscopedDb.user.findUnique({
           where: { googleId: account.providerAccountId },
@@ -228,14 +246,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           deviceKey: user.deviceKey ?? null,
         };
       }
+      // The browser can trigger an update too, so only our own field is read, and freshClaims
+      // checks it against the stored, audited support session.
+      if (trigger === "update") {
+        const id = (session as { impersonationId?: unknown } | undefined)?.impersonationId;
+        if (id !== null && typeof id !== "string") return token;
+        return freshClaims(token, id);
+      }
       if (Date.now() - token.loadedAt < CLAIMS_TTL_MS) return token;
 
       // Pick up role changes; sign out users who were disabled, deleted or lost their tenant.
       // Also signs out field users whose device was locked or replaced.
-      const access = await loadUserAccess(token.userId);
-      if (!access || !(await deviceStillActive({ ...access.claims, deviceKey: token.deviceKey })))
-        return null;
-      return { ...token, ...access.claims, loadedAt: Date.now() };
+      return freshClaims(token, token.impersonation?.id ?? null);
     },
   },
 });
@@ -259,4 +281,11 @@ export async function requireSession() {
   const permissions =
     user.tenantId && held.length ? await visiblePermissions(user.tenantId, held.join(",")) : held;
   return { ...session, user: { ...user, permissions, heldPermissions: held } };
+}
+
+/** For changes to the user's own account: not while looking at a company. */
+export async function requireOwnSession() {
+  const session = await requireSession();
+  if (session.user.impersonation) throw new Error("READ_ONLY");
+  return session;
 }

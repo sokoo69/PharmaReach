@@ -1,5 +1,6 @@
 import type { NextAuthConfig } from "next-auth";
 import { PENDING_2FA_COOKIE } from "@/modules/auth/constants";
+import { endIfExpired } from "@/modules/impersonation/claims";
 
 /** Paths reachable without a session. */
 const PUBLIC_PATHS = ["/login"];
@@ -58,6 +59,7 @@ export const authConfig = {
       login.searchParams.set("callbackUrl", pathname + search);
       return Response.redirect(login);
     },
+    jwt: ({ token }) => endIfExpired(token, Date.now()),
     // Copy token claims into the session (no DB access here).
     session({ session, token }) {
       session.user.id = token.userId;
@@ -66,6 +68,7 @@ export const authConfig = {
       session.user.permissions = token.permissions;
       session.user.isSuperAdmin = token.isSuperAdmin;
       session.user.deviceKey = token.deviceKey ?? null;
+      session.user.impersonation = token.impersonation ?? null;
       return session;
     },
   },

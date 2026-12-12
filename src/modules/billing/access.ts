@@ -1,9 +1,10 @@
 /**
  * The company's plan where it matters: which permissions work, and how many people fit.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { PERMS, type Permission } from "@/lib/permissions";
+import { PERMS } from "@/lib/permissions";
 import { getTenantId, runWithTenant } from "@/lib/tenant-context";
 import {
   brokenLimit,
@@ -103,30 +104,33 @@ export async function permissionsInPlan(
   });
 }
 
+/** Users who count against the plan. */
+export const countedUsers = {
+  deletedAt: null,
+  status: { not: "DISABLED" },
+} as const satisfies Prisma.UserWhereInput;
+
+/** Of those, the MPOs. */
+export const countedMpos = {
+  ...countedUsers,
+  userRoles: {
+    some: {
+      role: {
+        deletedAt: null,
+        OR: [
+          { key: "MPO" },
+          { isSystem: false, permissions: { some: { permission: PERMS.dcr.create } } },
+        ],
+      },
+    },
+  },
+} satisfies Prisma.UserWhereInput;
+
 /** Everyone not disabled; MPOs hold the MPO role or a custom role that records visits. */
 export async function usage(client: Client = db): Promise<Usage> {
-  const people = { deletedAt: null, status: { not: "DISABLED" as const } };
   const [users, mpos] = await Promise.all([
-    client.user.count({ where: people }),
-    client.user.count({
-      where: {
-        ...people,
-        userRoles: {
-          some: {
-            role: {
-              deletedAt: null,
-              OR: [
-                { key: "MPO" },
-                {
-                  isSystem: false,
-                  permissions: { some: { permission: PERMS.dcr.create satisfies Permission } },
-                },
-              ],
-            },
-          },
-        },
-      },
-    }),
+    client.user.count({ where: countedUsers }),
+    client.user.count({ where: countedMpos }),
   ]);
   return { users, mpos };
 }

@@ -54,5 +54,5 @@ export type InvoiceDto = {
 };
 
 export type CheckoutResult = { reference: string; redirectUrl: string };
-export type PaymentStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "REFUND_DUE";
+export type PaymentStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "REFUND_DUE" | "REFUNDED";
 export type PaymentResult = { reference: string; status: PaymentStatus; planName: string };

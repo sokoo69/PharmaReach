@@ -111,6 +111,7 @@ model Tenant {
   subscriptions           Subscription[]
   invoices                Invoice[]
   billingPayments         BillingPayment[]
+  impersonations          ImpersonationSession[]
   users                   User[]
   roles                   Role[]
   rolePermissions         RolePermission[]
@@ -230,6 +231,7 @@ enum BillingPaymentStatus {
   FAILED
   /// Money received for an invoice that was already paid: give it back.
   REFUND_DUE
+  REFUNDED
 }
 
 /// What a company owes the platform for one month of a plan (amounts are a snapshot).
@@ -279,6 +281,24 @@ model BillingPayment {
 
   @@index([tenantId, invoiceId])
   @@index([status, createdAt])
+}
+
+/// A platform super admin looking at one company's screens, read-only, for support. Created before
+/// the session may see anything; start and end are also in the company's audit log.
+model ImpersonationSession {
+  id        String    @id @default(cuid())
+  tenantId  String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  adminId   String
+  reason    String
+  startedAt DateTime  @default(now())
+  expiresAt DateTime
+  endedAt   DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  admin  User   @relation("Impersonator", fields: [adminId], references: [id])
+
+  @@index([tenantId, startedAt])
+  @@index([adminId, startedAt])
 }
 
 /// tenantId is null only for platform super admins (isSuperAdmin = true).
@@ -351,6 +371,7 @@ model User {
   incentivePeriodsFrozen     IncentivePeriod[]        @relation("IncentiveFreezer")
   incentivePeriodsReopened   IncentivePeriod[]        @relation("IncentiveReopener")
   invoicesCreated            Invoice[]                @relation("InvoiceCreator")
+  impersonations             ImpersonationSession[]   @relation("Impersonator")
   incentivePeriodsPaid       IncentivePeriod[]        @relation("IncentivePayer")
   incentiveRuns              IncentiveRun[]           @relation("IncentiveRunner")
   incentiveDisputes          IncentiveDispute[]       @relation("IncentiveDisputer")
