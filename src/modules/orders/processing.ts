@@ -14,6 +14,8 @@ import { can } from "@/lib/rbac";
 import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import { depotInScope, getDepotScope } from "@/modules/depots/scope";
+import { notify } from "@/modules/notifications/notify";
+import { depotStaff } from "@/modules/notifications/recipients";
 import { allocateFefo, canDo, checkApproval, fromPaisa, toPaisa, type OrderAction } from "./rules";
 import type {
   DispatchPreview,
@@ -35,7 +37,16 @@ const OPEN_APPROVED = ["CONFIRMED", "DISPATCHED"] as const;
 async function findForAction(user: SessionUser, id: string, action: OrderAction) {
   const order = await db.order.findFirst({
     where: { AND: [{ id }, await visibleWhere(user)] },
-    select: { id: true, orderNo: true, status: true, depotId: true, pharmacyId: true, total: true },
+    select: {
+      id: true,
+      orderNo: true,
+      status: true,
+      depotId: true,
+      pharmacyId: true,
+      mpoId: true,
+      total: true,
+      pharmacy: { select: { name: true } },
+    },
   });
   if (!order) throw new AppError("NOT_FOUND", "Order not found");
   if (action === "dispatch" || action === "deliver") {
@@ -46,6 +57,23 @@ async function findForAction(user: SessionUser, id: string, action: OrderAction)
     }
   }
   return order;
+}
+
+/** Tells the MPO who took the order (and the depot, when it has to act next). */
+function tell(
+  user: SessionUser,
+  order: Awaited<ReturnType<typeof findForAction>>,
+  type: "order.approved" | "order.rejected" | "order.dispatched" | "order.delivered",
+) {
+  return notify({
+    type,
+    to: async () => [
+      order.mpoId,
+      ...(type === "order.approved" ? await depotStaff(order.depotId) : []),
+    ],
+    params: { orderNo: order.orderNo, pharmacy: order.pharmacy.name },
+    actorId: user.id,
+  });
 }
 
 /**
@@ -130,6 +158,7 @@ export async function approveOrder(
     before: { status: result.from },
     after: { status: "CONFIRMED", creditOverride: result.overLimit, note: data.note },
   });
+  await tell(user, order, "order.approved");
   return getOrder(user, order.id);
 }
 
@@ -153,6 +182,7 @@ export async function rejectOrder(
     before: { status: from },
     after: { status: "REJECTED", reason: data.reason },
   });
+  await tell(user, order, "order.rejected");
   return getOrder(user, order.id);
 }
 
@@ -280,6 +310,7 @@ export async function dispatchOrder(
     before: { status: "CONFIRMED" },
     after: { status: "DISPATCHED", picks, note: data.note },
   });
+  await tell(user, order, "order.dispatched");
   return getOrder(user, order.id);
 }
 
@@ -312,6 +343,7 @@ export async function deliverOrder(
     before: { status: "DISPATCHED", pharmacyDue: due.before },
     after: { status: "DELIVERED", pharmacyDue: due.after, receivedBy: data.receivedBy },
   });
+  await tell(user, order, "order.delivered");
   return getOrder(user, order.id);
 }
 

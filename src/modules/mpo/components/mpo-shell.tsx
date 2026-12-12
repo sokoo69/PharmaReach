@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import { useOnline } from "@/lib/offline/hooks";
 import { flush, setOnApplied, watchCounts } from "@/lib/offline/engine";
 import { syncOffline } from "@/lib/offline/sync";
+import { NotificationBell } from "@/modules/notifications/components/notification-bell";
 import { baseApi } from "@/store/api";
 import { useAppDispatch } from "@/store/hooks";
 import { SyncChip } from "./sync-chip";
@@ -63,11 +64,13 @@ function OfflineBanner() {
 export function MpoShell({
   appName,
   userId,
+  bell,
   children,
 }: {
   appName: string;
   /** Signed-in user: only their queued writes are sent. */
   userId: string;
+  bell: boolean;
   children: ReactNode;
 }) {
   return (
@@ -78,6 +81,7 @@ export function MpoShell({
           <div className="mx-auto flex h-14 max-w-lg items-center px-4">
             <span className="flex-1 text-lg font-semibold">{appName}</span>
             <SyncChip />
+            {bell && <NotificationBell app="m" />}
           </div>
           <OfflineBanner />
         </header>

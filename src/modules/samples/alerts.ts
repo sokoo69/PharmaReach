@@ -7,10 +7,17 @@ import { getTenantId } from "@/lib/tenant-context";
 import type { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import type { CompanySettings } from "@/modules/settings/schema";
+import { notify } from "@/modules/notifications/notify";
+import { managerOf } from "@/modules/notifications/recipients";
 import { monthRange } from "./issue";
 import { doctorAlertThreshold, isDoctorExcess } from "./reconcile-rules";
 import type { SampleAlertDto, SampleAlertStatus } from "./schema";
 import { mpoIdsInScope } from "./service";
+
+const doctorName = async (id: string) =>
+  (await db.doctor.findFirst({ where: { id }, select: { name: true } }))?.name ?? "";
+const mpoName = async (id: string) =>
+  (await db.user.findFirst({ where: { id }, select: { name: true } }))?.name ?? "";
 
 /**
  * After samples were issued on a visit: if the doctor's month total (all MPOs) reached the alert
@@ -45,6 +52,13 @@ export async function raiseDoctorExcess(
     },
     update: { qty: total, threshold, mpoId },
   });
+  await notify({
+    type: "sample.doctor_excess",
+    to: async () => [await managerOf(mpoId)],
+    params: { doctor: await doctorName(doctorId), month, qty: total },
+    // Later issues in the month update the alert; the manager hears about it once.
+    dedupeKey: `sample.doctor_excess:${doctorId}:${month}`,
+  });
 }
 
 /** STOCK_MISMATCH for a submitted count (once per count; a resubmission updates it). */
@@ -66,6 +80,12 @@ export async function raiseStockMismatch(
       threshold,
     },
     update: { qty: mismatch, threshold, status: "OPEN", resolvedAt: null, resolvedById: null },
+  });
+  await notify({
+    type: "sample.stock_mismatch",
+    to: async () => [await managerOf(count.mpoId)],
+    params: { name: await mpoName(count.mpoId), month: count.month, qty: mismatch },
+    dedupeKey: `sample.stock_mismatch:${count.id}:${mismatch}`,
   });
 }
 

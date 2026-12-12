@@ -6,6 +6,7 @@ import { AppError } from "@/lib/errors";
 import type { Prisma } from "@/generated/prisma/client";
 import { getCompanySettings } from "@/modules/settings/service";
 import { findApprover } from "@/modules/tour-plans/approver";
+import { notify } from "@/modules/notifications/notify";
 import { raiseStockMismatch } from "./alerts";
 import { checkCount, isStockMismatch, lineDiff, totalMismatch } from "./reconcile-rules";
 import type { CountLineDto, MyCountScreen, SampleCountDto, countInputSchema } from "./schema";
@@ -176,6 +177,12 @@ export async function submitCount(
       })),
     },
   });
+  await notify({
+    type: "sample_count.submitted",
+    to: [approverId],
+    params: { name: user.name ?? "", month },
+    actorId: user.id,
+  });
   if (isStockMismatch(dto.lines, settings.sampleAlertMismatchUnits)) {
     await raiseStockMismatch(
       { id, mpoId: user.id, month },
@@ -256,5 +263,12 @@ export async function decideCount(
     before: { status: "SUBMITTED" },
     after: { status, note, adjusted },
   });
-  return toDto(await db.sampleCount.findFirstOrThrow({ where: { id }, select: countSelect }));
+  const dto = toDto(await db.sampleCount.findFirstOrThrow({ where: { id }, select: countSelect }));
+  await notify({
+    type: status === "APPROVED" ? "sample_count.approved" : "sample_count.rejected",
+    to: [dto.mpo.id],
+    params: { month: dto.month },
+    actorId: user.id,
+  });
+  return dto;
 }

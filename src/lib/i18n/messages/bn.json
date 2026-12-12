@@ -2370,5 +2370,113 @@
     "dismiss": "বন্ধ",
     "generated": "তৈরি",
     "page": "পৃষ্ঠা"
+  },
+  "notifications": {
+    "title": "নোটিফিকেশন",
+    "bell": "নোটিফিকেশন, {count, plural, =0 {অপঠিত নেই} other {#টি অপঠিত}}",
+    "many": "৯৯+",
+    "empty": "এখনো কিছু নেই",
+    "loadError": "নোটিফিকেশন আনা যায়নি",
+    "seeAll": "সব দেখুন",
+    "markAll": "সব পঠিত করুন",
+    "unreadMark": "অপঠিত:",
+    "unknown": "নতুন নোটিফিকেশন",
+    "tabs": {
+      "all": "সব",
+      "unread": "অপঠিত",
+      "preferences": "পছন্দ"
+    },
+    "preferences": "নোটিফিকেশনের পছন্দ",
+    "category": "বিষয়",
+    "channels": {
+      "inApp": "অ্যাপে",
+      "email": "ইমেইল",
+      "sms": "এসএমএস"
+    },
+    "toggle": "{category}: {channel}",
+    "destinations": "ইমেইল: {email} · এসএমএস: {phone}",
+    "notSet": "দেওয়া নেই",
+    "saved": "সংরক্ষণ হয়েছে",
+    "categories": {
+      "APPROVAL": {
+        "name": "আমার অনুমোদনের অপেক্ষায়",
+        "hint": "প্রতিটি অনুরোধ আসার সঙ্গে সঙ্গে"
+      },
+      "DECISION": {
+        "name": "আমার অনুরোধের সিদ্ধান্ত",
+        "hint": "ট্যুর প্ল্যান, ছুটি, খরচ, ফেরত, ইনসেনটিভ"
+      },
+      "ORDER": {
+        "name": "অর্ডার",
+        "hint": "নতুন অর্ডার ও তার অগ্রগতি"
+      },
+      "ALERT": {
+        "name": "সতর্কতা",
+        "hint": "স্টক কমে যাওয়া বা মেয়াদ শেষ হওয়া, অস্বাভাবিক স্যাম্পল ব্যবহার"
+      },
+      "REMINDER": {
+        "name": "রিমাইন্ডার",
+        "hint": "ডাক্তারের জন্মদিন, বাকি অনুমোদন, ট্যুর প্ল্যান জমা"
+      }
+    },
+    "email": {
+      "subject": "ফার্মারিচ: {text}",
+      "footer": "কোন ইমেইল পাবেন তা ফার্মারিচে নোটিফিকেশন > পছন্দ থেকে বদলাতে পারেন।"
+    },
+    "sms": "ফার্মারিচ: {text}",
+    "types": {
+      "tourplan": {
+        "submitted": "{name} {month}-এর ট্যুর প্ল্যান জমা দিয়েছেন",
+        "approved": "আপনার {month}-এর ট্যুর প্ল্যান অনুমোদিত হয়েছে",
+        "rejected": "আপনার {month}-এর ট্যুর প্ল্যান সংশোধনের জন্য ফেরত এসেছে"
+      },
+      "expense": {
+        "submitted": "{name} {day}-এর জন্য ৳{total} খরচ জমা দিয়েছেন",
+        "approved": "আপনার {day}-এর খরচ (৳{total}) অনুমোদিত হয়েছে",
+        "rejected": "আপনার {day}-এর খরচ (৳{total}) বাতিল হয়েছে",
+        "reimbursed": "আপনার {month}-এর খরচের ৳{total} পরিশোধ করা হয়েছে"
+      },
+      "leave": {
+        "requested": "{name} {from} থেকে {to} পর্যন্ত ({days} দিন) ছুটি চেয়েছেন",
+        "approved": "আপনার {from} থেকে {to} পর্যন্ত ছুটি অনুমোদিত হয়েছে",
+        "rejected": "আপনার {from} থেকে {to} পর্যন্ত ছুটি নামঞ্জুর হয়েছে"
+      },
+      "sample_count": {
+        "submitted": "{name} {month}-এর স্যাম্পল গণনা জমা দিয়েছেন",
+        "approved": "আপনার {month}-এর স্যাম্পল গণনা অনুমোদিত হয়েছে",
+        "rejected": "আপনার {month}-এর স্যাম্পল গণনা বাতিল হয়েছে"
+      },
+      "return": {
+        "created": "{pharmacy}-এর ফেরত {claimNo} (৳{amount}) সিদ্ধান্তের অপেক্ষায়",
+        "approved": "{pharmacy}-এর ফেরত {claimNo} অনুমোদিত হয়েছে",
+        "rejected": "{pharmacy}-এর ফেরত {claimNo} বাতিল হয়েছে"
+      },
+      "incentive": {
+        "proposed": "{name} নতুন ইনসেনটিভ নীতি প্রস্তাব করেছেন",
+        "approved": "আপনার ইনসেনটিভ নীতির প্রস্তাব অনুমোদিত হয়েছে",
+        "rejected": "আপনার ইনসেনটিভ নীতির প্রস্তাব বাতিল হয়েছে",
+        "disputed": "{name} {month}-এর ইনসেনটিভ নিয়ে আপত্তি জানিয়েছেন",
+        "dispute_resolved": "আপনার {month}-এর ইনসেনটিভ আপত্তি গৃহীত হয়েছে",
+        "dispute_rejected": "আপনার {month}-এর ইনসেনটিভ আপত্তি বাতিল হয়েছে"
+      },
+      "order": {
+        "credit_hold": "{pharmacy}-এর অর্ডার {orderNo} (৳{total}) ক্রেডিট সীমা ছাড়িয়েছে, আটকে আছে",
+        "created": "{pharmacy}-এর নতুন অর্ডার {orderNo} (৳{total})",
+        "approved": "{pharmacy}-এর অর্ডার {orderNo} অনুমোদিত হয়েছে",
+        "rejected": "{pharmacy}-এর অর্ডার {orderNo} বাতিল হয়েছে",
+        "dispatched": "{pharmacy}-এর অর্ডার {orderNo} পাঠানো হয়েছে",
+        "delivered": "অর্ডার {orderNo} {pharmacy}-তে পৌঁছে দেওয়া হয়েছে"
+      },
+      "device": {
+        "requested": "{name} নতুন ডিভাইস থেকে সাইন ইন করতে চান"
+      },
+      "stock": {
+        "raised": "{depot}-এ {count}টি নতুন স্টক সতর্কতা"
+      },
+      "sample": {
+        "doctor_excess": "{doctor} {month}-এ {qty}টি স্যাম্পল পেয়েছেন, যা সীমার কাছাকাছি বা বেশি",
+        "stock_mismatch": "{name}-এর {month}-এর স্যাম্পল গণনায় {qty} ইউনিট গরমিল"
+      }
+    }
   }
 }

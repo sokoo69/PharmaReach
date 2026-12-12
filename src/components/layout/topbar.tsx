@@ -4,11 +4,19 @@ import { Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "@/modules/auth/components/logout-button";
+import { NotificationBell } from "@/modules/notifications/components/notification-bell";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { toggleSidebar } from "@/store/ui-slice";
 import { LocaleSwitcher } from "./locale-switcher";
 
-export function Topbar({ userLabel }: { userLabel?: string | null }) {
+export function Topbar({
+  userLabel,
+  bell = false,
+}: {
+  userLabel?: string | null;
+  /** Company users with notification:read (platform admins have no notifications). */
+  bell?: boolean;
+}) {
   const t = useTranslations("nav");
   const open = useAppSelector((s) => s.ui.sidebarOpen);
   const dispatch = useAppDispatch();
@@ -27,6 +35,7 @@ export function Topbar({ userLabel }: { userLabel?: string | null }) {
         <Menu className="size-5" aria-hidden />
       </Button>
       <div className="flex-1" />
+      {bell && <NotificationBell app="web" />}
       <LocaleSwitcher />
       {userLabel && (
         <span className="hidden max-w-48 truncate text-sm text-slate-600 sm:inline">

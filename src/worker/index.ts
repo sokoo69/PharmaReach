@@ -4,16 +4,20 @@
  */
 import { Worker } from "bullmq";
 import {
+  DELIVERY_SWEEP_EVERY_MS,
+  notificationsQueue,
   QUEUES,
   redisConnection,
   STOCK_ALERTS_SCHEDULE,
   stockAlertsQueue,
   type ExportJobData,
   type ImportJobData,
+  type NotificationJobData,
   type StockAlertJobData,
 } from "@/lib/queue";
 import { processExport } from "@/modules/exports/service";
 import { processImport } from "@/modules/imports/processor";
+import { processDelivery, sweepDeliveries } from "@/modules/notifications/delivery";
 import { runStockAlertsForAll } from "@/modules/stock-alerts/service";
 
 const workers = [
@@ -26,6 +30,14 @@ const workers = [
     connection: redisConnection(true),
     concurrency: 2,
   }),
+  new Worker<NotificationJobData>(
+    QUEUES.notifications,
+    async (job) => {
+      if (job.name === "sweep") return void (await sweepDeliveries());
+      return processDelivery(job.data, job.attemptsMade + 1 >= (job.opts.attempts ?? 1));
+    },
+    { connection: redisConnection(true), concurrency: 5 },
+  ),
   new Worker<StockAlertJobData>(
     QUEUES.stockAlerts,
     (job) => runStockAlertsForAll(job.data.tenantId),
@@ -39,6 +51,14 @@ void stockAlertsQueue()
   .then(() => console.log("[worker] stock alerts scheduled daily at 07:00 Asia/Dhaka"))
   .catch((err) => console.error("[worker] could not schedule stock alerts", err));
 
+void notificationsQueue()
+  .upsertJobScheduler(
+    "delivery-sweep",
+    { every: DELIVERY_SWEEP_EVERY_MS },
+    { name: "sweep", data: { deliveryId: "", tenantId: "" }, opts: { attempts: 1 } },
+  )
+  .catch((err) => console.error("[worker] could not schedule the delivery sweep", err));
+
 for (const w of workers) {
   w.on("failed", (job, err) => console.error(`[worker] ${w.name} job ${job?.id} failed:`, err));
   w.on("completed", (job) => console.log(`[worker] ${w.name} job ${job.id} done`));
@@ -47,7 +67,11 @@ console.log(`[worker] listening on: ${workers.map((w) => w.name).join(", ")}`);
 
 async function shutdown(signal: string) {
   console.log(`[worker] ${signal}: finishing current jobs`);
-  await Promise.all([...workers.map((w) => w.close()), stockAlertsQueue().close()]);
+  await Promise.all([
+    ...workers.map((w) => w.close()),
+    stockAlertsQueue().close(),
+    notificationsQueue().close(),
+  ]);
   process.exit(0);
 }
 process.on("SIGINT", () => void shutdown("SIGINT"));

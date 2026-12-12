@@ -14,6 +14,8 @@ import { getTerritoryScope } from "@/modules/assignments/scope";
 import { checkLeave } from "@/modules/attendance/rules";
 import { mpoIdsInScope } from "@/modules/samples/service";
 import { getCompanySettings } from "@/modules/settings/service";
+import { notify } from "@/modules/notifications/notify";
+import { managerOf } from "@/modules/notifications/recipients";
 import type {
   LeaveData,
   LeaveDto,
@@ -110,6 +112,12 @@ export async function createLeave(
     action: "leave.create",
     after: { ...data, days: check.days },
   });
+  await notify({
+    type: "leave.requested",
+    to: async () => [await managerOf(user.id)],
+    params: { name: user.name ?? "", from: data.startDate, to: data.endDate, days: check.days },
+    actorId: user.id,
+  });
   return toDto(await db.leaveRequest.findFirstOrThrow({ where: { id }, select }));
 }
 
@@ -193,7 +201,14 @@ export async function decideLeave(
     before: { status: "PENDING" },
     after: { status, note: data.note },
   });
-  return toDto(await db.leaveRequest.findFirstOrThrow({ where: { id }, select }));
+  const dto = toDto(await db.leaveRequest.findFirstOrThrow({ where: { id }, select }));
+  await notify({
+    type: status === "APPROVED" ? "leave.approved" : "leave.rejected",
+    to: [visible.userId],
+    params: { from: dto.startDate, to: dto.endDate },
+    actorId: viewer.id,
+  });
+  return dto;
 }
 
 /** The requester withdraws: while pending, or an approved leave that has not started. */

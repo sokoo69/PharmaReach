@@ -8,6 +8,9 @@ import { skipTake } from "@/lib/pagination";
 import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope, territoryWhere } from "@/modules/assignments/scope";
 import { getDepotScope } from "@/modules/depots/scope";
+import { notify } from "@/modules/notifications/notify";
+import { depotStaff, usersWithPermission } from "@/modules/notifications/recipients";
+import { PERMS } from "@/lib/permissions";
 import { canOrder, creditView, fromPaisa, initialStatus, resolveDepot, toPaisa } from "./rules";
 import type { OrderData, OrderDto, OrderListQuery, OrderStatus } from "./schema";
 
@@ -220,6 +223,17 @@ export async function createOrder(
       dueAmount,
       items: lines.map((l) => ({ productId: l.productId, qty: l.qty, unitPrice: l.unitPrice })),
     },
+  });
+  // Over the limit: only someone with pharmacy:credit can let it through.
+  const held = status === "CREDIT_HOLD";
+  await notify({
+    type: held ? "order.credit_hold" : "order.created",
+    to: async () => [
+      ...(await depotStaff(depotId)),
+      ...(held ? await usersWithPermission(PERMS.pharmacy.credit) : []),
+    ],
+    params: { orderNo: dto.orderNo, pharmacy: dto.pharmacy.name, total },
+    actorId: user.id,
   });
   return dto;
 }

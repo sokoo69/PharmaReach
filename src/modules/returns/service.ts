@@ -17,6 +17,8 @@ import { depotInScope, getDepotScope } from "@/modules/depots/scope";
 import { addDue } from "@/modules/dues/rules";
 import { toPaisa } from "@/modules/orders/rules";
 import { depotForTerritory, newRef } from "@/modules/orders/service";
+import { notify } from "@/modules/notifications/notify";
+import { depotStaff } from "@/modules/notifications/recipients";
 import { checkLine, claimAmount, lineAmount, overReturned, restocks } from "./rules";
 import type {
   ReturnData,
@@ -199,6 +201,12 @@ export async function createReturn(
     action: "return.create",
     after: { claimNo: dto.claimNo, pharmacyId: pharmacy.id, depotId, amount, lines: data.lines },
   });
+  await notify({
+    type: "return.created",
+    to: () => depotStaff(depotId),
+    params: { claimNo: dto.claimNo, pharmacy: dto.pharmacy.name, amount },
+    actorId: user.id,
+  });
   return dto;
 }
 
@@ -246,6 +254,25 @@ async function forDecision(user: SessionUser, id: string) {
     });
   }
   return claim;
+}
+
+function tellFiler(
+  user: SessionUser,
+  claim: ReturnDto,
+  type: "return.approved" | "return.rejected",
+) {
+  return notify({
+    type,
+    to: async () => {
+      const row = await db.returnClaim.findFirst({
+        where: { id: claim.id },
+        select: { createdById: true },
+      });
+      return [row?.createdById];
+    },
+    params: { claimNo: claim.claimNo, pharmacy: claim.pharmacy.name },
+    actorId: user.id,
+  });
 }
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -351,6 +378,7 @@ export async function approveReturn(
       note: data.note,
     },
   });
+  await tellFiler(user, claim, "return.approved");
   return getReturn(user, claim.id);
 }
 
@@ -380,5 +408,6 @@ export async function rejectReturn(
     before: { status: "PENDING" },
     after: { status: "REJECTED", reason: data.reason },
   });
+  await tellFiler(user, claim, "return.rejected");
   return getReturn(user, claim.id);
 }

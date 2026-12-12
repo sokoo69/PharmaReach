@@ -10,6 +10,8 @@ import { db, unscopedDb } from "@/lib/db";
 import { getTenantId, runWithTenant } from "@/lib/tenant-context";
 import { depotWhere, getDepotScope } from "@/modules/depots/scope";
 import { getCompanySettings } from "@/modules/settings/service";
+import { notify } from "@/modules/notifications/notify";
+import { depotStaff } from "@/modules/notifications/recipients";
 import { wantedAlerts, type AlertKind } from "./rules";
 
 export type StockAlertRun = { open: number; raised: number; resolved: number };
@@ -36,8 +38,12 @@ export async function runStockAlerts(at: Date = new Date()): Promise<StockAlertR
   });
   const openKeys = new Set(open.map((a) => a.key));
   let raised = 0;
+  const raisedAt = new Map<string, number>();
   for (const w of wanted) {
-    if (!openKeys.has(w.key)) raised++;
+    if (!openKeys.has(w.key)) {
+      raised++;
+      raisedAt.set(w.depotId, (raisedAt.get(w.depotId) ?? 0) + 1);
+    }
     const fields = {
       kind: w.kind,
       depotId: w.depotId,
@@ -61,7 +67,24 @@ export async function runStockAlerts(at: Date = new Date()): Promise<StockAlertR
       data: { status: "RESOLVED", resolvedAt: at },
     });
   }
+  await tellDepots(raisedAt);
   return { open: wanted.length, raised, resolved: cleared.length };
+}
+
+/** One message per depot with the number of new alerts, not one per product. */
+async function tellDepots(raised: ReadonlyMap<string, number>): Promise<void> {
+  if (!raised.size) return;
+  const depots = await db.depot.findMany({
+    where: { id: { in: [...raised.keys()] } },
+    select: { id: true, name: true },
+  });
+  for (const d of depots) {
+    await notify({
+      type: "stock.raised",
+      to: () => depotStaff(d.id),
+      params: { count: raised.get(d.id) ?? 0, depot: d.name },
+    });
+  }
 }
 
 /** The job: every active company, one after another (a failure in one does not stop the rest). */

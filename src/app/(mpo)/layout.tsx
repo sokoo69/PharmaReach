@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/auth";
+import { PERMS } from "@/lib/permissions";
+import { can } from "@/lib/rbac";
 import { MpoShell } from "@/modules/mpo/components/mpo-shell";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +23,7 @@ export const viewport: Viewport = {
 export default async function MpoLayout({ children }: { children: React.ReactNode }) {
   const [{ user }, t] = await Promise.all([requireSession(), getTranslations("app")]);
   return (
-    <MpoShell appName={t("name")} userId={user.id}>
+    <MpoShell appName={t("name")} userId={user.id} bell={can(user, PERMS.notification.read)}>
       {children}
     </MpoShell>
   );

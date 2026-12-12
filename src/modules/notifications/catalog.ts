@@ -1,0 +1,124 @@
+/**
+ * Every notification type: its category (what the user can switch on and off) and where it leads.
+ * Text is `notifications.types.<type>` with the stored params, rendered when shown or sent, so it
+ * follows the reader's language. Client-safe: no server imports.
+ */
+import type { LooseTranslator } from "@/lib/i18n/translator";
+
+export const CATEGORIES = ["APPROVAL", "DECISION", "ORDER", "ALERT", "REMINDER"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export type Channels = { inApp: boolean; email: boolean; sms: boolean };
+
+/**
+ * Before the user changes anything. Single requests stay in the app (a manager gets dozens a day);
+ * alerts and the daily reminders also go by email. SMS costs money per message: opt-in only.
+ */
+export const DEFAULT_CHANNELS: Record<Category, Channels> = {
+  APPROVAL: { inApp: true, email: false, sms: false },
+  DECISION: { inApp: true, email: false, sms: false },
+  ORDER: { inApp: true, email: false, sms: false },
+  ALERT: { inApp: true, email: true, sms: false },
+  REMINDER: { inApp: true, email: true, sms: false },
+};
+
+/** `m`: the page in the MPO app, when the recipient may be a field user. */
+type Def = { category: Category; web: string; m?: string };
+
+const PLAN = { web: "/tour-plans", m: "/m/plan" };
+const EXPENSE = { web: "/expenses", m: "/m/expense" };
+const LEAVE = { web: "/attendance", m: "/m/leave" };
+const COUNT = { web: "/samples", m: "/m/samples" };
+const RETURN = { web: "/returns", m: "/m/returns" };
+const INCENTIVE = { web: "/incentives", m: "/m/incentive" };
+const ORDER = { web: "/orders", m: "/m/orders" };
+
+export const TYPES = {
+  "tourplan.submitted": { category: "APPROVAL", web: "/tour-plans" },
+  "expense.submitted": { category: "APPROVAL", web: "/expenses" },
+  "leave.requested": { category: "APPROVAL", web: "/attendance" },
+  "sample_count.submitted": { category: "APPROVAL", web: "/samples/review" },
+  "return.created": { category: "APPROVAL", web: "/returns" },
+  "incentive.proposed": { category: "APPROVAL", web: "/incentives" },
+  "incentive.disputed": { category: "APPROVAL", web: "/incentives" },
+  "order.credit_hold": { category: "APPROVAL", web: "/orders" },
+  "device.requested": { category: "APPROVAL", web: "/devices" },
+
+  "tourplan.approved": { category: "DECISION", ...PLAN },
+  "tourplan.rejected": { category: "DECISION", ...PLAN },
+  "expense.approved": { category: "DECISION", ...EXPENSE },
+  "expense.rejected": { category: "DECISION", ...EXPENSE },
+  "expense.reimbursed": { category: "DECISION", ...EXPENSE },
+  "leave.approved": { category: "DECISION", ...LEAVE },
+  "leave.rejected": { category: "DECISION", ...LEAVE },
+  "sample_count.approved": { category: "DECISION", ...COUNT },
+  "sample_count.rejected": { category: "DECISION", ...COUNT },
+  "return.approved": { category: "DECISION", ...RETURN },
+  "return.rejected": { category: "DECISION", ...RETURN },
+  "incentive.approved": { category: "DECISION", ...INCENTIVE },
+  "incentive.rejected": { category: "DECISION", ...INCENTIVE },
+  "incentive.dispute_resolved": { category: "DECISION", ...INCENTIVE },
+  "incentive.dispute_rejected": { category: "DECISION", ...INCENTIVE },
+
+  "order.created": { category: "ORDER", web: "/orders" },
+  "order.approved": { category: "ORDER", ...ORDER },
+  "order.rejected": { category: "ORDER", ...ORDER },
+  "order.dispatched": { category: "ORDER", ...ORDER },
+  "order.delivered": { category: "ORDER", ...ORDER },
+
+  "stock.raised": { category: "ALERT", web: "/inventory" },
+  "sample.doctor_excess": { category: "ALERT", web: "/samples/review" },
+  "sample.stock_mismatch": { category: "ALERT", web: "/samples/review" },
+} as const satisfies Record<string, Def>;
+
+export type NotificationType = keyof typeof TYPES;
+export type NotificationParams = Record<string, string | number>;
+
+const defs: Record<string, Def | undefined> = TYPES;
+export const isNotificationType = (v: string): v is NotificationType => v in TYPES;
+export const categoryOf = (type: NotificationType): Category => TYPES[type].category;
+
+/** Page to open. Field users (MPO app) go to the /m page when there is one. */
+export function linkOf(type: string, app: "web" | "m"): string {
+  const def = defs[type];
+  if (!def) return app === "m" ? "/m/notifications" : "/notifications";
+  return (app === "m" && def.m) || def.web;
+}
+
+const MONTH = /^\d{4}-\d{2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** "2026-12" → "December 2026", "2026-12-05" → "5 Dec 2026"; anything else is kept. */
+function display(locale: string, value: string | number): string | number {
+  if (typeof value === "number") return value;
+  const at = DAY.test(value) ? value : MONTH.test(value) ? `${value}-01` : null;
+  if (!at) return value;
+  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+    timeZone: "UTC",
+    ...(DAY.test(value)
+      ? { day: "numeric", month: "short", year: "numeric" }
+      : { month: "long", year: "numeric" }),
+  }).format(new Date(`${at}T00:00:00Z`));
+}
+
+/** One sentence. `t` is a translator from the message root (server or client). */
+export function notificationText(
+  t: LooseTranslator,
+  locale: string,
+  type: string,
+  params: NotificationParams,
+): string {
+  if (!isNotificationType(type)) return t("notifications.unknown");
+  const values = Object.fromEntries(
+    Object.entries(params).map(([k, v]) => [k, display(locale, v)]),
+  );
+  return t(`notifications.types.${type}`, values);
+}
+
+/** The user's choice for a category, or the default. */
+export function channelsFor(
+  category: Category,
+  prefs: readonly ({ category: string } & Channels)[],
+): Channels {
+  const p = prefs.find((x) => x.category === category);
+  return p ? { inApp: p.inApp, email: p.email, sms: p.sms } : DEFAULT_CHANNELS[category];
+}

@@ -35,7 +35,10 @@
 - [x] Live manager dashboards: Area Manager live team (SSE, check-in map, calls vs plan, KPI cards), NSM drill-down Zone > Region > Area
 - [x] Core reports with date filters: doctor coverage, call average, product-wise sales, territory comparison, sample utilization, expense vs sales (shared registry + ReportView)
 - [x] Generic export (CSV, Excel, PDF) for the major lists and every report; large exports as BullMQ jobs with a download link
-- [ ] Notifications, distributor portal
+- [x] Notifications: bell with unread count, email and SMS providers, per-user preferences, BullMQ delivery; sent on approvals, decisions, orders and alerts
+- [ ] Scheduled reminders
+- [ ] Distributor portal
+- [ ] Product manager and accounts dashboards
 - [ ] Billing, super admin, bn translations
 - [ ] Fake-visit detection, AI features
 - [ ] Tests, security, deploy

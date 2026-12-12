@@ -14,6 +14,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { mpoIdsInScope } from "@/modules/samples/service";
 import { getCompanySettings } from "@/modules/settings/service";
+import { notify } from "@/modules/notifications/notify";
+import { managerOf } from "@/modules/notifications/recipients";
 import {
   calcExpense,
   checkSubmit,
@@ -239,6 +241,12 @@ export async function submitExpense(
       note: data.note,
     },
   });
+  await notify({
+    type: "expense.submitted",
+    to: async () => [await managerOf(user.id)],
+    params: { name: user.name ?? "", day: data.day, total: calc.total },
+    actorId: user.id,
+  });
   return toDto(await db.expense.findFirstOrThrow({ where: { id: result.id }, select }));
 }
 
@@ -333,7 +341,14 @@ export async function decideExpense(
     before: { status: "SUBMITTED" },
     after: { status, total, note: data.note },
   });
-  return toDto(await db.expense.findFirstOrThrow({ where: { id }, select }));
+  const dto = toDto(await db.expense.findFirstOrThrow({ where: { id }, select }));
+  await notify({
+    type: status === "APPROVED" ? "expense.approved" : "expense.rejected",
+    to: [visible.mpoId],
+    params: { day: dto.day, total },
+    actorId: viewer.id,
+  });
+  return dto;
 }
 
 /**
@@ -467,5 +482,11 @@ export async function reimburseExpenses(
       },
     })),
   );
+  await notify({
+    type: "expense.reimbursed",
+    to: [data.mpoId],
+    params: { month: data.month, total },
+    actorId: viewer.id,
+  });
   return { count: paid.length, total };
 }

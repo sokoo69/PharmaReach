@@ -9,6 +9,9 @@ import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
 import type { TargetType } from "@/modules/targets/schema";
+import { notify } from "@/modules/notifications/notify";
+import { usersWithPermission } from "@/modules/notifications/recipients";
+import { PERMS } from "@/lib/permissions";
 import type { PolicyDto, ProposalData, ProposalDto, ProposalStatus } from "./schema";
 import { getRule } from "./service";
 
@@ -87,6 +90,12 @@ export async function proposeRule(
     action: "incentive.propose",
     after: { ...data },
   });
+  await notify({
+    type: "incentive.proposed",
+    to: () => usersWithPermission(PERMS.incentive.approve),
+    params: { name: actor.name ?? "" },
+    actorId: actor.id,
+  });
   return toDto(row);
 }
 
@@ -155,6 +164,12 @@ export async function decideProposal(
       ? { basis: before.basis, thresholdPct: before.thresholdPct, ratePct: before.ratePct }
       : undefined,
     after: { ...after, note: data.note },
+  });
+  await notify({
+    type: data.decision === "APPROVE" ? "incentive.approved" : "incentive.rejected",
+    to: [proposal.proposedBy.id],
+    params: { name: actor.name ?? "" },
+    actorId: actor.id,
   });
   return getPolicy();
 }

@@ -8,6 +8,7 @@ import { getTerritoryScope, territoryWhere } from "@/modules/assignments/scope";
 import { getTerritoryAt } from "@/modules/assignments/service";
 import { chamberSchema, WEEKDAYS, type Weekday } from "@/modules/doctors/schema";
 import { getCompanySettings } from "@/modules/settings/service";
+import { notify } from "@/modules/notifications/notify";
 import { z } from "zod";
 import { findApprover } from "./approver";
 import { planHistory } from "./history";
@@ -264,6 +265,12 @@ export async function submitMyPlan(
     action: "tourplan.submit",
     before: { status: plan.status },
     after: { status: "SUBMITTED", approverId },
+  });
+  await notify({
+    type: "tourplan.submitted",
+    to: [approverId],
+    params: { name: user.name ?? "", month },
+    actorId: user.id,
   });
   return getMyPlan(user, month);
 }

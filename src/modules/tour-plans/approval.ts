@@ -7,6 +7,7 @@ import { AppError } from "@/lib/errors";
 import { PERMS } from "@/lib/permissions";
 import { can } from "@/lib/rbac";
 import { chamberSchema, WEEKDAYS, type Weekday } from "@/modules/doctors/schema";
+import { notify } from "@/modules/notifications/notify";
 import { planHistory } from "./history";
 import type { ApprovalQueueItem, PlanItem, ReviewPlanDto } from "./schema";
 import { warningsFor } from "./service";
@@ -172,5 +173,12 @@ export async function decidePlan(
     before: { status: "SUBMITTED" },
     after: { status, comment },
   });
-  return getPlanForReview(user, id);
+  const plan = await getPlanForReview(user, id);
+  await notify({
+    type: status === "APPROVED" ? "tourplan.approved" : "tourplan.rejected",
+    to: [plan.owner.id],
+    params: { month: plan.month, name: user.name ?? "" },
+    actorId: user.id,
+  });
+  return plan;
 }

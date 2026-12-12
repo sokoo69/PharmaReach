@@ -2370,5 +2370,113 @@
     "dismiss": "Dismiss",
     "generated": "Generated",
     "page": "Page"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications, {count, plural, =0 {none unread} other {# unread}}",
+    "many": "99+",
+    "empty": "Nothing here yet",
+    "loadError": "Could not load notifications",
+    "seeAll": "See all",
+    "markAll": "Mark all as read",
+    "unreadMark": "Unread:",
+    "unknown": "New notification",
+    "tabs": {
+      "all": "All",
+      "unread": "Unread",
+      "preferences": "Preferences"
+    },
+    "preferences": "Notification preferences",
+    "category": "About",
+    "channels": {
+      "inApp": "In app",
+      "email": "Email",
+      "sms": "SMS"
+    },
+    "toggle": "{category}: {channel}",
+    "destinations": "Email: {email} · SMS: {phone}",
+    "notSet": "not set",
+    "saved": "Saved",
+    "categories": {
+      "APPROVAL": {
+        "name": "Waiting for my approval",
+        "hint": "Each request as it comes in"
+      },
+      "DECISION": {
+        "name": "Decisions on my requests",
+        "hint": "Tour plans, leave, expenses, returns, incentives"
+      },
+      "ORDER": {
+        "name": "Orders",
+        "hint": "New orders and their progress"
+      },
+      "ALERT": {
+        "name": "Alerts",
+        "hint": "Stock running out or expiring, unusual sample use"
+      },
+      "REMINDER": {
+        "name": "Reminders",
+        "hint": "Doctor birthdays, pending approvals, tour plan due"
+      }
+    },
+    "email": {
+      "subject": "PharmaReach: {text}",
+      "footer": "You can change which emails you get under Notifications > Preferences in PharmaReach."
+    },
+    "sms": "PharmaReach: {text}",
+    "types": {
+      "tourplan": {
+        "submitted": "{name} submitted the tour plan for {month}",
+        "approved": "Your tour plan for {month} was approved",
+        "rejected": "Your tour plan for {month} was sent back for changes"
+      },
+      "expense": {
+        "submitted": "{name} submitted an expense of ৳{total} for {day}",
+        "approved": "Your expense for {day} (৳{total}) was approved",
+        "rejected": "Your expense for {day} (৳{total}) was rejected",
+        "reimbursed": "৳{total} of your expenses for {month} was reimbursed"
+      },
+      "leave": {
+        "requested": "{name} asked for leave from {from} to {to} ({days, plural, one {# day} other {# days}})",
+        "approved": "Your leave from {from} to {to} was approved",
+        "rejected": "Your leave from {from} to {to} was rejected"
+      },
+      "sample_count": {
+        "submitted": "{name} submitted the sample count for {month}",
+        "approved": "Your sample count for {month} was approved",
+        "rejected": "Your sample count for {month} was rejected"
+      },
+      "return": {
+        "created": "Return {claimNo} from {pharmacy} (৳{amount}) is waiting for a decision",
+        "approved": "Return {claimNo} from {pharmacy} was approved",
+        "rejected": "Return {claimNo} from {pharmacy} was rejected"
+      },
+      "incentive": {
+        "proposed": "{name} proposed a new incentive policy",
+        "approved": "Your incentive policy proposal was approved",
+        "rejected": "Your incentive policy proposal was rejected",
+        "disputed": "{name} disputed their incentive for {month}",
+        "dispute_resolved": "Your incentive dispute for {month} was accepted",
+        "dispute_rejected": "Your incentive dispute for {month} was rejected"
+      },
+      "order": {
+        "credit_hold": "Order {orderNo} from {pharmacy} (৳{total}) is over the credit limit and on hold",
+        "created": "New order {orderNo} from {pharmacy} (৳{total})",
+        "approved": "Order {orderNo} for {pharmacy} was approved",
+        "rejected": "Order {orderNo} for {pharmacy} was rejected",
+        "dispatched": "Order {orderNo} for {pharmacy} was dispatched",
+        "delivered": "Order {orderNo} was delivered to {pharmacy}"
+      },
+      "device": {
+        "requested": "{name} wants to sign in from a new device"
+      },
+      "stock": {
+        "raised": "{count, plural, one {# new stock alert} other {# new stock alerts}} at {depot}"
+      },
+      "sample": {
+        "doctor_excess": "{doctor} received {qty} samples in {month}, close to or over the limit",
+        "stock_mismatch": "{name}''s sample count for {month} is off by {qty} units"
+      }
+    }
   }
 }

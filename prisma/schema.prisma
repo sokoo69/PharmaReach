@@ -108,61 +108,63 @@ model Tenant {
   updatedAt DateTime     @updatedAt
   deletedAt DateTime?
 
-  subscriptions        Subscription[]
-  users                User[]
-  roles                Role[]
-  rolePermissions      RolePermission[]
-  userRoles            UserRole[]
-  auditLogs            AuditLog[]
-  notifications        Notification[]
-  orgNodes             OrgNode[]
-  territoryAssignments TerritoryAssignment[]
-  managerAssignments   ManagerAssignment[]
-  products             Product[]
-  doctors              Doctor[]
-  pharmacies           Pharmacy[]
-  importJobs           ImportJob[]
-  exportJobs           ExportJob[]
-  tourPlans            TourPlan[]
-  tourPlanItems        TourPlanItem[]
-  tourPlanEvents       TourPlanEvent[]
-  dcrs                 Dcr[]
-  dcrProducts          DcrProduct[]
-  syncOps              SyncOp[]
-  sampleBatches        SampleBatch[]
-  sampleAllocations    SampleAllocation[]
-  sampleLedger         SampleLedger[]
-  dcrSamples           DcrSample[]
-  sampleCounts         SampleCount[]
-  sampleCountLines     SampleCountLine[]
-  sampleAlerts         SampleAlert[]
-  devices              Device[]
-  depots               Depot[]
-  depotAssignments     DepotAssignment[]
-  distributors         Distributor[]
-  stockItems           StockItem[]
-  stockMovements       StockMovement[]
-  depotCoverages       DepotCoverage[]
-  orders               Order[]
-  orderItems           OrderItem[]
-  orderEvents          OrderEvent[]
-  orderAllocations     OrderAllocation[]
-  returnClaims         ReturnClaim[]
-  returnLines          ReturnLine[]
-  payments             Payment[]
-  stockAlerts          StockAlert[]
-  attendances          Attendance[]
-  leaveRequests        LeaveRequest[]
-  expenses             Expense[]
-  targets              Target[]
-  targetMonths         TargetMonth[]
-  salesImports         SalesImport[]
-  incentiveRules       IncentiveRule[]
-  incentiveResults     IncentiveResult[]
-  incentiveProposals   IncentiveRuleProposal[]
-  incentivePeriods     IncentivePeriod[]
-  incentiveRuns        IncentiveRun[]
-  incentiveDisputes    IncentiveDispute[]
+  subscriptions           Subscription[]
+  users                   User[]
+  roles                   Role[]
+  rolePermissions         RolePermission[]
+  userRoles               UserRole[]
+  auditLogs               AuditLog[]
+  notifications           Notification[]
+  notificationDeliveries  NotificationDelivery[]
+  notificationPreferences NotificationPreference[]
+  orgNodes                OrgNode[]
+  territoryAssignments    TerritoryAssignment[]
+  managerAssignments      ManagerAssignment[]
+  products                Product[]
+  doctors                 Doctor[]
+  pharmacies              Pharmacy[]
+  importJobs              ImportJob[]
+  exportJobs              ExportJob[]
+  tourPlans               TourPlan[]
+  tourPlanItems           TourPlanItem[]
+  tourPlanEvents          TourPlanEvent[]
+  dcrs                    Dcr[]
+  dcrProducts             DcrProduct[]
+  syncOps                 SyncOp[]
+  sampleBatches           SampleBatch[]
+  sampleAllocations       SampleAllocation[]
+  sampleLedger            SampleLedger[]
+  dcrSamples              DcrSample[]
+  sampleCounts            SampleCount[]
+  sampleCountLines        SampleCountLine[]
+  sampleAlerts            SampleAlert[]
+  devices                 Device[]
+  depots                  Depot[]
+  depotAssignments        DepotAssignment[]
+  distributors            Distributor[]
+  stockItems              StockItem[]
+  stockMovements          StockMovement[]
+  depotCoverages          DepotCoverage[]
+  orders                  Order[]
+  orderItems              OrderItem[]
+  orderEvents             OrderEvent[]
+  orderAllocations        OrderAllocation[]
+  returnClaims            ReturnClaim[]
+  returnLines             ReturnLine[]
+  payments                Payment[]
+  stockAlerts             StockAlert[]
+  attendances             Attendance[]
+  leaveRequests           LeaveRequest[]
+  expenses                Expense[]
+  targets                 Target[]
+  targetMonths            TargetMonth[]
+  salesImports            SalesImport[]
+  incentiveRules          IncentiveRule[]
+  incentiveResults        IncentiveResult[]
+  incentiveProposals      IncentiveRuleProposal[]
+  incentivePeriods        IncentivePeriod[]
+  incentiveRuns           IncentiveRun[]
+  incentiveDisputes       IncentiveDispute[]
 }
 
 /// Platform billing plan (Free/Pro/Enterprise). Global, not tenant-owned.
@@ -221,54 +223,55 @@ model User {
   updatedAt            DateTime   @updatedAt
   deletedAt            DateTime?
 
-  tenant                     Tenant?                 @relation(fields: [tenantId], references: [id])
+  tenant                     Tenant?                  @relation(fields: [tenantId], references: [id])
   userRoles                  UserRole[]
   auditLogs                  AuditLog[]
   notifications              Notification[]
+  notificationPreferences    NotificationPreference[]
   territoryAssignments       TerritoryAssignment[]
   managerAssignments         ManagerAssignment[]
   importJobs                 ImportJob[]
   exportJobs                 ExportJob[]
-  tourPlans                  TourPlan[]              @relation("TourPlanOwner")
-  tourPlansToApprove         TourPlan[]              @relation("TourPlanApprover")
+  tourPlans                  TourPlan[]               @relation("TourPlanOwner")
+  tourPlansToApprove         TourPlan[]               @relation("TourPlanApprover")
   tourPlanEvents             TourPlanEvent[]
   dcrs                       Dcr[]
   syncOps                    SyncOp[]
   sampleAllocations          SampleAllocation[]
-  sampleLedger               SampleLedger[]          @relation("SampleLedgerMpo")
-  sampleLedgerCreated        SampleLedger[]          @relation("SampleLedgerBy")
-  sampleCounts               SampleCount[]           @relation("SampleCountMpo")
-  sampleCountsToReview       SampleCount[]           @relation("SampleCountApprover")
-  sampleAlerts               SampleAlert[]           @relation("SampleAlertMpo")
-  sampleAlertsResolved       SampleAlert[]           @relation("SampleAlertResolver")
-  devices                    Device[]                @relation("DeviceOwner")
-  devicesDecided             Device[]                @relation("DeviceDecider")
+  sampleLedger               SampleLedger[]           @relation("SampleLedgerMpo")
+  sampleLedgerCreated        SampleLedger[]           @relation("SampleLedgerBy")
+  sampleCounts               SampleCount[]            @relation("SampleCountMpo")
+  sampleCountsToReview       SampleCount[]            @relation("SampleCountApprover")
+  sampleAlerts               SampleAlert[]            @relation("SampleAlertMpo")
+  sampleAlertsResolved       SampleAlert[]            @relation("SampleAlertResolver")
+  devices                    Device[]                 @relation("DeviceOwner")
+  devicesDecided             Device[]                 @relation("DeviceDecider")
   depotAssignments           DepotAssignment[]
   stockMovements             StockMovement[]
   orders                     Order[]
-  orderEvents                OrderEvent[]            @relation("OrderEventActor")
-  returnsCreated             ReturnClaim[]           @relation("ReturnCreatedBy")
-  returnsDecided             ReturnClaim[]           @relation("ReturnDecidedBy")
-  paymentsCreated            Payment[]               @relation("PaymentCreatedBy")
+  orderEvents                OrderEvent[]             @relation("OrderEventActor")
+  returnsCreated             ReturnClaim[]            @relation("ReturnCreatedBy")
+  returnsDecided             ReturnClaim[]            @relation("ReturnDecidedBy")
+  paymentsCreated            Payment[]                @relation("PaymentCreatedBy")
   attendances                Attendance[]
-  leaveRequests              LeaveRequest[]          @relation("LeaveRequester")
-  leaveDecisions             LeaveRequest[]          @relation("LeaveDecider")
-  expenses                   Expense[]               @relation("ExpenseMpo")
-  expenseDecisions           Expense[]               @relation("ExpenseDecider")
-  expenseReimbursements      Expense[]               @relation("ExpenseReimburser")
-  targetsCreated             Target[]                @relation("TargetCreator")
-  salesImported              SalesImport[]           @relation("SalesImporter")
-  incentiveRulesEdited       IncentiveRule[]         @relation("IncentiveRuleEditor")
-  incentiveResults           IncentiveResult[]       @relation("IncentiveResultMpo")
-  incentivesCalculated       IncentiveResult[]       @relation("IncentiveCalculator")
-  incentiveRulesApproved     IncentiveRule[]         @relation("IncentiveRuleApprover")
-  incentiveProposals         IncentiveRuleProposal[] @relation("IncentiveProposer")
-  incentiveProposalDecisions IncentiveRuleProposal[] @relation("IncentiveProposalDecider")
-  incentivePeriodsFrozen     IncentivePeriod[]       @relation("IncentiveFreezer")
-  incentivePeriodsReopened   IncentivePeriod[]       @relation("IncentiveReopener")
-  incentiveRuns              IncentiveRun[]          @relation("IncentiveRunner")
-  incentiveDisputes          IncentiveDispute[]      @relation("IncentiveDisputer")
-  incentiveDisputesResolved  IncentiveDispute[]      @relation("IncentiveDisputeResolver")
+  leaveRequests              LeaveRequest[]           @relation("LeaveRequester")
+  leaveDecisions             LeaveRequest[]           @relation("LeaveDecider")
+  expenses                   Expense[]                @relation("ExpenseMpo")
+  expenseDecisions           Expense[]                @relation("ExpenseDecider")
+  expenseReimbursements      Expense[]                @relation("ExpenseReimburser")
+  targetsCreated             Target[]                 @relation("TargetCreator")
+  salesImported              SalesImport[]            @relation("SalesImporter")
+  incentiveRulesEdited       IncentiveRule[]          @relation("IncentiveRuleEditor")
+  incentiveResults           IncentiveResult[]        @relation("IncentiveResultMpo")
+  incentivesCalculated       IncentiveResult[]        @relation("IncentiveCalculator")
+  incentiveRulesApproved     IncentiveRule[]          @relation("IncentiveRuleApprover")
+  incentiveProposals         IncentiveRuleProposal[]  @relation("IncentiveProposer")
+  incentiveProposalDecisions IncentiveRuleProposal[]  @relation("IncentiveProposalDecider")
+  incentivePeriodsFrozen     IncentivePeriod[]        @relation("IncentiveFreezer")
+  incentivePeriodsReopened   IncentivePeriod[]        @relation("IncentiveReopener")
+  incentiveRuns              IncentiveRun[]           @relation("IncentiveRunner")
+  incentiveDisputes          IncentiveDispute[]       @relation("IncentiveDisputer")
+  incentiveDisputesResolved  IncentiveDispute[]       @relation("IncentiveDisputeResolver")
 
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
@@ -352,16 +355,70 @@ model Notification {
   id        String    @id @default(cuid())
   tenantId  String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
   userId    String
+  /// Catalog key (src/modules/notifications/catalog.ts); text is rendered from it + params.
   type      String
   params    Json?
+  /// Off = the user muted this category in the app; the row only carries email / SMS deliveries.
+  inApp     Boolean   @default(true)
+  /// Same key for the same user = the same notification (scheduled reminders run more than once).
+  dedupeKey String?
   readAt    DateTime?
   createdAt DateTime  @default(now())
+
+  tenant     Tenant                 @relation(fields: [tenantId], references: [id])
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@unique([tenantId, userId, dedupeKey])
+  @@index([tenantId, userId, readAt])
+  @@index([tenantId, createdAt])
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+/// One email or SMS for a notification, sent by the worker (queue "notifications").
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  tenantId       String              @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  notificationId String
+  channel        NotificationChannel
+  status         DeliveryStatus      @default(QUEUED)
+  attempts       Int                 @default(0)
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([tenantId, status])
+}
+
+/// A user's channels for one category; no row = the defaults in src/modules/notifications/catalog.ts.
+model NotificationPreference {
+  id        String   @id @default(cuid())
+  tenantId  String   @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId    String
+  category  String
+  inApp     Boolean
+  email     Boolean
+  sms       Boolean
+  updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([tenantId, userId, readAt])
-  @@index([tenantId, createdAt])
+  @@unique([tenantId, userId, category])
 }
 
 /// Zone > Region > Area > Territory > Market. Parent type rules: src/modules/org/schema.ts.

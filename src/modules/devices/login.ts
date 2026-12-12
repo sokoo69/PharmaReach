@@ -2,7 +2,11 @@
 import { cookies } from "next/headers";
 import { audit } from "@/lib/audit";
 import { hmac } from "@/lib/crypto";
-import { unscopedDb } from "@/lib/db";
+import { db, unscopedDb } from "@/lib/db";
+import { PERMS } from "@/lib/permissions";
+import { runWithTenant } from "@/lib/tenant-context";
+import { notify } from "@/modules/notifications/notify";
+import { usersWithPermission } from "@/modules/notifications/recipients";
 import { DEVICE_COOKIE, decideLogin, type DeviceStatus } from "./rules";
 
 export type DeviceCheck =
@@ -77,6 +81,20 @@ export async function registerLoginDevice(input: {
         after: { userAgent },
       },
     );
+  }
+  if (decision === "request") {
+    await runWithTenant(input.tenantId, async () => {
+      const owner = await db.user.findFirst({
+        where: { id: input.userId },
+        select: { name: true },
+      });
+      await notify({
+        type: "device.requested",
+        to: () => usersWithPermission(PERMS.user.update),
+        params: { name: owner?.name ?? "" },
+        actorId: input.userId,
+      });
+    });
   }
   if (decision === "allow" || decision === "activate") return { status: "ok", deviceKey };
   return { status: decision === "locked" ? "locked" : "pending" };

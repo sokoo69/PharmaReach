@@ -5,6 +5,7 @@ export const QUEUES = {
   imports: "imports",
   stockAlerts: "stock-alerts",
   exports: "exports",
+  notifications: "notifications",
 } as const;
 
 /** Every job carries its tenant; the worker runs the handler inside runWithTenant(tenantId). */
@@ -13,6 +14,12 @@ export type ImportJobData = { importId: string; tenantId: string };
 export type ExportJobData = { exportId: string; tenantId: string };
 /** Daily scan of every company (no tenantId) or one company on demand. */
 export type StockAlertJobData = { tenantId?: string };
+
+/** One email or SMS (src/modules/notifications). */
+export type NotificationJobData = { deliveryId: string; tenantId: string };
+
+/** Re-queues deliveries that were stored while Redis was unreachable. */
+export const DELIVERY_SWEEP_EVERY_MS = 10 * 60_000;
 
 /** Every day at 07:00 Dhaka time, before depots open. */
 export const STOCK_ALERTS_SCHEDULE = { pattern: "0 7 * * *", tz: "Asia/Dhaka" } as const;
@@ -42,6 +49,7 @@ const globalForQueues = globalThis as unknown as {
   importsQueue?: Queue<ImportJobData>;
   stockAlertsQueue?: Queue<StockAlertJobData>;
   exportsQueue?: Queue<ExportJobData>;
+  notificationsQueue?: Queue<NotificationJobData>;
 };
 
 export function importsQueue(): Queue<ImportJobData> {
@@ -83,4 +91,18 @@ export function exportsQueue(): Queue<ExportJobData> {
     },
   });
   return globalForQueues.exportsQueue;
+}
+
+export function notificationsQueue(): Queue<NotificationJobData> {
+  globalForQueues.notificationsQueue ??= new Queue<NotificationJobData>(QUEUES.notifications, {
+    connection: redisConnection(),
+    defaultJobOptions: {
+      attempts: 4,
+      backoff: { type: "exponential", delay: 30_000 },
+      // The outcome is kept on NotificationDelivery.
+      removeOnComplete: { age: 24 * 3600, count: 1000 },
+      removeOnFail: { age: 7 * 24 * 3600 },
+    },
+  });
+  return globalForQueues.notificationsQueue;
 }

@@ -13,6 +13,9 @@ import { getTerritoryScope } from "@/modules/assignments/scope";
 import { mpoIdsInScope } from "@/modules/samples/service";
 import { getTenantId } from "@/lib/tenant-context";
 import type { TargetType } from "@/modules/targets/schema";
+import { notify } from "@/modules/notifications/notify";
+import { usersWithPermission } from "@/modules/notifications/recipients";
+import { PERMS } from "@/lib/permissions";
 import { checkFreeze } from "./rules";
 import type { DisputeDto, DisputeStatus, PeriodDto, RunDto } from "./schema";
 
@@ -241,6 +244,12 @@ export async function createDispute(
     action: "incentive.dispute",
     after: { month, amount: result.amount.toFixed(2), reason },
   });
+  await notify({
+    type: "incentive.disputed",
+    to: () => usersWithPermission(PERMS.incentive.manage),
+    params: { name: user.name ?? "", month },
+    actorId: user.id,
+  });
   return toDisputeDto(
     await db.incentiveDispute.findFirstOrThrow({ where: { id }, select: disputeSelect }),
   );
@@ -308,7 +317,14 @@ export async function resolveDispute(
     before: { status: "OPEN" },
     after: { status, note: data.note },
   });
-  return toDisputeDto(
+  const dto = toDisputeDto(
     await db.incentiveDispute.findFirstOrThrow({ where: { id }, select: disputeSelect }),
   );
+  await notify({
+    type: status === "RESOLVED" ? "incentive.dispute_resolved" : "incentive.dispute_rejected",
+    to: [visible.mpoId],
+    params: { month: dto.month },
+    actorId: actor.id,
+  });
+  return dto;
 }
