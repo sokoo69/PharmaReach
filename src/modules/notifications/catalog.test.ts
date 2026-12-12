@@ -25,7 +25,10 @@ const params = {
   doctor: "Dr. Karim",
   qty: 12,
   count: 2,
-  years: 10,
+  plans: 1,
+  leaves: 2,
+  expenses: 0,
+  counts: 4,
 };
 
 describe("notification catalog", () => {
@@ -55,6 +58,11 @@ describe("notification catalog", () => {
     expect(linkOf("order.delivered", "m")).toBe("/m/orders");
     expect(linkOf("order.delivered", "web")).toBe("/orders");
     expect(linkOf("order.created", "m")).toBe("/orders");
+  });
+
+  it("opens the first page with something waiting for the approval reminder", () => {
+    expect(linkOf("reminder.approvals", "web", { plans: 0, expenses: 3 })).toBe("/expenses");
+    expect(linkOf("reminder.approvals", "web", { counts: 1 })).toBe("/samples/review");
   });
 
   it("uses the saved preference, else the default", () => {

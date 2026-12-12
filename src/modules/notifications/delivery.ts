@@ -57,7 +57,7 @@ async function deliver(id: string, last: boolean): Promise<void> {
         select: { id: true },
       });
       const base = process.env.AUTH_URL?.replace(/\/+$/, "");
-      const link = base ? `${base}${linkOf(type, field ? "m" : "web")}` : "";
+      const link = base ? `${base}${linkOf(type, field ? "m" : "web", params)}` : "";
       await getEmailProvider().send({
         to: user.email,
         subject: t("notifications.email.subject", { text }),

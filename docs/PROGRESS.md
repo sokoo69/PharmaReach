@@ -36,7 +36,7 @@
 - [x] Core reports with date filters: doctor coverage, call average, product-wise sales, territory comparison, sample utilization, expense vs sales (shared registry + ReportView)
 - [x] Generic export (CSV, Excel, PDF) for the major lists and every report; large exports as BullMQ jobs with a download link
 - [x] Notifications: bell with unread count, email and SMS providers, per-user preferences, BullMQ delivery; sent on approvals, decisions, orders and alerts
-- [ ] Scheduled reminders
+- [x] Scheduled reminders (BullMQ): doctor birthday / anniversary to the MPO, pending approvals to managers, tour plan not submitted
 - [ ] Distributor portal
 - [ ] Product manager and accounts dashboards
 - [ ] Billing, super admin, bn translations

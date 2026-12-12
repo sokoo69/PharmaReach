@@ -2476,6 +2476,12 @@
       "sample": {
         "doctor_excess": "{doctor} {month}-এ {qty}টি স্যাম্পল পেয়েছেন, যা সীমার কাছাকাছি বা বেশি",
         "stock_mismatch": "{name}-এর {month}-এর স্যাম্পল গণনায় {qty} ইউনিট গরমিল"
+      },
+      "reminder": {
+        "doctor_birthday": "আজ {doctor}-এর জন্মদিন",
+        "doctor_anniversary": "আজ {doctor}-এর বার্ষিকী",
+        "plan_missing": "আপনার {month}-এর ট্যুর প্ল্যান এখনো জমা হয়নি",
+        "approvals": "{total}টি অনুরোধ আপনার সিদ্ধান্তের অপেক্ষায় (ট্যুর প্ল্যান {plans}, ছুটি {leaves}, খরচ {expenses}, স্যাম্পল গণনা {counts})"
       }
     }
   }

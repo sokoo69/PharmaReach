@@ -2476,6 +2476,12 @@
       "sample": {
         "doctor_excess": "{doctor} received {qty} samples in {month}, close to or over the limit",
         "stock_mismatch": "{name}''s sample count for {month} is off by {qty} units"
+      },
+      "reminder": {
+        "doctor_birthday": "Today is {doctor}''s birthday",
+        "doctor_anniversary": "Today is {doctor}''s anniversary",
+        "plan_missing": "Your tour plan for {month} is not submitted yet",
+        "approvals": "{total, plural, one {# request is} other {# requests are}} waiting for your decision (tour plans {plans}, leave {leaves}, expenses {expenses}, sample counts {counts})"
       }
     }
   }

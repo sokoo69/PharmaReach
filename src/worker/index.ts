@@ -8,16 +8,20 @@ import {
   notificationsQueue,
   QUEUES,
   redisConnection,
+  REMINDER_SCHEDULES,
+  remindersQueue,
   STOCK_ALERTS_SCHEDULE,
   stockAlertsQueue,
   type ExportJobData,
   type ImportJobData,
   type NotificationJobData,
+  type ReminderJobName,
   type StockAlertJobData,
 } from "@/lib/queue";
 import { processExport } from "@/modules/exports/service";
 import { processImport } from "@/modules/imports/processor";
 import { processDelivery, sweepDeliveries } from "@/modules/notifications/delivery";
+import { runReminders } from "@/modules/reminders/service";
 import { runStockAlertsForAll } from "@/modules/stock-alerts/service";
 
 const workers = [
@@ -38,6 +42,10 @@ const workers = [
     },
     { connection: redisConnection(true), concurrency: 5 },
   ),
+  new Worker<object, void, ReminderJobName>(QUEUES.reminders, (job) => runReminders(job.name), {
+    connection: redisConnection(true),
+    concurrency: 1,
+  }),
   new Worker<StockAlertJobData>(
     QUEUES.stockAlerts,
     (job) => runStockAlertsForAll(job.data.tenantId),
@@ -59,6 +67,12 @@ void notificationsQueue()
   )
   .catch((err) => console.error("[worker] could not schedule the delivery sweep", err));
 
+for (const [name, pattern] of Object.entries(REMINDER_SCHEDULES) as [ReminderJobName, string][]) {
+  void remindersQueue()
+    .upsertJobScheduler(name, { pattern, tz: "Asia/Dhaka" }, { name, data: {} })
+    .catch((err) => console.error(`[worker] could not schedule the ${name} reminder`, err));
+}
+
 for (const w of workers) {
   w.on("failed", (job, err) => console.error(`[worker] ${w.name} job ${job?.id} failed:`, err));
   w.on("completed", (job) => console.log(`[worker] ${w.name} job ${job.id} done`));
@@ -71,6 +85,7 @@ async function shutdown(signal: string) {
     ...workers.map((w) => w.close()),
     stockAlertsQueue().close(),
     notificationsQueue().close(),
+    remindersQueue().close(),
   ]);
   process.exit(0);
 }

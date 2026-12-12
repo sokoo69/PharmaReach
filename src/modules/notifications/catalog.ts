@@ -23,7 +23,11 @@ export const DEFAULT_CHANNELS: Record<Category, Channels> = {
 };
 
 /** `m`: the page in the MPO app, when the recipient may be a field user. */
-type Def = { category: Category; web: string; m?: string };
+type Def = {
+  category: Category;
+  web: string | ((params: NotificationParams) => string);
+  m?: string;
+};
 
 const PLAN = { web: "/tour-plans", m: "/m/plan" };
 const EXPENSE = { web: "/expenses", m: "/m/expense" };
@@ -69,6 +73,22 @@ export const TYPES = {
   "stock.raised": { category: "ALERT", web: "/inventory" },
   "sample.doctor_excess": { category: "ALERT", web: "/samples/review" },
   "sample.stock_mismatch": { category: "ALERT", web: "/samples/review" },
+
+  "reminder.doctor_birthday": { category: "REMINDER", web: "/dashboard", m: "/m" },
+  "reminder.doctor_anniversary": { category: "REMINDER", web: "/dashboard", m: "/m" },
+  "reminder.plan_missing": { category: "REMINDER", ...PLAN },
+  // To the first page that has something waiting.
+  "reminder.approvals": {
+    category: "REMINDER",
+    web: (p) =>
+      p.plans
+        ? "/tour-plans"
+        : p.leaves
+          ? "/attendance"
+          : p.expenses
+            ? "/expenses"
+            : "/samples/review",
+  },
 } as const satisfies Record<string, Def>;
 
 export type NotificationType = keyof typeof TYPES;
@@ -79,10 +99,11 @@ export const isNotificationType = (v: string): v is NotificationType => v in TYP
 export const categoryOf = (type: NotificationType): Category => TYPES[type].category;
 
 /** Page to open. Field users (MPO app) go to the /m page when there is one. */
-export function linkOf(type: string, app: "web" | "m"): string {
+export function linkOf(type: string, app: "web" | "m", params: NotificationParams = {}): string {
   const def = defs[type];
   if (!def) return app === "m" ? "/m/notifications" : "/notifications";
-  return (app === "m" && def.m) || def.web;
+  if (app === "m" && def.m) return def.m;
+  return typeof def.web === "function" ? def.web(params) : def.web;
 }
 
 const MONTH = /^\d{4}-\d{2}$/;

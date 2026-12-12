@@ -40,7 +40,7 @@ export function NotificationList({
       {items.map((n) => (
         <li key={n.id}>
           <Link
-            href={linkOf(n.type, app)}
+            href={linkOf(n.type, app, n.params)}
             onClick={() => {
               if (!n.readAt) void markRead({ ids: [n.id] });
               onOpen?.();

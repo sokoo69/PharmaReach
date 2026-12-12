@@ -53,7 +53,7 @@ prisma/schema.prisma, prisma/seed.ts
 
 ## Background jobs (BullMQ)
 
-Queues: notifications, reports, reminders, ai, imports, stock-alerts.
+Queues: notifications, reminders, imports, exports, stock-alerts. Planned: ai.
 
 - Worker process: `npm run worker` (src/worker/index.ts), run beside the web server. Producers: src/lib/queue.ts.
 - Job data always carries tenantId; handlers run inside runWithTenant(tenantId) and re-load the acting user's current permissions (loadUserAccess), never trusting rights captured at enqueue time.
@@ -86,6 +86,10 @@ Live updates: DCR check-in/check-out publish {type, mpoId, dcrId} on Redis chann
 ## Notifications
 
 src/modules/notifications. Services call notify({ type, to, params, actorId, dedupeKey? }) after their change is committed; it never throws and never tells the actor. Types live in catalog.ts (category, web page, optional /m page); text is `notifications.types.<type>` rendered with the params when shown or sent, so it follows the reader's language. Recipients: usersWithPermission(perm), depotStaff(depotId), managerOf(userId). Channels per category (APPROVAL, DECISION, ORDER, ALERT, REMINDER) come from NotificationPreference or DEFAULT_CHANNELS (in-app everywhere, email for alerts and reminders, SMS opt-in). Email and SMS are NotificationDelivery rows sent by the worker (queue "notifications", 4 attempts with backoff, outcome on the row; a 10-minute sweep re-queues rows stored while Redis was down) through EmailProvider (src/lib/email, EMAIL_PROVIDER) and SmsProvider (src/lib/sms); console providers are refused in production. UI: bell with unread count in both shells (polled every 60 s and on focus), /notifications and /m/notifications with preferences. Switching the language is saved on User.locale for the worker. To add a type: an entry in TYPES, its text in bn + en, and a notify() call.
+
+## Scheduled reminders
+
+src/modules/reminders, queue "reminders", job schedulers registered by the worker (REMINDER_SCHEDULES, Asia/Dhaka), every active company: occasions 08:00 (doctor birthday / anniversary today → the MPO holding the doctor's territory), approvals 09:00 except the weekly day off (one count per manager of tour plans, leave, expenses and sample counts waiting), plans 09:30 (MPOs whose plan is not submitted: next month on the 25th, 28th and last day, current month on the 1st, 3rd and 5th). Sent through notify() with a dedupeKey per day, so retries never remind twice.
 
 ## Files
 

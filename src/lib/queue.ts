@@ -6,6 +6,7 @@ export const QUEUES = {
   stockAlerts: "stock-alerts",
   exports: "exports",
   notifications: "notifications",
+  reminders: "reminders",
 } as const;
 
 /** Every job carries its tenant; the worker runs the handler inside runWithTenant(tenantId). */
@@ -17,6 +18,14 @@ export type StockAlertJobData = { tenantId?: string };
 
 /** One email or SMS (src/modules/notifications). */
 export type NotificationJobData = { deliveryId: string; tenantId: string };
+
+/** Reminders (src/modules/reminders), each for every company. Dhaka time. */
+export const REMINDER_SCHEDULES = {
+  occasions: "0 8 * * *",
+  approvals: "0 9 * * *",
+  plans: "30 9 * * *",
+} as const;
+export type ReminderJobName = keyof typeof REMINDER_SCHEDULES;
 
 /** Re-queues deliveries that were stored while Redis was unreachable. */
 export const DELIVERY_SWEEP_EVERY_MS = 10 * 60_000;
@@ -50,6 +59,7 @@ const globalForQueues = globalThis as unknown as {
   stockAlertsQueue?: Queue<StockAlertJobData>;
   exportsQueue?: Queue<ExportJobData>;
   notificationsQueue?: Queue<NotificationJobData>;
+  remindersQueue?: Queue<object, void, ReminderJobName>;
 };
 
 export function importsQueue(): Queue<ImportJobData> {
@@ -105,4 +115,18 @@ export function notificationsQueue(): Queue<NotificationJobData> {
     },
   });
   return globalForQueues.notificationsQueue;
+}
+
+export function remindersQueue(): Queue<object, void, ReminderJobName> {
+  globalForQueues.remindersQueue ??= new Queue<object, void, ReminderJobName>(QUEUES.reminders, {
+    connection: redisConnection(),
+    defaultJobOptions: {
+      // Safe to retry: every reminder carries a dedupeKey.
+      attempts: 3,
+      backoff: { type: "exponential", delay: 60_000 },
+      removeOnComplete: { age: 30 * 24 * 3600, count: 100 },
+      removeOnFail: { age: 30 * 24 * 3600 },
+    },
+  });
+  return globalForQueues.remindersQueue;
 }
