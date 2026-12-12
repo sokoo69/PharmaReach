@@ -1,3 +1,4 @@
+import { cache } from "react";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -19,6 +20,7 @@ import {
   type LoginMethod,
 } from "@/modules/auth/service/login";
 import { verifyLoginOtp } from "@/modules/auth/service/otp";
+import { permissionsInPlan } from "@/modules/billing/access";
 import { audit } from "./audit";
 import { authConfig } from "./auth.config";
 // Auth runs before a tenant is known, so it reads users with the unscoped client.
@@ -238,9 +240,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 });
 
-/** Session for server code that requires a signed-in user. */
+/** One plan lookup per request, shared by the layout and the page. */
+const visiblePermissions = cache((tenantId: string, held: string) =>
+  permissionsInPlan(tenantId, held.split(",")),
+);
+
+/**
+ * Session for pages and server actions that require a signed-in user. `permissions` leaves out
+ * what the company's plan does not include (so menus and pages hide it); `heldPermissions` are all
+ * the user's roles give, for deciding which roles they may hand out. API routes check both
+ * themselves (requirePermission).
+ */
 export async function requireSession() {
   const session = await auth();
   if (!session?.user?.id) throw new Error("UNAUTHENTICATED");
-  return session;
+  const { user } = session;
+  const held = user.permissions;
+  const permissions =
+    user.tenantId && held.length ? await visiblePermissions(user.tenantId, held.join(",")) : held;
+  return { ...session, user: { ...user, permissions, heldPermissions: held } };
 }

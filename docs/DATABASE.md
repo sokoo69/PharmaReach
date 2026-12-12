@@ -65,6 +65,8 @@ Achievement and incentive (src/modules/incentives): an MPO is credited with the 
 
 Exports: ExportJob(createdById, key, format CSV|XLSX|PDF, params Json, locale, status QUEUED|RUNNING|DONE|FAILED, rowCount, fileKey, fileName, failureCode, startedAt, finishedAt, expiresAt). Only for background exports; the file is deleted after expiresAt (the worker purges expired files after each job) and only its creator may read the job.
 
+Billing: Plan(code FREE|PRO|ENTERPRISE, priceMonthly Decimal, maxUsers?, maxMpos?, features Json = feature keys, sortOrder; global, rows come with the migrations). Subscription(planId, status, startDate, endDate, periodEnd = paid or on trial until, null = no end; effective-dated, DB partial unique index: one open row per tenant; a renewal of the same plan moves periodEnd). Invoice(number, planId, planName, amount, status OPEN|PAID|VOID, periodStart/End and paidAt set when paid; at most one OPEN is kept). BillingPayment(invoiceId, provider SSLCOMMERZ|BKASH, reference = our unique transaction id, gatewayRef, amount, status PENDING|SUCCEEDED|FAILED|REFUND_DUE).
+
 Notifications: Notification(userId, type, params Json, inApp, dedupeKey unique per tenant + user, readAt); inApp = false rows only carry deliveries. NotificationDelivery(notificationId, channel EMAIL|SMS, status QUEUED|SENT|FAILED, attempts, lastError, sentAt), one per channel. NotificationPreference(userId, category, inApp, email, sms); no row = the defaults in src/modules/notifications/catalog.ts.
 
 Distributor portal: DistributorUser(userId, distributorId, startDate, endDate; effective-dated, one open row per user via partial unique index). Order.distributorId = who delivers it, set at dispatch, null = the depot.

@@ -47,6 +47,11 @@ beforeAll(async () => {
       data: { name: "Exports test", slug: `exports-${Date.now()}` },
     })
   ).id;
+  // Report exports are a paid feature.
+  const plan = await unscopedDb.plan.findUniqueOrThrow({ where: { code: "ENTERPRISE" } });
+  await unscopedDb.subscription.create({
+    data: { tenantId, planId: plan.id, status: "ACTIVE", startDate: new Date() },
+  });
   const someone = await unscopedDb.user.findFirstOrThrow({ select: { id: true } });
   admin = { id: someone.id, tenantId, permissions: [...PERMISSIONS] } as unknown as SessionUser;
   await inTenant(async () => {
@@ -121,6 +126,7 @@ afterAll(async () => {
         .delete(f.fileKey)
         .catch(() => undefined);
   for (const m of [
+    "subscription",
     "exportJob",
     "auditLog",
     "doctor",

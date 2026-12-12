@@ -14,5 +14,5 @@ export default async function NewRolePage({ searchParams }: PageProps<"/roles/ne
   const [{ user }, params] = await Promise.all([requireSession(), searchParams]);
   if (!can(user, PERMS.role.manage)) return <Forbidden />;
   const from = typeof params.from === "string" ? params.from : undefined;
-  return <RoleBuilder fromRoleId={from} canManage actorPermissions={user.permissions} />;
+  return <RoleBuilder fromRoleId={from} canManage actorPermissions={user.heldPermissions} />;
 }

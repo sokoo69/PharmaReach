@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { missingPermissions } from "@/lib/rbac";
 import type { SessionUser } from "@/lib/api";
+import { withinPlan } from "@/modules/billing/access";
 import type { RoleDto } from "./schema";
 import type { z } from "zod";
 import type { roleInputSchema } from "./schema";
@@ -139,20 +140,23 @@ export async function updateRole(
   assertCanChange(actor, [...added, ...removed]);
   await assertNameFree(data.name, id);
 
-  await db.$transaction(async (tx) => {
-    await tx.role.update({
-      where: { id },
-      data: { name: data.name, description: data.description ?? null },
-    });
-    if (removed.length) {
-      await tx.rolePermission.deleteMany({ where: { roleId: id, permission: { in: removed } } });
-    }
-    if (added.length) {
-      await tx.rolePermission.createMany({
-        data: added.map((permission) => ({ roleId: id, permission })),
+  await db.$transaction((tx) =>
+    // Letting a role record visits turns everyone who holds it into an MPO.
+    withinPlan(tx, async () => {
+      await tx.role.update({
+        where: { id },
+        data: { name: data.name, description: data.description ?? null },
       });
-    }
-  });
+      if (removed.length) {
+        await tx.rolePermission.deleteMany({ where: { roleId: id, permission: { in: removed } } });
+      }
+      if (added.length) {
+        await tx.rolePermission.createMany({
+          data: added.map((permission) => ({ roleId: id, permission })),
+        });
+      }
+    }),
+  );
 
   const after = await getRole(id);
   await auditRole(actor, meta, "role.update", id, before, after);

@@ -39,6 +39,7 @@
 - [x] Scheduled reminders (BullMQ): doctor birthday / anniversary to the MPO, pending approvals to managers, tour plan not submitted
 - [x] Distributor portal: orders handed over at dispatch, delivery confirmation, goods in hand, pharmacy dues; scoped to the linked distributor
 - [x] Product manager and accounts dashboards
-- [ ] Billing, super admin, bn translations
+- [x] Subscription billing: plan limits, payments (stub gateway), invoices
+- [ ] Super admin panel, bn translations
 - [ ] Fake-visit detection, AI features
 - [ ] Tests, security, deploy

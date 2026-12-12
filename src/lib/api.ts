@@ -4,6 +4,7 @@ import type { Session } from "next-auth";
 import { ZodError } from "zod";
 import { deviceStatus } from "@/modules/devices/login";
 import { isDeviceBound } from "@/modules/devices/rules";
+import { assertPlanAllows } from "@/modules/billing/access";
 import { auth } from "./auth";
 import { AppError } from "./errors";
 import type { Permission } from "./permissions";
@@ -83,7 +84,10 @@ export function requirePermission<P = Record<string, never>>(
       }
       const [params, meta] = await Promise.all([ctx.params, getRequestMeta()]);
       const user: SessionUser = { ...session.user, tenantId };
-      return await runWithTenant(tenantId, () => handler(req, { params, user, meta }));
+      return await runWithTenant(tenantId, async () => {
+        await assertPlanAllows(required);
+        return handler(req, { params, user, meta });
+      });
     } catch (err) {
       // Let Next.js handle its own control-flow errors (prerender bail-out, redirect, notFound).
       unstable_rethrow(err);

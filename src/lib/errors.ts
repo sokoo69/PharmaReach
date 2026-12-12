@@ -5,6 +5,9 @@ export type AppErrorCode =
   | "VALIDATION"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "PLAN_FEATURE"
+  | "PLAN_USERS"
+  | "PLAN_MPOS"
   | "INTERNAL";
 
 const STATUS: Record<AppErrorCode, number> = {
@@ -14,6 +17,10 @@ const STATUS: Record<AppErrorCode, number> = {
   VALIDATION: 400,
   CONFLICT: 409,
   RATE_LIMITED: 429,
+  // The company's subscription does not allow it.
+  PLAN_FEATURE: 403,
+  PLAN_USERS: 403,
+  PLAN_MPOS: 403,
   INTERNAL: 500,
 };
 

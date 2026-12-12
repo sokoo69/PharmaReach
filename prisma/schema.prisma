@@ -109,6 +109,8 @@ model Tenant {
   deletedAt DateTime?
 
   subscriptions           Subscription[]
+  invoices                Invoice[]
+  billingPayments         BillingPayment[]
   users                   User[]
   roles                   Role[]
   rolePermissions         RolePermission[]
@@ -174,17 +176,24 @@ model Plan {
   code         String    @unique
   name         String
   priceMonthly Decimal   @default(0) @db.Decimal(12, 2)
+  /// Users who are not disabled; null = no limit.
   maxUsers     Int?
+  /// Users with the MPO role (or a custom role that records visits); null = no limit.
+  maxMpos      Int?
+  /// Feature keys, see PLAN_FEATURES in src/modules/billing/plans.ts.
   features     Json?
+  sortOrder    Int       @default(0)
   isActive     Boolean   @default(true)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
   subscriptions Subscription[]
+  invoices      Invoice[]
 }
 
-/// Effective-dated: close the old row (endDate) and insert a new one on plan change.
+/// Effective-dated: close the old row (endDate) and insert a new one on plan change. A DB partial
+/// unique index allows one open row per tenant. A renewal of the same plan moves periodEnd.
 model Subscription {
   id        String             @id @default(cuid())
   tenantId  String             @default(dbgenerated("current_setting('app.tenant_id', true)"))
@@ -192,6 +201,8 @@ model Subscription {
   status    SubscriptionStatus @default(TRIALING)
   startDate DateTime
   endDate   DateTime?
+  /// Paid (or on trial) until this instant; null = no end date.
+  periodEnd DateTime?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
@@ -200,6 +211,74 @@ model Subscription {
 
   @@index([tenantId, status])
   @@index([tenantId, startDate])
+}
+
+enum InvoiceStatus {
+  OPEN
+  PAID
+  VOID
+}
+
+enum PaymentProvider {
+  SSLCOMMERZ
+  BKASH
+}
+
+enum BillingPaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  /// Money received for an invoice that was already paid: give it back.
+  REFUND_DUE
+}
+
+/// What a company owes the platform for one month of a plan (amounts are a snapshot).
+model Invoice {
+  id          String        @id @default(cuid())
+  tenantId    String        @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  number      String        @unique
+  planId      String
+  planName    String
+  amount      Decimal       @db.Decimal(12, 2)
+  status      InvoiceStatus @default(OPEN)
+  /// Set when paid: the month the payment covers.
+  periodStart DateTime?
+  periodEnd   DateTime?
+  paidAt      DateTime?
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id])
+  plan      Plan             @relation(fields: [planId], references: [id])
+  createdBy User             @relation("InvoiceCreator", fields: [createdById], references: [id])
+  payments  BillingPayment[]
+
+  @@index([tenantId, createdAt])
+  @@index([status, paidAt])
+}
+
+/// One attempt to pay an invoice through a payment gateway (src/lib/payments).
+model BillingPayment {
+  id         String               @id @default(cuid())
+  tenantId   String               @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  invoiceId  String
+  provider   PaymentProvider
+  /// Our transaction id, sent to the gateway.
+  reference  String               @unique
+  /// The gateway's own id for the payment.
+  gatewayRef String?
+  amount     Decimal              @db.Decimal(12, 2)
+  status     BillingPaymentStatus @default(PENDING)
+  settledAt  DateTime?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([tenantId, invoiceId])
+  @@index([status, createdAt])
 }
 
 /// tenantId is null only for platform super admins (isSuperAdmin = true).
@@ -271,6 +350,7 @@ model User {
   incentiveProposalDecisions IncentiveRuleProposal[]  @relation("IncentiveProposalDecider")
   incentivePeriodsFrozen     IncentivePeriod[]        @relation("IncentiveFreezer")
   incentivePeriodsReopened   IncentivePeriod[]        @relation("IncentiveReopener")
+  invoicesCreated            Invoice[]                @relation("InvoiceCreator")
   incentivePeriodsPaid       IncentivePeriod[]        @relation("IncentivePayer")
   incentiveRuns              IncentiveRun[]           @relation("IncentiveRunner")
   incentiveDisputes          IncentiveDispute[]       @relation("IncentiveDisputer")

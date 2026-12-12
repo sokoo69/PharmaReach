@@ -74,7 +74,8 @@
     "portalStock": "My stock",
     "notifications": "Notifications",
     "marketing": "Marketing",
-    "accounts": "Accounts and HR"
+    "accounts": "Accounts and HR",
+    "subscription": "Subscription"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -497,7 +498,10 @@
     "VALIDATION": "Some fields are not valid. Check them and try again.",
     "CONFLICT": "This conflicts with existing data.",
     "RATE_LIMITED": "Too many requests. Please wait a moment.",
-    "INTERNAL": "Something went wrong. Please try again."
+    "INTERNAL": "Something went wrong. Please try again.",
+    "PLAN_FEATURE": "Your company's plan does not include this. An admin can upgrade on the Subscription page.",
+    "PLAN_USERS": "Your plan has no room for more users. Disable someone or upgrade on the Subscription page.",
+    "PLAN_MPOS": "Your plan has no room for more MPOs. Disable one or upgrade on the Subscription page."
   },
   "permissions": {
     "modules": {
@@ -525,7 +529,8 @@
       "report": "Reports",
       "notification": "Notifications",
       "depot": "Depots",
-      "distributor": "Distributors"
+      "distributor": "Distributors",
+      "billing": "Subscription"
     },
     "actions": {
       "read": "View",
@@ -2650,5 +2655,94 @@
     "pendingLeave": "{count, plural, =0 {No leave requests waiting} one {# leave request waiting} other {# leave requests waiting}}",
     "goAttendance": "Go to attendance",
     "noPeople": "No field people today."
+  },
+  "billing": {
+    "title": "Subscription",
+    "subtitle": "Your company's plan, usage and invoices.",
+    "loading": "Loading…",
+    "state": {
+      "FREE": "Free",
+      "TRIALING": "Trial",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Payment due",
+      "EXPIRED": "Ended"
+    },
+    "line": {
+      "FREE": "You are on the Free plan.",
+      "TRIALING": "Your {plan} trial ends on {when}. After that the Free plan applies.",
+      "ACTIVE": "{plan} is paid until {when}.",
+      "OPEN_ENDED": "This plan has no end date.",
+      "PAST_DUE": "{plan} was paid until {when}. It keeps working for 7 days after that; pay to avoid losing features.",
+      "EXPIRED": "{plan} ended on {when}. The Free plan applies until you pay. Nobody was removed, but you cannot add people above the Free limits."
+    },
+    "users": "Users",
+    "mpos": "MPOs",
+    "usedOf": "{used, number} of {max, number}",
+    "usedUnlimited": "{used, number}, no limit",
+    "plansTitle": "Plans",
+    "plansHint": "You pay one month at a time and nothing renews by itself. Moving to another plan starts a new month right away; unused days are not carried over.",
+    "noGateway": "Online payment is not set up yet. Contact PharmaReach to change your plan.",
+    "current": "Current",
+    "free": "Free",
+    "perMonth": "{price} / month",
+    "usersUpTo": "Up to {max, number} users",
+    "usersUnlimited": "Unlimited users",
+    "mposUpTo": "Up to {max, number} MPOs",
+    "mposUnlimited": "Unlimited MPOs",
+    "notIncluded": "(not included)",
+    "features": {
+      "performance": "Targets, sales and incentives",
+      "exports": "Report exports (PDF, Excel, CSV)",
+      "portal": "Distributor portal"
+    },
+    "choose": "Choose this plan",
+    "renew": "Pay for another month",
+    "tooSmall": "Your company has more people than this plan allows.",
+    "checkoutTitle": "Pay for {plan}",
+    "renewHelp": "{price} adds one month to {plan}.",
+    "switchHelp": "{price} for one month of {plan}, starting as soon as the payment is confirmed. It replaces your current plan.",
+    "payWith": "Pay with",
+    "goPay": "Go to payment",
+    "providers": {
+      "SSLCOMMERZ": "SSLCommerz (card, mobile banking)",
+      "BKASH": "bKash"
+    },
+    "checking": "Checking your payment…",
+    "checkAgain": "Check again",
+    "paymentStatus": {
+      "PENDING": "The payment for {plan} is not confirmed yet.",
+      "SUCCEEDED": "Payment received. {plan} is active.",
+      "FAILED": "The payment for {plan} did not go through. Your plan has not changed.",
+      "REFUND_DUE": "This invoice was already paid. The second payment for {plan} will be refunded."
+    },
+    "invoicesTitle": "Invoices",
+    "noInvoices": "No invoices yet.",
+    "invoiceNo": "Invoice",
+    "date": "Date",
+    "plan": "Plan",
+    "period": "Period",
+    "periodRange": "{from} to {to}",
+    "amount": "Amount",
+    "status": "Status",
+    "paidBy": "Paid",
+    "paidLine": "{provider}, {when}",
+    "invoiceStatus": {
+      "OPEN": "Unpaid",
+      "PAID": "Paid",
+      "VOID": "Cancelled"
+    },
+    "stubTitle": "Test payment",
+    "stubNote": "This page stands in for the payment company. No money moves.",
+    "reference": "Reference",
+    "stubPay": "Simulate payment",
+    "stubFail": "Simulate failure",
+    "errors": {
+      "already_paid": "This plan is already paid for the coming month.",
+      "amount_mismatch": "The paid amount does not match the invoice. Contact PharmaReach.",
+      "free_plan": "The Free plan needs no payment.",
+      "gateway_down": "The payment company did not answer. Try again in a moment.",
+      "no_gateway": "Online payment is not set up yet.",
+      "over_limit": "Your company has more people than this plan allows."
+    }
   }
 }

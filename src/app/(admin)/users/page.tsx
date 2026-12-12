@@ -19,7 +19,7 @@ export default async function UsersPage() {
       canAssign={can(user, PERMS.role.assign)}
       canCreate={can(user, PERMS.user.create)}
       canUpdate={can(user, PERMS.user.update)}
-      actorPermissions={user.permissions}
+      actorPermissions={user.heldPermissions}
     />
   );
 }

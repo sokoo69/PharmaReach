@@ -20,7 +20,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       canAssignRoles={can(user, PERMS.role.assign)}
       canReadOrg={can(user, PERMS.org.read)}
       canManageOrg={can(user, PERMS.org.manage)}
-      actorPermissions={user.permissions}
+      actorPermissions={user.heldPermissions}
     />
   );
 }

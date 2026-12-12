@@ -7,6 +7,7 @@ import { hashPassword } from "@/lib/password";
 import { PERMS } from "@/lib/permissions";
 import { can, missingPermissions } from "@/lib/rbac";
 import { Prisma } from "@/generated/prisma/client";
+import { withinPlan } from "@/modules/billing/access";
 import type { UserCreateData, UserCreated, UserListItem, UserUpdateData } from "./schema";
 import { assertRolesGrantable, toItem, userSelect } from "./service";
 
@@ -91,24 +92,26 @@ export async function createUser(
   const passwordHash = temporaryPassword ? await hashPassword(temporaryPassword) : null;
 
   const id = await guardUnique(() =>
-    db.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          name: data.name,
-          email: data.email,
-          phone: data.phone,
-          status: data.status,
-          passwordHash,
-        },
-        select: { id: true },
-      });
-      if (data.roleIds.length) {
-        await tx.userRole.createMany({
-          data: data.roleIds.map((roleId) => ({ userId: user.id, roleId })),
+    db.$transaction((tx) =>
+      withinPlan(tx, async () => {
+        const user = await tx.user.create({
+          data: {
+            name: data.name,
+            email: data.email,
+            phone: data.phone,
+            status: data.status,
+            passwordHash,
+          },
+          select: { id: true },
         });
-      }
-      return user.id;
-    }),
+        if (data.roleIds.length) {
+          await tx.userRole.createMany({
+            data: data.roleIds.map((roleId) => ({ userId: user.id, roleId })),
+          });
+        }
+        return user.id;
+      }),
+    ),
   );
 
   const user = await getUser(id);
@@ -154,10 +157,15 @@ export async function updateUser(
   await assertContactFree(data, id);
 
   await guardUnique(() =>
-    db.user.update({
-      where: { id },
-      data: { name: data.name, email: data.email, phone: data.phone, status: data.status },
-    }),
+    db.$transaction((tx) =>
+      // Enabling a disabled user takes a seat.
+      withinPlan(tx, () =>
+        tx.user.update({
+          where: { id },
+          data: { name: data.name, email: data.email, phone: data.phone, status: data.status },
+        }),
+      ),
+    ),
   );
   const after = await getUser(id);
   await audit(actor, meta, {

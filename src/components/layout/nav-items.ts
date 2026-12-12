@@ -10,6 +10,7 @@ import {
   Boxes,
   CalendarDays,
   ClipboardList,
+  CreditCard,
   FlaskConical,
   Landmark,
   LayoutDashboard,
@@ -108,6 +109,12 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/devices", labelKey: "devices", icon: Smartphone, permission: PERMS.user.update },
   { href: "/roles", labelKey: "roles", icon: ShieldCheck, permission: PERMS.role.read },
   { href: "/audit", labelKey: "audit", icon: History, permission: PERMS.audit.read },
+  {
+    href: "/subscription",
+    labelKey: "subscription",
+    icon: CreditCard,
+    permission: PERMS.billing.manage,
+  },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 

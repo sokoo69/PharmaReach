@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
 import { missingPermissions } from "@/lib/rbac";
+import { withinPlan } from "@/modules/billing/access";
 import type { UserListItem, UserListQuery } from "./schema";
 
 type Meta = RequestMeta;
@@ -97,16 +98,18 @@ export async function setUserRoles(
 
   await assertRolesGrantable(actor, [...added, ...removed]);
 
-  await db.$transaction(async (tx) => {
-    if (removed.length)
-      await tx.userRole.deleteMany({ where: { userId, roleId: { in: removed } } });
-    if (added.length) {
-      await tx.userRole.createMany({
-        data: added.map((roleId) => ({ userId, roleId })),
-        skipDuplicates: true,
-      });
-    }
-  });
+  await db.$transaction((tx) =>
+    withinPlan(tx, async () => {
+      if (removed.length)
+        await tx.userRole.deleteMany({ where: { userId, roleId: { in: removed } } });
+      if (added.length) {
+        await tx.userRole.createMany({
+          data: added.map((roleId) => ({ userId, roleId })),
+          skipDuplicates: true,
+        });
+      }
+    }),
+  );
 
   const updated = await db.user.findFirstOrThrow({ where: { id: userId }, select: userSelect });
   const roleNames = (u: UserRow) => u.userRoles.map((ur) => ur.role.name).sort();

@@ -17,7 +17,7 @@ export default async function RolePage({ params }: PageProps<"/roles/[id]">) {
     <RoleBuilder
       roleId={id}
       canManage={can(user, PERMS.role.manage)}
-      actorPermissions={user.permissions}
+      actorPermissions={user.heldPermissions}
     />
   );
 }

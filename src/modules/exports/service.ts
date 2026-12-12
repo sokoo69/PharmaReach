@@ -9,6 +9,7 @@ import { exportsQueue, type ExportJobData } from "@/lib/queue";
 import { canAll } from "@/lib/rbac";
 import { storage } from "@/lib/storage";
 import { runWithTenant } from "@/lib/tenant-context";
+import { assertPlanAllows } from "@/modules/billing/access";
 import { loadUserAccess } from "@/modules/auth/service/access";
 import { exporterFor, type Exporter } from "./registry";
 import {
@@ -74,6 +75,7 @@ export async function startExport(
   meta: RequestMeta,
 ): Promise<StartResult> {
   const exporter = requireExporter(viewer, key);
+  await assertPlanAllows(exporter.permissions);
   const params = exporter.parse(raw);
   const count = exporter.count ? await exporter.count(viewer, params) : 0;
 

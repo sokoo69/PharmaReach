@@ -6,6 +6,7 @@ import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
 import { hashPassword } from "@/lib/password";
 import type { z } from "zod";
+import { TRIAL_DAYS } from "@/modules/billing/plans";
 import { syncSystemRoles } from "./provision";
 import type {
   TenantCreated,
@@ -14,6 +15,9 @@ import type {
   tenantCreateSchema,
   tenantListQuerySchema,
 } from "./schema";
+
+/** New companies try this plan for TRIAL_DAYS, then fall back to Free. */
+const TRIAL_PLAN = "PRO";
 
 const tenantSelect = {
   id: true,
@@ -109,6 +113,23 @@ export async function createTenant(
       await tx.userRole.create({
         data: { tenantId: tenant.id, userId: admin.id, roleId: roles.SUPER_ADMIN },
       });
+      const trial = await tx.plan.findFirst({
+        where: { code: TRIAL_PLAN, isActive: true, deletedAt: null },
+        select: { id: true },
+      });
+      // Without it the company simply starts on the Free plan.
+      if (trial) {
+        const now = new Date();
+        await tx.subscription.create({
+          data: {
+            tenantId: tenant.id,
+            planId: trial.id,
+            status: "TRIALING",
+            startDate: now,
+            periodEnd: new Date(now.getTime() + TRIAL_DAYS * 86_400_000),
+          },
+        });
+      }
       const row = await tx.tenant.findUniqueOrThrow({
         where: { id: tenant.id },
         select: tenantSelect,

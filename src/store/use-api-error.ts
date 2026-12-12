@@ -12,23 +12,18 @@ export function isApiQueryError(value: unknown): value is ApiQueryError {
   );
 }
 
-const KNOWN = new Set([
+const KNOWN = [
   "UNAUTHENTICATED",
   "FORBIDDEN",
   "NOT_FOUND",
   "VALIDATION",
   "CONFLICT",
   "RATE_LIMITED",
+  "PLAN_FEATURE",
+  "PLAN_USERS",
+  "PLAN_MPOS",
   "INTERNAL",
-]);
-type KnownCode =
-  | "UNAUTHENTICATED"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "VALIDATION"
-  | "CONFLICT"
-  | "RATE_LIMITED"
-  | "INTERNAL";
+] as const;
 
 /** Translated message for an RTK Query error (falls back to INTERNAL). */
 export function useApiErrorMessage() {
@@ -36,7 +31,7 @@ export function useApiErrorMessage() {
   return (error: unknown): string | null => {
     if (!error) return null;
     const code = isApiQueryError(error) ? error.data.code : "INTERNAL";
-    return t((KNOWN.has(code) ? code : "INTERNAL") as KnownCode);
+    return t(KNOWN.find((k) => k === code) ?? "INTERNAL");
   };
 }
 

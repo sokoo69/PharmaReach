@@ -51,6 +51,22 @@ async function main() {
   for (const t of tenants) {
     await unscopedDb.$transaction((tx) => syncSystemRoles(tx, t.id));
   }
+  // The demo company gets everything, with no end date (the plans come with the migrations).
+  const enterprise = await unscopedDb.plan.findUnique({
+    where: { code: "ENTERPRISE" },
+    select: { id: true },
+  });
+  const hasPlan = await unscopedDb.subscription.count({ where: { tenantId: tenant.id } });
+  if (enterprise && !hasPlan) {
+    await unscopedDb.subscription.create({
+      data: {
+        tenantId: tenant.id,
+        planId: enterprise.id,
+        status: "ACTIVE",
+        startDate: new Date(),
+      },
+    });
+  }
   const admin = await seedSuperAdmin();
 
   console.log(`Tenant: ${tenant.slug} (${tenant.id})`);

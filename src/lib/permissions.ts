@@ -4,6 +4,8 @@
  */
 export const PERMISSION_MODULES = {
   settings: ["manage"],
+  /** Subscription page: plan, payments and invoices of the company. */
+  billing: ["manage"],
   user: ["read", "create", "update", "delete"],
   role: ["read", "manage", "assign"],
   audit: ["read"],

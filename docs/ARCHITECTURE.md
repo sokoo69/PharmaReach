@@ -99,6 +99,12 @@ src/modules/portal, route group (portal), permission distributor:portal (system 
 
 Both are company-wide, so they need org:national besides the read permissions of what they show (a nav item may ask for several permissions). /marketing (src/modules/marketing): per product and month, times detailed, doctors reached, positive responses, delivered sales; sample units allocated, given, held and still available (expired batches apart); literature links. Focus and literature are edited through PATCH /products/[id]/promotion, which never touches the price. /accounts (src/modules/accounts): every unpaid claim whatever its month, incentive payout status of the last six months with "mark as paid", attendance today and for the month.
 
+## Subscription billing
+
+src/modules/billing, page /subscription (billing:manage). plans.ts holds the rules: PLAN_FEATURES maps a feature to the permissions it covers; a permission in no feature is in every plan. requirePermission refuses a permission whose feature the plan lacks (PLAN_FEATURE); requireSession drops such permissions so menus and pages hide them, and keeps all of them in heldPermissions for deciding which roles may be handed out. No subscription, an ended trial, or a month unpaid for more than 7 days = the Free plan's rules; nobody is removed.
+Limits: every change to users or roles runs inside withinPlan(tx, change), which locks the tenant row, counts before and after, and rolls back growth over maxUsers / maxMpos (PLAN_USERS, PLAN_MPOS). New companies get a 14-day Pro trial.
+Payments: src/lib/payments PaymentGateway (createCheckout, verify). Checkout creates an OPEN invoice and a PENDING payment; settlePayment asks the gateway, compares the amount, and only then marks the invoice paid and moves the subscription, once, under the tenant lock. One month per payment, no automatic renewal, no proration. Only the stub gateway exists (own page /subscription/pay, outcome in Redis), refused in production unless ALLOW_STUB_PAYMENTS=true; a real SSLCommerz / bKash client implements the interface and its callback route calls settlePayment.
+
 ## Files
 
 Photo proof and literature go to private storage (src/lib/storage: StorageDriver interface; "local" disk driver now, S3-compatible driver to add for multi-server). Store only the key + timestamp in DB; files are streamed through authenticated routes after the same access check as their record, never public URLs. Uploads are type-checked by magic bytes.
