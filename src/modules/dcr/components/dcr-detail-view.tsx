@@ -2,8 +2,10 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/page-header";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useGetDcrQuery } from "../api";
 import { CallCard } from "./call-card";
@@ -12,7 +14,7 @@ import { CallCard } from "./call-card";
 export function DcrDetailView({ id }: { id: string }) {
   const t = useTranslations("dcrList");
   const tCommon = useTranslations("common");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const { data, error } = useGetDcrQuery(id);
   return (
@@ -34,7 +36,7 @@ export function DcrDetailView({ id }: { id: string }) {
         <>
           <PageHeader
             title={t("detailTitle")}
-            subtitle={`${data.mpo.name} · ${format.dateTime(new Date(data.checkInAt), { dateStyle: "full" })}`}
+            subtitle={`${data.mpo.name} · ${dates.fullDay(dhakaDate(new Date(data.checkInAt)))}`}
           />
           <CallCard call={data} />
         </>

@@ -24,6 +24,7 @@ export function CallCard({
   linkToDetail?: boolean;
 }) {
   const t = useTranslations("dcrList");
+  const tCommon = useTranslations("common");
   const tReport = useTranslations("dcrReport");
   const tDcr = useTranslations("dcr");
   const tSamples = useTranslations("dcrSamples");
@@ -179,7 +180,8 @@ export function CallCard({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-0.5 hover:underline"
             >
-              {call.distanceM ?? "—"} m · ±{Math.round(call.checkIn.accuracyM)} m
+              {call.distanceM === null ? "—" : tCommon("meters", { n: call.distanceM })} ·{" "}
+              {tCommon("accuracyMeters", { n: Math.round(call.checkIn.accuracyM) })}
               <ExternalLink className="size-3" aria-hidden />
             </a>
           </dd>
@@ -195,8 +197,11 @@ export function CallCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-0.5 hover:underline"
               >
-                {call.checkOutDistanceM ?? "—"} m
-                {call.checkOut.accuracyM !== null && ` · ±${Math.round(call.checkOut.accuracyM)} m`}
+                {call.checkOutDistanceM === null
+                  ? "—"
+                  : tCommon("meters", { n: call.checkOutDistanceM })}
+                {call.checkOut.accuracyM !== null &&
+                  ` · ${tCommon("accuracyMeters", { n: Math.round(call.checkOut.accuracyM) })}`}
                 <ExternalLink className="size-3" aria-hidden />
               </a>
             </dd>

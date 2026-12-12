@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Num } from "@/components/ui/num";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
@@ -91,7 +92,7 @@ export function DcrListView() {
       align: "right",
       cell: (r) => (
         <span className="inline-flex items-center gap-2">
-          {r.productCount}
+          <Num value={r.productCount} />
           {r.hasPhoto && <Camera className="size-4 text-slate-400" aria-label={t("colPhoto")} />}
         </span>
       ),

@@ -11,7 +11,7 @@ import { LOCALE_COOKIE, LOCALES } from "./config";
 const localeSchema = z.enum(LOCALES);
 
 /**
- * Switches the UI language (cookie). When signed in it is also saved on the user, so emails and
+ * Switches the UI language and numerals (cookie). When signed in it is also saved on the user, so emails and
  * SMS sent by the worker use it. A user may always change their own language: no permission.
  */
 export async function setLocale(input: unknown): Promise<void> {

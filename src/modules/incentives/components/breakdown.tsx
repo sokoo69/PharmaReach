@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import { Num } from "@/components/ui/num";
 import { Pct } from "@/modules/targets/components/targets-view";
 import type { Breakdown as BreakdownData, Line, ProductLine } from "../schema";
 
@@ -41,10 +42,21 @@ function LineBlock(props: { title: string; line: Line & { products: ProductLine[
                 <td className="py-1 text-right tabular-nums">{money(p.target)}</td>
                 <td className="py-1 text-right tabular-nums">
                   {money(p.achieved)}
-                  {p.pct !== null && <span className="ml-1 text-slate-500">({p.pct}%)</span>}
+                  {p.pct !== null && (
+                    <span className="ml-1 text-slate-500">
+                      (<Num value={p.pct} />
+                      %)
+                    </span>
+                  )}
                 </td>
                 <td className="py-1 text-right tabular-nums">
-                  {p.targetQty === null ? p.achievedQty : `${p.achievedQty} / ${p.targetQty}`}
+                  <Num value={p.achievedQty} />
+                  {p.targetQty !== null && (
+                    <>
+                      {" "}
+                      / <Num value={p.targetQty} />
+                    </>
+                  )}
                 </td>
               </tr>
             ))}
@@ -74,8 +86,8 @@ export function Breakdown({ data }: { data: BreakdownData }) {
           <p className="text-slate-600">
             {t("ruleLine", {
               basis: tTypes(data.rule.basis),
-              threshold: data.rule.thresholdPct,
-              rate: data.rule.ratePct,
+              threshold: Number(data.rule.thresholdPct),
+              rate: Number(data.rule.ratePct),
             })}
           </p>
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5">

@@ -128,6 +128,7 @@ export function ProductFormModal({
           type="url"
           label={t("literatureUrl")}
           hint={t("literatureHint")}
+          // ui-text-ok: how a link starts
           placeholder="https://"
           value={form.literatureUrl}
           onChange={(e) => set("literatureUrl", e.target.value)}

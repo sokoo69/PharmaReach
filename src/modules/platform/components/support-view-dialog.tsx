@@ -29,6 +29,7 @@ export function SupportViewDialog({
     start(async () => {
       const { ok } = await startImpersonationAction({ tenantId: tenant.id, reason });
       // A full load, so nothing cached for the platform panel is mixed with the company's data.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load on purpose
       if (ok) window.location.assign("/dashboard");
       else setProblem("failed");
     });

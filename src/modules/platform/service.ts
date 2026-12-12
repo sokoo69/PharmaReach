@@ -341,7 +341,12 @@ export async function revenueSummary(): Promise<RevenueSummary> {
     states,
     plans: [...plans.values()]
       .sort((a, b) => a.order - b.order)
-      .map(({ order: _order, recurring, ...p }) => ({ ...p, recurring: paisaToTaka(recurring) })),
+      .map((p) => ({
+        name: p.name,
+        companies: p.companies,
+        paying: p.paying,
+        recurring: paisaToTaka(p.recurring),
+      })),
     refunds: refunds.map((r) => ({
       id: r.id,
       tenant: r.tenant.name,

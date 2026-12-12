@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { DEFAULT_LOCALE } from "@/lib/i18n/config";
-import { messages } from "@/lib/i18n/messages";
+import { messagesFor } from "@/lib/i18n/messages";
 
 /**
  * Web app manifest for the MPO PWA. Installed apps open the field app (/m). Text comes from the
  * default locale (bn): the manifest is one static file shared by every user.
  */
 export default function manifest(): MetadataRoute.Manifest {
-  const app = messages[DEFAULT_LOCALE].app;
+  const app = messagesFor(DEFAULT_LOCALE).app;
   return {
     id: "/m",
     name: app.name,

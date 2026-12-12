@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
+import { Num } from "@/components/ui/num";
 import { PageHeader } from "@/components/layout/page-header";
 import { Table, type Column } from "@/components/ui/table";
 import { useGetDrilldownQuery } from "../api";
@@ -39,16 +40,30 @@ export function DrilldownView({ node }: { node?: string }) {
       key: "active",
       header: t("kpi.active"),
       align: "right",
-      cell: (r) => `${r.kpis.active}/${r.kpis.people}`,
+      cell: (r) => (
+        <>
+          <Num value={r.kpis.active} />/<Num value={r.kpis.people} />
+        </>
+      ),
     },
     {
       key: "plan",
       header: t("callsVsPlan"),
       cell: (r) => <PlanBar done={r.kpis.plannedDone} planned={r.kpis.planned} />,
     },
-    { key: "calls", header: t("callsToday"), align: "right", cell: (r) => r.kpis.calls },
+    {
+      key: "calls",
+      header: t("callsToday"),
+      align: "right",
+      cell: (r) => <Num value={r.kpis.calls} />,
+    },
     { key: "valid", header: t("kpi.valid"), align: "right", cell: (r) => pct(r.kpis.validPct) },
-    { key: "mtdCalls", header: t("mtdCalls"), align: "right", cell: (r) => r.mtdCalls },
+    {
+      key: "mtdCalls",
+      header: t("mtdCalls"),
+      align: "right",
+      cell: (r) => <Num value={r.mtdCalls} />,
+    },
     {
       key: "mtdOrders",
       header: t("mtdOrders"),

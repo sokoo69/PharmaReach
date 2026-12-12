@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Num } from "@/components/ui/num";
 import { Table, type Column } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { useGetLiveTeamQuery } from "../api";
@@ -69,7 +70,7 @@ export function LiveDashboard({ node }: { node?: string }) {
       align: "right",
       cell: (r) => (
         <span className="tabular-nums">
-          {r.calls}
+          <Num value={r.calls} />
           {r.unplanned > 0 && (
             <span className="text-xs text-slate-500"> ({t("unplannedN", { n: r.unplanned })})</span>
           )}
@@ -81,7 +82,9 @@ export function LiveDashboard({ node }: { node?: string }) {
       header: t("valid"),
       align: "right",
       cell: (r) => (
-        <span className={cn("tabular-nums", r.valid < r.calls && "text-red-700")}>{r.valid}</span>
+        <span className={cn("tabular-nums", r.valid < r.calls && "text-red-700")}>
+          <Num value={r.valid} />
+        </span>
       ),
     },
     {
@@ -206,7 +209,7 @@ export function PlanBar({ done, planned }: { done: number; planned: number }) {
         />
       </span>
       <span className="text-xs text-slate-700 tabular-nums">
-        {done}/{planned}
+        <Num value={done} />/<Num value={planned} />
       </span>
     </span>
   );

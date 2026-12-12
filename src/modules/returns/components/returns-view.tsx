@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
@@ -227,7 +228,7 @@ export function ReturnDetail({
             {r.lines.map((l, i) => (
               <li key={i} className="flex flex-wrap items-center gap-2 py-1.5">
                 <span className="flex-1">
-                  {l.name} × {l.qty}
+                  {l.name} × <Num value={l.qty} />
                   <span className="block text-xs text-slate-500">
                     {t("batchLine", { batchNo: l.batchNo, expiry: day(l.expiry) })}
                   </span>

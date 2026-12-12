@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
 import { dayToDate } from "@/lib/dates";
@@ -54,13 +55,22 @@ export function BatchesTab({ canManage }: { canManage: boolean }) {
         </span>
       ),
     },
-    { key: "received", header: t("received"), align: "right", cell: (b) => b.qtyReceived },
-    { key: "out", header: t("withMpos"), align: "right", cell: (b) => b.qtyOut },
+    {
+      key: "received",
+      header: t("received"),
+      align: "right",
+      cell: (b) => <Num value={b.qtyReceived} />,
+    },
+    { key: "out", header: t("withMpos"), align: "right", cell: (b) => <Num value={b.qtyOut} /> },
     {
       key: "available",
       header: t("available"),
       align: "right",
-      cell: (b) => <span className="font-semibold">{b.qtyAvailable}</span>,
+      cell: (b) => (
+        <span className="font-semibold">
+          <Num value={b.qtyAvailable} />
+        </span>
+      ),
     },
   ];
   if (canManage) {

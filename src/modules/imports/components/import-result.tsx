@@ -3,6 +3,7 @@
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buttonClasses } from "@/components/ui/button";
+import { Num } from "@/components/ui/num";
 import { ROW_ERROR_CODES, type ImportDto, type RowErrorCode } from "../schema";
 
 /** Summary numbers and the error table, shared by the preview and the finished result. */
@@ -24,7 +25,9 @@ export function ImportSummary({ job }: { job: ImportDto }) {
     <dl className="grid grid-cols-3 gap-2 text-center">
       {stats.map((s) => (
         <div key={s.label} className="rounded-md bg-slate-50 px-2 py-3">
-          <dd className={`text-2xl font-semibold ${s.tone}`}>{s.value}</dd>
+          <dd className={`text-2xl font-semibold ${s.tone}`}>
+            <Num value={s.value} />
+          </dd>
           <dt className="text-xs text-slate-600">{s.label}</dt>
         </div>
       ))}
@@ -72,7 +75,9 @@ export function ImportErrors({ job }: { job: ImportDto }) {
           <tbody className="divide-y divide-slate-100">
             {job.errorRows.map((r) => (
               <tr key={r.row} className="align-top">
-                <td className="px-3 py-2 font-mono text-slate-600">{r.row}</td>
+                <td className="px-3 py-2 font-mono text-slate-600">
+                  <Num value={r.row} />
+                </td>
                 <td className="px-3 py-2 text-slate-900">
                   {r.values.name || r.values.invoice_no || "—"}
                 </td>

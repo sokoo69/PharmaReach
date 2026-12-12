@@ -159,6 +159,7 @@ export function PharmacyForm({ pharmacy, canEdit, canDelete, canCredit }: Props)
           type="tel"
           inputMode="tel"
           label={t("phone")}
+          // ui-text-ok: the shape of a phone number
           placeholder="01XXXXXXXXX"
           value={form.phone}
           onChange={(e) => set("phone", e.target.value)}

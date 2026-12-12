@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Table, type Column } from "@/components/ui/table";
-import { dayToDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { SUBSCRIPTION_STATES } from "@/modules/billing/plans";
 import { useMarkRefundedMutation, useRevenueSummaryQuery } from "../api";
 import type { RevenueSummary } from "../schema";
@@ -21,6 +21,7 @@ export function RevenueView() {
   const t = useTranslations("platform.revenue");
   const tState = useTranslations("billing.state");
   const format = useFormatter();
+  const dates = useDates();
   const money = useMoney();
   const { data, error } = useRevenueSummaryQuery();
   const [refunding, setRefunding] = useState<Refund | null>(null);
@@ -30,12 +31,7 @@ export function RevenueView() {
     {
       key: "month",
       header: t("month"),
-      cell: (m) =>
-        format.dateTime(dayToDate(`${m.month}-01`), {
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        }),
+      cell: (m) => dates.monthYear(m.month),
     },
     {
       key: "bar",

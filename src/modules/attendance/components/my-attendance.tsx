@@ -1,11 +1,13 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { addDays, dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useOnline } from "@/lib/offline/hooks";
 import { LeaveForm } from "@/modules/leave/components/leave-form";
 import { LeaveList } from "@/modules/leave/components/leave-list";
@@ -18,7 +20,7 @@ const shiftMonth = (month: string, by: number) => addDays(`${month}-15`, by * 30
 export function MyAttendance({ userId }: { userId: string }) {
   const t = useTranslations("attendance");
   const tLeave = useTranslations("leave");
-  const format = useFormatter();
+  const dates = useDates();
   const online = useOnline();
   const thisMonth = dhakaDate(new Date()).slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -43,13 +45,7 @@ export function MyAttendance({ userId }: { userId: string }) {
           >
             <ChevronLeft className="size-4" aria-hidden />
           </Button>
-          <span className="text-sm font-medium text-slate-700">
-            {format.dateTime(new Date(`${month}-15T00:00:00Z`), {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </span>
+          <span className="text-sm font-medium text-slate-700">{dates.monthYear(month)}</span>
           <Button
             variant="ghost"
             size="sm"
@@ -69,7 +65,7 @@ export function MyAttendance({ userId }: { userId: string }) {
             <ul className="flex flex-wrap gap-2 text-sm">
               {(["PRESENT", "LATE", "ON_LEAVE", "ABSENT"] as const).map((s) => (
                 <li key={s} className="inline-flex items-center gap-1">
-                  <DayStatusBadge status={s} /> {me.counts[s]}
+                  <DayStatusBadge status={s} /> <Num value={me.counts[s]} />
                 </li>
               ))}
             </ul>

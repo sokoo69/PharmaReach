@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListRolesQuery } from "@/modules/roles/api";
 import { useRoleName } from "@/modules/roles/components/use-role-name";
@@ -80,7 +81,7 @@ export function AssignRolesModal({ user, actorPermissions, onClose }: Props) {
                       {roleName(role)}
                       <span className="ml-2 text-xs text-slate-500">
                         {role.isSystem ? tRoles("system") : tRoles("custom")} ·{" "}
-                        {role.permissions.length}
+                        <Num value={role.permissions.length} />
                       </span>
                     </>
                   }

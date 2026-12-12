@@ -70,7 +70,7 @@ export function AuditDetailModal({
               {fields.map((f) => (
                 <tr key={f} className="border-t border-slate-100 align-top">
                   <th scope="row" className="px-3 py-2 text-left font-medium text-slate-700">
-                    {f}
+                    {labels.field(f)}
                   </th>
                   <td className="px-3 py-2 break-all whitespace-pre-wrap text-red-700">
                     {show(entry.before?.[f])}

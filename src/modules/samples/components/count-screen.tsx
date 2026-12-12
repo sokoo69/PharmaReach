@@ -1,12 +1,12 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { dayToDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { useDates } from "@/lib/i18n/use-dates";
 import { isApiQueryError, useApiErrorMessage } from "@/store/use-api-error";
 import { useGetMyCountQuery, useSubmitCountMutation } from "../api";
 import type { MyCountScreen, SampleCountStatus } from "../schema";
@@ -60,7 +60,7 @@ export function CountScreen() {
 
 function CountForm({ data }: { data: MyCountScreen }) {
   const t = useTranslations("sampleCount");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useSampleErrorMessage();
   const [submit, { isLoading, error }] = useSubmitCountMutation();
   const previous = new Map(data.count?.lines.map((l) => [l.batch.id, l.countedQty]) ?? []);
@@ -75,11 +75,7 @@ function CountForm({ data }: { data: MyCountScreen }) {
   const [note, setNote] = useState(data.count?.note ?? "");
   const [sent, setSent] = useState(false);
   const locked = data.count?.status === "APPROVED";
-  const monthLabel = format.dateTime(dayToDate(`${data.month}-01`), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const monthLabel = dates.monthYear(data.month);
   const value = (id: string) => {
     const v = counted[id]?.trim() ?? "";
     return /^\d+$/.test(v) ? Number(v) : null;

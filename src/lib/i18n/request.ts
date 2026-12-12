@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "./config";
-import { messages } from "./messages";
+import { APP_TIME_ZONE } from "@/lib/dates";
+import { LOCALE_COOKIE, toLocale } from "./config";
+import { messagesFor } from "./messages";
 
 /** Locale comes from a cookie (no URL prefix). Defaults to bn. */
 export default getRequestConfig(async () => {
-  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
-
-  return { locale, messages: messages[locale], timeZone: "Asia/Dhaka" };
+  const locale = toLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  return { locale, messages: messagesFor(locale), timeZone: APP_TIME_ZONE };
 });

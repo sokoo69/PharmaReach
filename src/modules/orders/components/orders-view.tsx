@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
@@ -252,7 +253,9 @@ function OrderDetail({
                   <td className="py-1.5">
                     {i.name} <span className="font-mono text-xs text-slate-500">{i.code}</span>
                   </td>
-                  <td className="py-1.5 text-right">{i.qty}</td>
+                  <td className="py-1.5 text-right">
+                    <Num value={i.qty} />
+                  </td>
                   <td className="py-1.5 text-right">{money(i.unitPrice)}</td>
                   <td className="py-1.5 text-right">{money(i.lineTotal)}</td>
                 </tr>
@@ -304,7 +307,7 @@ function OrderDetail({
               <ul className="flex flex-col gap-0.5">
                 {o.allocations.map((a, i) => (
                   <li key={i}>
-                    {a.productName} × {a.qty} ·{" "}
+                    {a.productName} × <Num value={a.qty} /> ·{" "}
                     <span className="text-slate-500">
                       {t("batch", { batchNo: a.batchNo, expiry: day(a.expiry) })}
                     </span>
@@ -480,7 +483,7 @@ function DispatchDialog(props: { id: string; orderNo: string; onClose: () => voi
         <ul className="flex flex-col gap-0.5">
           {preview.picks.map((p, i) => (
             <li key={i}>
-              {p.productName} × {p.qty} ·{" "}
+              {p.productName} × <Num value={p.qty} /> ·{" "}
               <span className="text-slate-500">
                 {t("batch", { batchNo: p.batchNo, expiry: day(p.expiry) })}
               </span>

@@ -7,8 +7,10 @@ import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Num } from "@/components/ui/num";
 import { Select } from "@/components/ui/select";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { addMonths } from "@/modules/tour-plans/rules";
 import { useGetDeviationQuery, useListFieldPeopleQuery } from "../api";
@@ -20,7 +22,7 @@ import { DeviationDay } from "./deviation-day";
 export function DeviationView({ selfId }: { selfId: string }) {
   const t = useTranslations("planDeviation");
   const tCommon = useTranslations("common");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const today = dhakaDate(new Date());
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -29,11 +31,7 @@ export function DeviationView({ selfId }: { selfId: string }) {
   const userId = personId ?? people[0]?.id ?? selfId;
   const { data, error, isFetching } = useGetDeviationQuery({ userId, month });
 
-  const monthLabel = format.dateTime(dayToDate(`${month}-01`), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const monthLabel = dates.monthYear(month);
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,13 +108,14 @@ function Report({
 }) {
   const t = useTranslations("planDeviation");
   const tPlans = useTranslations("tourPlans");
+  const format = useFormatter();
   const [day, setDay] = useState(today.startsWith(report.month) ? today : `${report.month}-01`);
   const selected = report.days.find((d) => d.date === day) ?? report.days[0];
   const s = report.totals;
   const stats = [
     {
       label: t("adherence"),
-      value: s.adherencePct === null ? "—" : `${s.adherencePct}%`,
+      value: s.adherencePct === null ? "—" : `${format.number(s.adherencePct)}%`,
       tone: "text-slate-900",
     },
     { label: t("visited"), value: s.visited, tone: "text-brand-700" },
@@ -144,7 +143,9 @@ function Report({
       <dl className="grid grid-cols-3 gap-2 text-center sm:grid-cols-6">
         {stats.map((x) => (
           <div key={x.label} className="rounded-md border border-slate-200 bg-white px-2 py-3">
-            <dd className={`text-xl font-semibold ${x.tone}`}>{x.value}</dd>
+            <dd className={`text-xl font-semibold ${x.tone}`}>
+              {typeof x.value === "number" ? <Num value={x.value} /> : x.value}
+            </dd>
             <dt className="text-xs text-slate-600">{x.label}</dt>
           </div>
         ))}

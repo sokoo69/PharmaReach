@@ -180,6 +180,7 @@ export function UserFormModal({ user, canAssignRoles, actorPermissions, onClose 
           inputMode="tel"
           label={t("phone")}
           hint={t("phoneHint")}
+          // ui-text-ok: the shape of a phone number
           placeholder="01XXXXXXXXX"
           value={form.phone}
           onChange={(e) => set("phone", e.target.value)}

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
@@ -495,7 +496,8 @@ function HistoryModal({ item, onClose }: { item: StockItemDto; onClose: () => vo
                     : "w-16 text-right font-semibold text-red-700 tabular-nums"
                 }
               >
-                {m.qty > 0 ? `+${m.qty}` : `−${-m.qty}`}
+                {m.qty > 0 ? "+" : "−"}
+                <Num value={Math.abs(m.qty)} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-slate-900">

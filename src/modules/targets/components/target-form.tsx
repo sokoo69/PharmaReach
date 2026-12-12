@@ -5,7 +5,9 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Select } from "@/components/ui/select";
+import { dhakaDate } from "@/lib/dates";
 import { amountSchema } from "@/lib/money";
 import { apiErrorReason, useApiErrorMessage } from "@/store/use-api-error";
 import { useCreateTargetMutation, useGetTargetOptionsQuery, useUpdateTargetMutation } from "../api";
@@ -99,7 +101,7 @@ export function TargetForm(props: {
   };
 
   const reason = apiErrorReason(error);
-  const yearNow = new Date().getFullYear();
+  const yearNow = Number(dhakaDate(new Date()).slice(0, 4));
   return (
     <Modal
       open
@@ -129,8 +131,9 @@ export function TargetForm(props: {
         ) : null}
         {editing ? (
           <p className="text-sm text-slate-700">
-            {t(`types.${editing.type}`)} · {editing.year} · {editing.territory.code}{" "}
-            {editing.territory.name} · {editing.product?.name ?? t("allProducts")}
+            {t(`types.${editing.type}`)} · {format.number(editing.year, { useGrouping: false })} ·{" "}
+            {editing.territory.code} {editing.territory.name} ·{" "}
+            {editing.product?.name ?? t("allProducts")}
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -146,7 +149,7 @@ export function TargetForm(props: {
               onChange={(e) => setYear(e.target.value)}
               options={[yearNow - 1, yearNow, yearNow + 1].map((y) => ({
                 value: String(y),
-                label: String(y),
+                label: format.number(y, { useGrouping: false }),
               }))}
             />
             <Select
@@ -239,7 +242,12 @@ export function TargetForm(props: {
                 <span className="text-slate-500">{monthName(m.month)}</span>
                 <span className="tabular-nums">
                   {money(m.value)}
-                  {m.qty !== null && ` · ${m.qty}`}
+                  {m.qty !== null && (
+                    <>
+                      {" "}
+                      · <Num value={m.qty} />
+                    </>
+                  )}
                 </span>
               </div>
             ))}

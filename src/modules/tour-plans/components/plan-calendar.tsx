@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Num } from "@/components/ui/num";
 import { cn } from "@/lib/cn";
 import { WEEKDAYS } from "@/modules/doctors/schema";
 import { daysOf, leadingBlanks, weekdayOf } from "../rules";
@@ -54,7 +55,9 @@ export function PlanCalendar({ month, counts, selected, today, onSelect }: Props
                 day === today && !isSelected && "ring-brand-600 ring-2 ring-inset",
               )}
             >
-              <span className="font-medium">{Number(day.slice(8))}</span>
+              <span className="font-medium">
+                <Num value={Number(day.slice(8))} />
+              </span>
               {count > 0 && (
                 <span
                   className={cn(
@@ -62,7 +65,7 @@ export function PlanCalendar({ month, counts, selected, today, onSelect }: Props
                     isSelected ? "text-brand-700 bg-white" : "bg-brand-50 text-brand-700",
                   )}
                 >
-                  {count}
+                  <Num value={count} />
                 </span>
               )}
             </button>

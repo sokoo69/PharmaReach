@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { Num } from "@/components/ui/num";
 import { cn } from "@/lib/cn";
 import type { DayStatus } from "../rules";
 
@@ -57,7 +58,9 @@ export function MonthGrid({ days, statuses }: { days: string[]; statuses: (DaySt
                 s ? CELL[s] : "bg-white text-slate-300",
               )}
             >
-              <span className="font-medium">{Number(day.slice(8))}</span>
+              <span className="font-medium">
+                <Num value={Number(day.slice(8))} />
+              </span>
               {s && s !== "UPCOMING" && <span className="text-[10px]">{t(`short.${s}`)}</span>}
             </div>
           );

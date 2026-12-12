@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Table, type Column } from "@/components/ui/table";
 import { dhakaDate } from "@/lib/dates";
 import { apiErrorReason, useApiErrorMessage } from "@/store/use-api-error";
@@ -31,8 +32,8 @@ export function ExpenseSummaryView(props: { canReimburse: boolean; canExport: bo
       cell: (r) => <span className="font-medium text-slate-900">{r.mpo.name}</span>,
     },
     { key: "territory", header: t("territory"), cell: (r) => r.territory ?? "—" },
-    { key: "days", header: t("days"), align: "right", cell: (r) => r.days },
-    { key: "km", header: t("km"), align: "right", cell: (r) => r.km },
+    { key: "days", header: t("days"), align: "right", cell: (r) => <Num value={r.days} /> },
+    { key: "km", header: t("km"), align: "right", cell: (r) => <Num value={Number(r.km)} /> },
     { key: "da", header: t("da"), align: "right", cell: (r) => money(r.da) },
     { key: "ta", header: t("ta"), align: "right", cell: (r) => money(r.ta) },
     {
@@ -58,7 +59,12 @@ export function ExpenseSummaryView(props: { canReimburse: boolean; canExport: bo
       align: "right",
       cell: (r) => money(r.reimbursed),
     },
-    { key: "rejected", header: t("rejected"), align: "right", cell: (r) => r.counts.REJECTED },
+    {
+      key: "rejected",
+      header: t("rejected"),
+      align: "right",
+      cell: (r) => <Num value={r.counts.REJECTED} />,
+    },
     ...(props.canReimburse
       ? [
           {

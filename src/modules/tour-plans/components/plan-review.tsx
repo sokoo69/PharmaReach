@@ -2,14 +2,15 @@
 
 import { ArrowLeft, Check, X } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dhakaDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { useDates } from "@/lib/i18n/use-dates";
 import { isApiQueryError, useApiErrorMessage } from "@/store/use-api-error";
 import { useDecidePlanMutation, useGetPlanForReviewQuery } from "../api";
 import type { ReviewPlanDto } from "../schema";
@@ -37,7 +38,7 @@ export function PlanReview({ id }: { id: string }) {
 
 function Review({ plan }: { plan: ReviewPlanDto }) {
   const t = useTranslations("tourPlans");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const today = dhakaDate(new Date());
   const firstDay = plan.items[0]?.date ?? `${plan.month}-01`;
@@ -63,11 +64,7 @@ function Review({ plan }: { plan: ReviewPlanDto }) {
     isApiQueryError(decideState.error) &&
     (decideState.error.data as { details?: { reason?: string } }).details?.reason === "not_pending";
 
-  const monthLabel = format.dateTime(dayToDate(`${plan.month}-01`), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const monthLabel = dates.monthYear(plan.month);
 
   return (
     <div className={cn("flex flex-col gap-4", plan.canDecide && "pb-24 lg:pb-0")}>

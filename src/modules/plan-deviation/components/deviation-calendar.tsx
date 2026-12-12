@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Num } from "@/components/ui/num";
 import { cn } from "@/lib/cn";
 import { WEEKDAYS } from "@/modules/doctors/schema";
 import { leadingBlanks, weekdayOf } from "@/modules/tour-plans/rules";
@@ -67,10 +68,12 @@ export function DeviationCalendar({ month, days, selected, today, onSelect }: Pr
                 d.date === today && !isSelected && "ring-brand-600 ring-2",
               )}
             >
-              <span className="font-medium">{Number(d.date.slice(8))}</span>
+              <span className="font-medium">
+                <Num value={Number(d.date.slice(8))} />
+              </span>
               {c.planned > 0 && (
                 <span className="text-xs text-slate-700">
-                  {c.visited}/{c.planned}
+                  <Num value={c.visited} />/<Num value={c.planned} />
                 </span>
               )}
               {c.unplanned > 0 && (

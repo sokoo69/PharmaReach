@@ -23,6 +23,7 @@ export function ImpersonationBanner({
       await endImpersonationAction();
       // Nothing of the company stays in this browser; the full load also drops the query cache.
       await wipeLocalData().catch(() => undefined);
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load on purpose
       window.location.assign("/super/tenants");
     });
   return (

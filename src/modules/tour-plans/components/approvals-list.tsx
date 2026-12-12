@@ -2,9 +2,10 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import { dayToDate } from "@/lib/dates";
+import { Num } from "@/components/ui/num";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListApprovalsQuery } from "../api";
 import { STATUS_TONE } from "./tour-plan-editor";
@@ -12,18 +13,21 @@ import { STATUS_TONE } from "./tour-plan-editor";
 /** Plans routed to me: waiting first (oldest submission first), then recently decided. */
 export function ApprovalsList() {
   const t = useTranslations("tourPlans");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const { data = [], error, isLoading } = useListApprovalsQuery();
   const pending = data.filter((p) => p.status === "SUBMITTED").length;
-  const month = (m: string) =>
-    format.dateTime(dayToDate(`${m}-01`), { month: "long", year: "numeric", timeZone: "UTC" });
+  const month = (m: string) => dates.monthYear(m);
 
   return (
     <section className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
         {t("toReview")}
-        {pending > 0 && <Badge tone="warning">{pending}</Badge>}
+        {pending > 0 && (
+          <Badge tone="warning">
+            <Num value={pending} />
+          </Badge>
+        )}
       </h2>
       {error ? (
         <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">

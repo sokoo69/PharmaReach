@@ -2,13 +2,14 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { isApiQueryError, useApiErrorMessage } from "@/store/use-api-error";
 import {
   useGetMyPlanQuery,
@@ -61,7 +62,7 @@ const sameTarget = (a: PlanItem, b: PlanItem) =>
 
 function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions }) {
   const t = useTranslations("tourPlans");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const today = dhakaDate(new Date());
   const [items, setItems] = useState<PlanItem[]>(plan.items);
@@ -146,11 +147,7 @@ function Editor({ plan, options }: { plan: TourPlanDto; options: PlanningOptions
         : null;
 
   const lastRejection = [...plan.history].reverse().find((e) => e.type === "REJECTED");
-  const monthLabel = format.dateTime(dayToDate(`${plan.month}-01`), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const monthLabel = dates.monthYear(plan.month);
 
   return (
     <div className="flex flex-col gap-4 pb-24 lg:pb-0">

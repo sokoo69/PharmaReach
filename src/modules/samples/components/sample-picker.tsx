@@ -3,6 +3,7 @@
 import { Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Num } from "@/components/ui/num";
 import { Select } from "@/components/ui/select";
 import { useOnline, useSyncMeta } from "@/lib/offline/hooks";
 import { useGetDoctorSamplesQuery } from "../api";
@@ -76,7 +77,7 @@ export function SamplePicker({
                 <Minus className="size-4" aria-hidden />
               </Button>
               <span className="w-8 text-center text-base font-semibold" aria-live="polite">
-                {l.qty}
+                <Num value={l.qty} />
               </span>
               <Button
                 variant="secondary"

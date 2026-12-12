@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getEngineState, onEngineState, type EngineState } from "./engine";
+import { getEngineState, NOT_STARTED, onEngineState, type EngineState } from "./engine";
 import { listOutbox, onOutboxChange, type OutboxRecord } from "./outbox";
 
 /** The sync engine's live state (counts, syncing, why it is blocked). */
 export function useEngineState(): EngineState {
-  return useSyncExternalStore(onEngineState, getEngineState, getEngineState);
+  return useSyncExternalStore(onEngineState, getEngineState, () => NOT_STARTED);
 }
 
 /** This user's queued writes, oldest first, re-read on every queue change. */

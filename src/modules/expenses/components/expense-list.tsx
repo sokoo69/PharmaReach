@@ -99,7 +99,7 @@ export function ExpenseList(props: {
                 <div className="flex flex-wrap items-center gap-2">
                   {!props.mine && <span className="font-medium text-slate-900">{e.mpo.name}</span>}
                   <span className="text-slate-700">
-                    {day(e.day)} · {t("visitsKm", { count: e.visits, km: e.km })}
+                    {day(e.day)} · {t("visitsKm", { count: e.visits, km: Number(e.km) })}
                   </span>
                   <span className="ml-auto font-medium tabular-nums">{money(e.total)}</span>
                   <ExpenseStatusBadge status={e.status} />

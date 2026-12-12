@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Num } from "@/components/ui/num";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
@@ -85,7 +86,7 @@ export function DoctorsView({ canCreate }: { canCreate: boolean }) {
       cell: (d) => (
         <span className="inline-flex items-center gap-1">
           <MapPin className="size-3.5 text-slate-400" aria-hidden />
-          {d.chambers.length}
+          <Num value={d.chambers.length} />
         </span>
       ),
     },

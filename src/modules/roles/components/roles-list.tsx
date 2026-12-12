@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
+import { Num } from "@/components/ui/num";
 import { Table, type Column } from "@/components/ui/table";
 import { PageHeader } from "@/components/layout/page-header";
 import { useApiErrorMessage } from "@/store/use-api-error";
@@ -41,9 +42,14 @@ export function RolesList({ canManage }: { canManage: boolean }) {
       key: "permissions",
       header: t("colPermissions"),
       align: "right",
-      cell: (r) => r.permissions.length,
+      cell: (r) => <Num value={r.permissions.length} />,
     },
-    { key: "users", header: t("colUsers"), align: "right", cell: (r) => r.userCount },
+    {
+      key: "users",
+      header: t("colUsers"),
+      align: "right",
+      cell: (r) => <Num value={r.userCount} />,
+    },
   ];
 
   return (

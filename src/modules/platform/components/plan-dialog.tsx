@@ -11,8 +11,7 @@ import { useSavePlanMutation } from "../api";
 import { planCreateSchema, planInputSchema, type PlanAdminDto } from "../schema";
 import { ErrorNote } from "./common";
 
-const FIELDS = ["code", "name", "priceMonthly", "maxUsers", "maxMpos"] as const;
-type Field = (typeof FIELDS)[number];
+type Field = "code" | "name" | "priceMonthly" | "maxUsers" | "maxMpos";
 
 /** Create a plan, or edit one (the code never changes). */
 export function PlanDialog({ plan, onClose }: { plan: PlanAdminDto | null; onClose: () => void }) {

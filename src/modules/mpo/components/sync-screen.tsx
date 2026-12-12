@@ -55,7 +55,7 @@ export function SyncScreen({ userId }: { userId: string }) {
     `${t(`types.${r.op.type.replace(".", "_") as "dcr_check_in"}`)} · ${r.label.name}`;
   const reason = (r: OutboxRecord) => {
     const code = KNOWN.find((k) => k === r.conflict?.code);
-    return code ? t(`codes.${code}`) : (r.conflict?.message ?? "");
+    return code ? t(`codes.${code}`) : t("codes.other");
   };
 
   return (

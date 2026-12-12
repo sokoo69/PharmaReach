@@ -7,8 +7,9 @@ import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Num } from "@/components/ui/num";
 import { cn } from "@/lib/cn";
-import { dayToDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import {
   useDecideCountMutation,
@@ -53,9 +54,8 @@ export function SampleReviewView() {
 }
 
 function useMonthLabel() {
-  const format = useFormatter();
-  return (m: string) =>
-    format.dateTime(dayToDate(`${m}-01`), { month: "long", year: "numeric", timeZone: "UTC" });
+  const dates = useDates();
+  return (m: string) => dates.monthYear(m);
 }
 
 function AlertsTab() {
@@ -246,8 +246,12 @@ function CountCard({ count: c }: { count: SampleCountDto }) {
               <tr key={l.batch.id} className="border-t border-slate-100">
                 <td className="py-1 pr-3">{l.product.name}</td>
                 <td className="py-1 pr-3">{l.batch.batchNo}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">{l.systemQty}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">{l.countedQty}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">
+                  <Num value={l.systemQty} />
+                </td>
+                <td className="py-1 pr-3 text-right tabular-nums">
+                  <Num value={l.countedQty} />
+                </td>
                 <td className="py-1 text-right">
                   <Diff n={l.diff} />
                 </td>

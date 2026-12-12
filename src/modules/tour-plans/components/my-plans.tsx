@@ -2,9 +2,10 @@
 
 import { CalendarDays, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListMyPlansQuery } from "../api";
 import { plannableMonths } from "../rules";
@@ -14,15 +15,14 @@ import { STATUS_TONE } from "./tour-plan-editor";
 /** Plannable months (with or without a plan yet) followed by older plans. */
 export function MyPlans() {
   const t = useTranslations("tourPlans");
-  const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const { data = [], error, isLoading } = useListMyPlansQuery();
 
   const open = plannableMonths(dhakaDate(new Date()));
   const byMonth = new Map(data.map((p) => [p.month, p]));
   const older = data.filter((p) => !open.includes(p.month));
-  const label = (month: string) =>
-    format.dateTime(dayToDate(`${month}-01`), { month: "long", year: "numeric", timeZone: "UTC" });
+  const label = (month: string) => dates.monthYear(month);
 
   const row = (month: string, plan: TourPlanSummary | undefined) => (
     <li key={month}>

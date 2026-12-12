@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
@@ -111,7 +112,7 @@ function Leaderboard({ month }: { month: string }) {
               aria-hidden
             />
           )}
-          {r.rank}
+          <Num value={r.rank} />
         </span>
       ),
     },
@@ -232,8 +233,8 @@ function Achievement({
         <p className="flex-1 text-slate-600">
           {data?.rule
             ? t("ruleSummary", {
-                thresholdPct: data.rule.thresholdPct,
-                ratePct: data.rule.ratePct,
+                thresholdPct: Number(data.rule.thresholdPct),
+                ratePct: Number(data.rule.ratePct),
                 basis: tTypes(data.rule.basis),
               })
             : t("noRule")}

@@ -99,6 +99,12 @@ src/modules/portal, route group (portal), permission distributor:portal (system 
 
 Both are company-wide, so they need org:national besides the read permissions of what they show (a nav item may ask for several permissions). /marketing (src/modules/marketing): per product and month, times detailed, doctors reached, positive responses, delivered sales; sample units allocated, given, held and still available (expired batches apart); literature links. Focus and literature are edited through PATCH /products/[id]/promotion, which never touches the price. /accounts (src/modules/accounts): every unpaid claim whatever its month, incentive payout status of the last six months with "mark as paid", attendance today and for the month.
 
+## Languages
+
+src/lib/i18n. The locale is one BCP 47 tag: "bn" (Bangla digits), "bn-u-nu-latn" (Bangla, 0-9) or "en-IN" (English, day before month, lakh grouping). It sits in a cookie and on User.locale (emails, SMS, exports); languageOf() gives bn or en. The time zone is always Asia/Dhaka. Bangla text is drawn in Noto Sans Bengali.
+Numbers: <Num value> or format.number, and "{n, number}" in messages. Written-out months: useDates (Node and browsers spell some Bangla months differently, which breaks hydration); short dates: format.dateTime with dateStyle. Input turns Bangla digits into 0-9 in number and phone fields.
+npm run check:ui-text (part of npm run lint) fails on hardcoded text, raw numbers, en / bn keys or arguments that differ, untranslated bn texts, and audit actions, entities or fields without a label. Mark a false alarm with a "ui-text-ok: why" comment.
+
 ## Super admin panel
 
 src/modules/platform, pages /super/_, API /api/v1/super/_ (requireSuperAdmin). Plans (code FREE must stay free and on sale: companies without a plan use it), setting a company's plan by hand, revenue from paid invoices in Dhaka months, refunds to make, and system health: database, Redis, BullMQ queues, and errors. src/lib/error-log.ts counts errors per hour in Redis (API, pages through src/instrumentation.ts, worker), keeps the latest ones with personal data masked, and never throws.

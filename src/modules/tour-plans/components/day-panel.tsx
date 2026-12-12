@@ -1,10 +1,10 @@
 "use client";
 
 import { Plus, Stethoscope, Store, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { dayToDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import type { PlanItem, PlanningOptions } from "../schema";
 
 type Props = {
@@ -20,20 +20,13 @@ type Props = {
 /** The calls planned on the selected day. */
 export function DayPanel({ day, items, options, editable, onAdd, onRemove }: Props) {
   const t = useTranslations("tourPlans");
-  const format = useFormatter();
+  const dates = useDates();
   const doctors = new Map(options.doctors.map((d) => [d.id, d]));
   const pharmacies = new Map(options.pharmacies.map((p) => [p.id, p]));
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-base font-semibold text-slate-900">
-        {format.dateTime(dayToDate(day), {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        })}
-      </h2>
+      <h2 className="text-base font-semibold text-slate-900">{dates.dayMonth(day)}</h2>
       {items.length === 0 ? (
         <p className="text-sm text-slate-500">{t("noCalls")}</p>
       ) : (

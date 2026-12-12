@@ -7,10 +7,13 @@ import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useDeleteTargetMutation, useGetTargetOptionsQuery, useListTargetsQuery } from "../api";
 import { MONTHS } from "../rules";
@@ -78,7 +81,9 @@ export function Pct({ pct }: { pct: number | null }) {
       <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100" aria-hidden>
         <span className={cn("block h-full", tone)} style={{ width: `${Math.min(pct, 100)}%` }} />
       </span>
-      <span className="w-12 text-right tabular-nums">{pct}%</span>
+      <span className="w-12 text-right tabular-nums">
+        <Num value={pct} />%
+      </span>
     </span>
   );
 }
@@ -87,14 +92,14 @@ function Targets({ canManage }: { canManage: boolean }) {
   const t = useTranslations("targets");
   const tCommon = useTranslations("common");
   const format = useFormatter();
+  const dates = useDates();
   const generic = useApiErrorMessage();
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "BDT" });
-  const monthName = (m: number) =>
-    format.dateTime(new Date(Date.UTC(2026, m - 1, 15)), { month: "long", timeZone: "UTC" });
-  const yearNow = new Date().getFullYear();
+  const monthName = (m: number) => dates.monthName(m);
+  const yearNow = Number(dhakaDate(new Date()).slice(0, 4));
   const [year, setYear] = useState(yearNow);
   const [type, setType] = useState<TargetType>("PRIMARY");
-  const [month, setMonth] = useState<number | undefined>(new Date().getMonth() + 1);
+  const [month, setMonth] = useState<number | undefined>(Number(dhakaDate(new Date()).slice(5, 7)));
   const [territoryId, setTerritoryId] = useState("");
   const [productId, setProductId] = useState("");
   const [page, setPage] = useState(1);
@@ -196,7 +201,7 @@ function Targets({ canManage }: { canManage: boolean }) {
           }}
           options={[yearNow - 1, yearNow, yearNow + 1].map((y) => ({
             value: String(y),
-            label: String(y),
+            label: format.number(y, { useGrouping: false }),
           }))}
         />
         <Select
@@ -295,7 +300,7 @@ function Targets({ canManage }: { canManage: boolean }) {
                   <td className="py-1.5 text-slate-600">{monthName(m.month)}</td>
                   <td className="py-1.5 text-right tabular-nums">{money(m.value)}</td>
                   <td className="w-24 py-1.5 text-right text-slate-500 tabular-nums">
-                    {m.qty ?? ""}
+                    <Num value={m.qty} empty="" />
                   </td>
                 </tr>
               ))}

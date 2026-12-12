@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import { Num } from "@/components/ui/num";
 import { useGetDoctorSamplesQuery } from "../api";
 
 /** Samples a doctor received (all MPOs) and this month's total against the limit. Hidden on error. */
@@ -39,7 +40,9 @@ export function DoctorSampleHistory({ doctorId }: { doctorId: string }) {
                   </td>
                   <td className="py-1 pr-3">{r.product.name}</td>
                   <td className="py-1 pr-3">{r.batchNo}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{r.qty}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">
+                    <Num value={r.qty} />
+                  </td>
                   <td className="py-1">{r.mpo}</td>
                 </tr>
               ))}

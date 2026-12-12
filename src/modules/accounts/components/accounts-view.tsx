@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, type Column } from "@/components/ui/table";
 import { dayToDate, dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useAccountsOverviewQuery } from "../api";
 import type { AccountsOverview, ClaimTotals, PayoutRow, PendingExpenseRow } from "../schema";
@@ -18,6 +19,7 @@ import { PayoutDialog } from "./payout-dialog";
 export function AccountsView({ canPay }: { canPay: boolean }) {
   const t = useTranslations("accounts");
   const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const [month, setMonth] = useState(() => dhakaDate(new Date()).slice(0, 7));
   const [paying, setPaying] = useState<PayoutRow | null>(null);
@@ -26,8 +28,7 @@ export function AccountsView({ canPay }: { canPay: boolean }) {
   const money = (v: string) => format.number(Number(v), { style: "currency", currency: "BDT" });
   const day = (d: string) =>
     format.dateTime(dayToDate(d), { dateStyle: "medium", timeZone: "UTC" });
-  const monthName = (m: string) =>
-    format.dateTime(dayToDate(`${m}-01`), { month: "long", year: "numeric", timeZone: "UTC" });
+  const monthName = (m: string) => dates.monthYear(m);
   const claims = (c: ClaimTotals) =>
     c.count === 0 ? (
       "—"

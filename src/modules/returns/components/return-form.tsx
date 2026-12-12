@@ -65,10 +65,10 @@ export function ReturnForm({ onDone }: { onDone: (claim: ReturnDto) => void }) {
       order
         ? order.items.map((i) => ({
             value: i.productId,
-            label: `${i.name} (${i.code}) × ${i.qty}`,
+            label: `${i.name} (${i.code}) × ${format.number(i.qty)}`,
           }))
         : (products?.items ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.code})` })),
-    [order, products],
+    [order, products, format],
   );
   const today = dhakaDate(new Date());
   const lineError = (l: Line) => {

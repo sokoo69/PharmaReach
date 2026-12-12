@@ -7,7 +7,8 @@ import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { addDays, dayToDate, dhakaDate } from "@/lib/dates";
+import { addDays, dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useListFieldPeopleQuery } from "@/modules/plan-deviation/api";
 import { useGetDailyReportQuery } from "../api";
@@ -18,6 +19,7 @@ export function DailyReportView({ selfId }: { selfId: string }) {
   const t = useTranslations("dcrDaily");
   const tCommon = useTranslations("common");
   const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const today = dhakaDate(new Date());
   const [date, setDate] = useState(today);
@@ -64,11 +66,7 @@ export function DailyReportView({ selfId }: { selfId: string }) {
       </Link>
       <PageHeader
         title={t("title")}
-        subtitle={
-          data
-            ? `${data.mpo.name} · ${format.dateTime(dayToDate(date), { dateStyle: "full", timeZone: "UTC" })}`
-            : t("subtitle")
-        }
+        subtitle={data ? `${data.mpo.name} · ${dates.fullDay(date)}` : t("subtitle")}
         actions={
           <Button variant="secondary" onClick={() => window.print()} className="print:hidden">
             <Printer className="size-4" aria-hidden />

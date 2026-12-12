@@ -41,6 +41,6 @@
 - [x] Product manager and accounts dashboards
 - [x] Subscription billing: plan limits, payments (stub gateway), invoices
 - [x] Super admin panel: plans, company usage, revenue, system health, read-only company view
-- [ ] Full bn translations
+- [x] Full bn translations, numerals option, check:ui-text script
 - [ ] Fake-visit detection, AI features
 - [ ] Tests, security, deploy

@@ -28,6 +28,7 @@ type Props = {
  */
 export function LocateSheet({ mode, name, places, rules, busy, error, onConfirm, onClose }: Props) {
   const t = useTranslations("dcr");
+  const tCommon = useTranslations("common");
   const { fix, error: locateError } = useBestFix();
   const place = fix ? nearest(fix, places) : null;
   const preview = fix && place && rules ? evaluateFix(fix, place, rules) : null;
@@ -68,13 +69,13 @@ export function LocateSheet({ mode, name, places, rules, busy, error, onConfirm,
           <dl className="grid grid-cols-2 gap-2 text-center">
             <div className="rounded-md bg-slate-50 px-2 py-3">
               <dd className="text-xl font-semibold text-slate-900">
-                ±{Math.round(fix.accuracyM)} m
+                {tCommon("accuracyMeters", { n: Math.round(fix.accuracyM) })}
               </dd>
               <dt className="text-xs text-slate-600">{t("accuracy")}</dt>
             </div>
             <div className="rounded-md bg-slate-50 px-2 py-3">
               <dd className="text-xl font-semibold text-slate-900">
-                {preview ? `${preview.distanceM} m` : "—"}
+                {preview ? tCommon("meters", { n: preview.distanceM }) : "—"}
               </dd>
               <dt className="text-xs text-slate-600">{t("distance")}</dt>
             </div>

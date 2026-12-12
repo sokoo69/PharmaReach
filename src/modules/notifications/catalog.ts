@@ -3,6 +3,7 @@
  * Text is `notifications.types.<type>` with the stored params, rendered when shown or sent, so it
  * follows the reader's language. Client-safe: no server imports.
  */
+import { toLocale } from "@/lib/i18n/config";
 import type { LooseTranslator } from "@/lib/i18n/translator";
 
 export const CATEGORIES = ["APPROVAL", "DECISION", "ORDER", "ALERT", "REMINDER"] as const;
@@ -124,17 +125,23 @@ export function linkOf(
 
 const MONTH = /^\d{4}-\d{2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** "2026-12" → "December 2026", "2026-12-05" → "5 Dec 2026"; anything else is kept. */
-function display(locale: string, value: string | number): string | number {
+const MONEY = /^\d+\.\d{2}$/;
+/**
+ * "2026-12" → "December 2026", "2026-12-05" → "5 Dec 2026", "1250.00" → "1,250.00", in the
+ * reader's language and numerals. Numbers are formatted by the message; anything else is kept.
+ */
+function display(t: LooseTranslator, locale: string, value: string | number): string | number {
   if (typeof value === "number") return value;
-  const at = DAY.test(value) ? value : MONTH.test(value) ? `${value}-01` : null;
-  if (!at) return value;
-  return new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
-    timeZone: "UTC",
-    ...(DAY.test(value)
-      ? { day: "numeric", month: "short", year: "numeric" }
-      : { month: "long", year: "numeric" }),
-  }).format(new Date(`${at}T00:00:00Z`));
+  if (MONEY.test(value))
+    return new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(Number(value));
+  if (MONTH.test(value)) {
+    const year = new Intl.NumberFormat(locale, { useGrouping: false }).format(+value.slice(0, 4));
+    return `${t(`common.monthNames.${Number(value.slice(5))}`)} ${year}`;
+  }
+  if (!DAY.test(value)) return value;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(`${value}T00:00:00Z`),
+  );
 }
 
 /** One sentence. `t` is a translator from the message root (server or client). */
@@ -146,7 +153,7 @@ export function notificationText(
 ): string {
   if (!isNotificationType(type)) return t("notifications.unknown");
   const values = Object.fromEntries(
-    Object.entries(params).map(([k, v]) => [k, display(locale, v)]),
+    Object.entries(params).map(([k, v]) => [k, display(t, toLocale(locale), v)]),
   );
   return t(`notifications.types.${type}`, values);
 }

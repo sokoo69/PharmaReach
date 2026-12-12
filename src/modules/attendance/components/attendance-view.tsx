@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Num } from "@/components/ui/num";
 import { Table, type Column } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { dhakaDate } from "@/lib/dates";
@@ -112,7 +113,7 @@ function Daily() {
           <ul className="flex flex-wrap gap-2" aria-label={t("summary")}>
             {DAY_STATUSES.filter((s) => data.counts[s]).map((s) => (
               <li key={s} className="inline-flex items-center gap-1 text-sm">
-                <DayStatusBadge status={s} /> {data.counts[s]}
+                <DayStatusBadge status={s} /> <Num value={data.counts[s]} />
               </li>
             ))}
           </ul>
@@ -135,7 +136,10 @@ function Monthly({ canExport }: { canExport: boolean }) {
   const [month, setMonth] = useState(() => dhakaDate(new Date()).slice(0, 7));
   const [open, setOpen] = useState<MonthRow | null>(null);
   const { data, isFetching } = useGetMonthlyAttendanceQuery({ month });
-  const num = (key: keyof MonthRow["counts"]) => (r: MonthRow) => r.counts[key];
+  const num = (key: keyof MonthRow["counts"]) =>
+    function Count(r: MonthRow) {
+      return <Num value={r.counts[key]} />;
+    };
   const columns: Column<MonthRow>[] = [
     {
       key: "name",
@@ -152,7 +156,7 @@ function Monthly({ canExport }: { canExport: boolean }) {
       align: "right",
       cell: (r) => (
         <span className={r.counts.ABSENT ? "font-semibold text-red-700" : undefined}>
-          {r.counts.ABSENT}
+          <Num value={r.counts.ABSENT} />
         </span>
       ),
     },

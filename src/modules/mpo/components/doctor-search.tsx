@@ -1,7 +1,7 @@
 "use client";
 
 import { Clock, MapPin, Search } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,10 @@ const LIMIT = 50;
 /** Offline doctor lookup (saved in IndexedDB): who sits where, and when, today. */
 export function DoctorSearch({ onCheckIn }: { onCheckIn?: (doctor: OfflineDoctor) => void } = {}) {
   const t = useTranslations("mpo");
+  const format = useFormatter();
+  /** "18:30" in the reader's language. */
+  const hour = (hhmm: string) =>
+    format.dateTime(new Date(`1970-01-01T${hhmm}:00Z`), { timeStyle: "short", timeZone: "UTC" });
   const { data: doctors, loading } = useOfflineDoctors();
   const [q, setQ] = useState("");
   const weekday = weekdayOf(dhakaDate(new Date()));
@@ -76,7 +80,7 @@ export function DoctorSearch({ onCheckIn }: { onCheckIn?: (doctor: OfflineDoctor
                       {todayHours.map((h) => (
                         <li key={`${h.chamber}-${h.from}`} className="flex items-center gap-1.5">
                           <Clock className="text-brand-700 size-3.5" aria-hidden />
-                          {h.from}–{h.to} · {h.chamber}
+                          {hour(h.from)}–{hour(h.to)} · {h.chamber}
                         </li>
                       ))}
                     </ul>

@@ -3,6 +3,7 @@
 import { Building2, Stethoscope } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { Num } from "@/components/ui/num";
 import type { ExpenseStatus, RouteStopDto } from "../schema";
 
 const TONE = {
@@ -33,14 +34,16 @@ export function RouteStops({ stops }: { stops: RouteStopDto[] }) {
         const Icon = s.kind === "doctor" ? Stethoscope : Building2;
         return (
           <li key={s.dcrId} className="flex items-center gap-2">
-            <span className="w-5 text-right text-xs text-slate-400">{i + 1}</span>
+            <span className="w-5 text-right text-xs text-slate-400">
+              <Num value={i + 1} />
+            </span>
             <Icon className="size-4 shrink-0 text-slate-400" aria-hidden />
             <span className="flex-1 truncate text-slate-900">{s.name}</span>
             <span className="text-xs text-slate-500">
               {format.dateTime(new Date(s.at), { timeStyle: "short", timeZone: "Asia/Dhaka" })}
             </span>
             <span className="w-20 text-right text-xs text-slate-600 tabular-nums">
-              {s.legKm === null ? t("start") : t("legKm", { km: s.legKm })}
+              {s.legKm === null ? t("start") : t("legKm", { km: Number(s.legKm) })}
             </span>
           </li>
         );
@@ -71,11 +74,11 @@ export function AmountLines(props: {
       <dt className="text-slate-600">
         {t("ta")} ·{" "}
         {props.taPerKm
-          ? t("kmAtRate", { km: props.km, rate: money(props.taPerKm) })
-          : t("kmOnly", { km: props.km })}
+          ? t("kmAtRate", { km: Number(props.km), rate: money(props.taPerKm) })
+          : t("kmOnly", { km: Number(props.km) })}
         {props.capped && (
           <span className="block text-xs text-amber-700">
-            {t("capped", { route: props.routeKm })}
+            {t("capped", { route: Number(props.routeKm) })}
           </span>
         )}
       </dt>

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Num } from "@/components/ui/num";
 import { cn } from "@/lib/cn";
 import { toCsv } from "@/lib/csv";
 import { useApiErrorMessage } from "@/store/use-api-error";
@@ -113,7 +114,11 @@ export function OrgTreeView({ canManage }: { canManage: boolean }) {
                 </Badge>
                 <span className="font-mono text-sm text-slate-600">{n.code}</span>
                 <span className="truncate text-sm font-medium text-slate-900">{n.name}</span>
-                {kids.length > 0 && <span className="text-xs text-slate-500">({kids.length})</span>}
+                {kids.length > 0 && (
+                  <span className="text-xs text-slate-500">
+                    (<Num value={kids.length} />)
+                  </span>
+                )}
                 {canManage && (
                   <span className="ml-auto flex shrink-0 gap-1">
                     {childType && (

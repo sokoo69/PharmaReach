@@ -117,7 +117,7 @@ function CurrentPlan({ data }: { data: BillingOverview }) {
   const format = useFormatter();
   const rules = data.plans.find((p) => p.code === data.active.code);
   const end = data.subscribed?.periodEnd;
-  const when = end ? format.dateTime(new Date(end), { dateStyle: "long" }) : "";
+  const when = end ? format.dateTime(new Date(end), { dateStyle: "medium" }) : "";
   const line =
     data.state === "FREE"
       ? t("line.FREE")

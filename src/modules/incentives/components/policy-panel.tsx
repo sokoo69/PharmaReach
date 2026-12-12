@@ -242,7 +242,7 @@ function ProposeForm({ rule }: { rule: RuleDto | null }) {
         onChange={(e) => setNote(e.target.value)}
       />
       <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
-        {t("example", { threshold: threshold || "0", rate: rate || "0" })}
+        {t("example", { threshold: Number(threshold) || 0, rate: Number(rate) || 0 })}
       </p>
       <div>
         <Button type="submit" loading={saving.isLoading}>

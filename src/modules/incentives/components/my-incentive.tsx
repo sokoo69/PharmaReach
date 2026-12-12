@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { addDays, dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useOnline } from "@/lib/offline/hooks";
 import { useCreateIncentiveDisputeMutation, useGetIncentiveDetailQuery } from "../api";
 import type { MpoDetail } from "../schema";
@@ -18,6 +19,7 @@ const shiftMonth = (month: string, by: number) => addDays(`${month}-15`, by * 30
 export function MyIncentive() {
   const t = useTranslations("incentives");
   const format = useFormatter();
+  const dates = useDates();
   const money = useMoney();
   const online = useOnline();
   const thisMonth = dhakaDate(new Date()).slice(0, 7);
@@ -42,13 +44,7 @@ export function MyIncentive() {
         >
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <span className="text-sm font-medium text-slate-700">
-          {format.dateTime(new Date(`${month}-15T00:00:00Z`), {
-            month: "long",
-            year: "numeric",
-            timeZone: "UTC",
-          })}
-        </span>
+        <span className="text-sm font-medium text-slate-700">{dates.monthYear(month)}</span>
         <Button
           variant="ghost"
           size="sm"

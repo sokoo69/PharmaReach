@@ -9,7 +9,15 @@
   --color-brand-800: #115e59;
 
   --font-sans: var(--font-geist-sans), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-mono: var(--font-geist-mono), var(--font-bengali), ui-monospace, monospace;
+}
+
+/*
+ * Geist has no Bangla glyphs, so every Bangla letter, digit and ৳ is drawn in Noto Sans Bengali.
+ * Spacing the letters out would break the headline that joins them.
+ */
+:lang(bn) * {
+  letter-spacing: normal;
 }
 
 body {

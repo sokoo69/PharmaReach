@@ -51,7 +51,7 @@ export function useCellFormat() {
       case "decimal":
         return format.number(Number(v), { maximumFractionDigits: 1 });
       default:
-        return String(v);
+        return typeof v === "number" ? format.number(v) : v;
     }
   };
 }

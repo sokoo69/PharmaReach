@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import { toCsv } from "@/lib/csv";
 import type { Cell, ColumnType } from "@/modules/reports/schema";
+import { toLocale } from "@/lib/i18n/config";
 
 /**
  * File writers for exports. Every exporter produces one ExportTable; these turn it into CSV (UTF-8
@@ -143,7 +144,7 @@ export async function writePdf(t: ExportTable): Promise<Uint8Array> {
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<void>((resolve) => doc.on("end", () => resolve()));
 
-  const intl = t.locale === "bn" ? "bn-BD" : "en-IN";
+  const intl = toLocale(t.locale);
   const nf = {
     money: new Intl.NumberFormat(intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     num: new Intl.NumberFormat(intl, { maximumFractionDigits: 2 }),

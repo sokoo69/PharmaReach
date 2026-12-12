@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { dayToDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import type { DayDeviation, DeviationReport, ItemStatus } from "../schema";
 
 const STATUS_TONE: Record<ItemStatus, "brand" | "warning" | "danger" | "neutral"> = {
@@ -45,19 +46,13 @@ function Target({
 export function DeviationDay({ day, names }: { day: DayDeviation; names: Names }) {
   const t = useTranslations("planDeviation");
   const format = useFormatter();
+  const dates = useDates();
   const short = (d: string) =>
     format.dateTime(dayToDate(d), { day: "numeric", month: "short", timeZone: "UTC" });
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-      <h2 className="text-base font-semibold text-slate-900">
-        {format.dateTime(dayToDate(day.date), {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        })}
-      </h2>
+      <h2 className="text-base font-semibold text-slate-900">{dates.dayMonth(day.date)}</h2>
       <div className="flex flex-col gap-2">
         <h3 className="font-medium text-slate-700">
           {t("plannedTitle", { count: day.planned.length })}

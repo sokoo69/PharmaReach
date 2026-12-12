@@ -2,16 +2,18 @@
 
 import { ChevronRight, Stethoscope, Store } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { Num } from "@/components/ui/num";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useOfflineToday } from "@/lib/offline/hooks";
 
 /** Today's planned calls from IndexedDB, so it works offline. `limit` shortens it for Home. */
 export function TodayPlan({ limit }: { limit?: number }) {
   const t = useTranslations("mpo");
   const tPlans = useTranslations("tourPlans");
-  const format = useFormatter();
+  const dates = useDates();
   const { data: plan, loading } = useOfflineToday();
   const today = dhakaDate(new Date());
   const stale = plan && plan.date !== today;
@@ -28,14 +30,7 @@ export function TodayPlan({ limit }: { limit?: number }) {
           </Badge>
         )}
       </div>
-      <p className="text-sm text-slate-500">
-        {format.dateTime(dayToDate(today), {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        })}
-      </p>
+      <p className="text-sm text-slate-500">{dates.dayMonth(today)}</p>
       {loading ? null : stale ? (
         <p className="text-sm text-amber-700">{t("todayStale")}</p>
       ) : items.length === 0 ? (
@@ -47,7 +42,7 @@ export function TodayPlan({ limit }: { limit?: number }) {
             return (
               <li key={item.id} className="flex min-h-14 items-center gap-3 py-2">
                 <span className="w-5 text-center text-xs font-semibold text-slate-400">
-                  {i + 1}
+                  <Num value={i + 1} />
                 </span>
                 <Icon className="size-4 shrink-0 text-slate-400" aria-hidden />
                 <div className="min-w-0 flex-1">

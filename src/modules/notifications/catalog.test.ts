@@ -71,3 +71,22 @@ describe("notification catalog", () => {
     expect(channelsFor("ALERT", [off])).toEqual(DEFAULT_CHANNELS.ALERT);
   });
 });
+
+it("shows amounts, numbers and months in the reader's numerals", () => {
+  const paid = (l: string) =>
+    notificationText(translatorFor(l), l, "incentive.paid", {
+      month: "2027-01",
+      total: "125000.00",
+    });
+  expect(paid("bn")).toContain("জানুয়ারি ২০২৭");
+  expect(paid("bn")).toContain("৳১,২৫,০০০.০০");
+  expect(paid("bn-u-nu-latn")).toContain("জানুয়ারি 2027");
+  expect(paid("bn-u-nu-latn")).toContain("৳1,25,000.00");
+  expect(paid("en")).toContain("January 2027");
+  const off = notificationText(translatorFor("bn"), "bn", "sample.stock_mismatch", {
+    name: "রহিম",
+    month: "2026-12",
+    qty: 12,
+  });
+  expect(off).toContain("১২");
+});

@@ -4,9 +4,11 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Num } from "@/components/ui/num";
 import { Select } from "@/components/ui/select";
 import { Table, type Column } from "@/components/ui/table";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dhakaDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { isApiQueryError, useApiErrorMessage } from "@/store/use-api-error";
 import { plannableMonths } from "@/modules/tour-plans/rules";
 import {
@@ -24,6 +26,7 @@ export function AllocateTab({ canAllocate }: { canAllocate: boolean }) {
   const t = useTranslations("samples");
   const tCommon = useTranslations("common");
   const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const months = plannableMonths(dhakaDate(new Date()));
   const [month, setMonth] = useState(months[0]);
@@ -35,8 +38,7 @@ export function AllocateTab({ canAllocate }: { canAllocate: boolean }) {
   const [allocate, state] = useAllocateMutation();
   const usable = batches.filter((b) => !b.expired && b.qtyAvailable > 0);
   const chosen = batches.find((b) => b.id === form.batchId);
-  const monthLabel = (m: string) =>
-    format.dateTime(dayToDate(`${m}-01`), { month: "long", year: "numeric", timeZone: "UTC" });
+  const monthLabel = (m: string) => dates.monthYear(m);
   const set = (k: keyof typeof form, v: string) => {
     setDone(false);
     setForm((f) => ({ ...f, [k]: v }));
@@ -78,7 +80,11 @@ export function AllocateTab({ canAllocate }: { canAllocate: boolean }) {
       key: "qty",
       header: t("qty"),
       align: "right",
-      cell: (r) => <span className="font-semibold">{r.qty}</span>,
+      cell: (r) => (
+        <span className="font-semibold">
+          <Num value={r.qty} />
+        </span>
+      ),
     },
     {
       key: "by",

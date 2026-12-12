@@ -5,7 +5,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Num } from "@/components/ui/num";
 import { dayToDate } from "@/lib/dates";
+import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
 import { useGetMyVisitPlanQuery } from "../api";
 
@@ -16,6 +18,7 @@ const CLASS_TONE = { A: "brand", B: "warning", C: "neutral" } as const;
 export function VisitPlanCard() {
   const t = useTranslations("visitPlan");
   const format = useFormatter();
+  const dates = useDates();
   const errorMessage = useApiErrorMessage();
   const { data, error, isLoading } = useGetMyVisitPlanQuery();
   const [showAll, setShowAll] = useState(false);
@@ -42,11 +45,7 @@ export function VisitPlanCard() {
       title={t("title")}
       subtitle={t("subtitle", {
         territory: `${data.territory.code} · ${data.territory.name}`,
-        month: format.dateTime(dayToDate(`${data.month}-01`), {
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        }),
+        month: dates.monthYear(data.month),
       })}
     >
       <dl className="grid grid-cols-3 gap-2 text-center">
@@ -101,7 +100,9 @@ export function VisitPlanCard() {
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className="rounded-md bg-slate-50 px-2 py-3">
-      <dd className={`text-2xl font-semibold ${tone}`}>{value}</dd>
+      <dd className={`text-2xl font-semibold ${tone}`}>
+        <Num value={value} />
+      </dd>
       <dt className="text-xs text-slate-600">{label}</dt>
     </div>
   );

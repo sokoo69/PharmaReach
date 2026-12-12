@@ -39,13 +39,15 @@ export type EngineState = {
   lastSyncedAt: number | null;
 };
 
-let state: EngineState = {
+/** Also what the server renders: a page must not depend on what this phone has synced. */
+export const NOT_STARTED: EngineState = {
   syncing: false,
   pending: 0,
   conflicts: 0,
   blockedBy: null,
   lastSyncedAt: null,
 };
+let state = NOT_STARTED;
 const stateListeners = new Set<() => void>();
 export const getEngineState = () => state;
 export function onEngineState(fn: () => void): () => void {
