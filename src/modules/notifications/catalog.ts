@@ -66,6 +66,9 @@ export const TYPES = {
   "incentive.dispute_rejected": { category: "DECISION", ...INCENTIVE },
   "incentive.paid": { category: "DECISION", ...INCENTIVE },
 
+  "visit.fake": { category: "DECISION", web: "/dcr", m: "/m" },
+  "visit.cleared": { category: "DECISION", web: "/dcr", m: "/m" },
+
   "order.created": { category: "ORDER", web: "/orders" },
   "order.approved": { category: "ORDER", ...ORDER },
   "order.rejected": { category: "ORDER", ...ORDER },
@@ -77,6 +80,8 @@ export const TYPES = {
   "stock.raised": { category: "ALERT", web: "/inventory" },
   "sample.doctor_excess": { category: "ALERT", web: "/samples/review" },
   "sample.stock_mismatch": { category: "ALERT", web: "/samples/review" },
+
+  "visit.flagged": { category: "ALERT", web: "/dcr/flagged" },
 
   "reminder.doctor_birthday": { category: "REMINDER", web: "/dashboard", m: "/m" },
   "reminder.doctor_anniversary": { category: "REMINDER", web: "/dashboard", m: "/m" },

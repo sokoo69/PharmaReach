@@ -102,7 +102,8 @@
     "subscription": "Subscription",
     "plans": "Plans",
     "revenue": "Revenue",
-    "health": "System health"
+    "health": "System health",
+    "flaggedVisits": "Flagged visits"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -581,7 +582,8 @@
       "reimburse": "Mark reimbursed",
       "dispute": "Dispute",
       "portal": "Use the distributor portal",
-      "payout": "Mark paid out"
+      "payout": "Mark paid out",
+      "review": "Review flagged visits"
     }
   },
   "roles": {
@@ -1319,7 +1321,8 @@
       "target_create": "Created target",
       "target_update": "Updated target",
       "target_delete": "Deleted target",
-      "user_locale": "Changed language"
+      "user_locale": "Changed language",
+      "visit_risk_review": "Reviewed flagged visit"
     },
     "entities": {
       "User": "User",
@@ -1365,7 +1368,8 @@
       "StockAlert": "Stock alert",
       "StockItem": "Stock",
       "Subscription": "Subscription",
-      "Target": "Target"
+      "Target": "Target",
+      "VisitRisk": "Flagged visit"
     },
     "fields": {
       "address": "Address",
@@ -1513,7 +1517,9 @@
       "visitsPerMonth": "Visits per month",
       "weeklyOff": "Weekly day off",
       "weights": "Monthly split",
-      "year": "Year"
+      "year": "Year",
+      "score": "Risk score",
+      "fileAt": "Picture file time"
     }
   },
   "tenantsPage": {
@@ -2796,6 +2802,11 @@
       },
       "delivery": {
         "assigned": "Order {orderNo} for {pharmacy} is ready for you to deliver"
+      },
+      "visit": {
+        "flagged": "{name}''s visit to {place} on {day} looks suspicious and needs your check",
+        "fake": "Your visit to {place} on {day} was marked as fake: {note}",
+        "cleared": "Your visit to {place} on {day} was checked again and accepted as real"
       }
     }
   },
@@ -3191,6 +3202,74 @@
       "when": "When",
       "where": "Where",
       "message": "Message"
+    }
+  },
+  "visitRisk": {
+    "title": "Flagged visits",
+    "subtitle": "Visits that may not be real. A signal is a reason to check, not proof.",
+    "cardTitle": "This visit was flagged",
+    "score": "score {score, number}",
+    "risk": "Risk",
+    "person": "Person",
+    "everyone": "Everyone",
+    "allLevels": "All levels",
+    "from": "From",
+    "to": "To",
+    "level": {
+      "HIGH": "High risk",
+      "MEDIUM": "Medium risk"
+    },
+    "status": {
+      "PENDING": "To check",
+      "GENUINE": "Real visit",
+      "FAKE": "Fake visit"
+    },
+    "emptyPending": "No flagged visits to check.",
+    "emptyDecided": "No visits here.",
+    "signals": {
+      "DISTANCE": "Checked in {distance, number} m from the place (limit {radius, number} m).",
+      "SPEED": "{km, number} km from the previous check-in in {time}: at least {kmh, number} km/h.",
+      "MOCK_LOCATION": {
+        "zero_accuracy": "The phone reported zero GPS error, as fake-location apps do.",
+        "repeated": "Exactly the same coordinates as another visit. Real GPS always shifts a little.",
+        "same_in_out": "Check-in and check-out have exactly the same coordinates."
+      },
+      "PHOTO_TIME": {
+        "before": "The photo is {time} older than the check-in.",
+        "after": "The photo was made {time} after the check-out."
+      },
+      "DEVICE": {
+        "unknown": "Sent from a phone that is not registered to this person.",
+        "missing": "The phone did not identify itself.",
+        "shared": "Another person's visits were sent from the same phone."
+      },
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "underMinute": "less than a minute"
+    },
+    "previousVisit": "Previous visit",
+    "reviewedBy": "Decided by {name} on {date}",
+    "markGenuine": "Real visit",
+    "markFake": "Fake visit",
+    "changeToGenuine": "Change to real visit",
+    "changeToFake": "Change to fake visit",
+    "dialog": {
+      "title": {
+        "GENUINE": "Accept as a real visit",
+        "FAKE": "Mark as a fake visit"
+      },
+      "effect": {
+        "GENUINE": "{name}''s visit to {place} will be accepted as real. It counts if it also met the distance and GPS accuracy rules at check-in.",
+        "FAKE": "{name}''s visit to {place} will no longer count in calls, reports or new expense claims. {name} will be told, with your note. You can change this later."
+      },
+      "noteRequired": "Why is it fake? (required)",
+      "noteOptional": "Note (optional)",
+      "confirm": {
+        "GENUINE": "Accept visit",
+        "FAKE": "Mark as fake"
+      },
+      "changed": "Someone else has just decided on this visit. Close this and look again."
     }
   }
 }

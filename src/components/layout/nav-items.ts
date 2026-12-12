@@ -33,6 +33,7 @@ import {
   type LucideIcon,
   Radio,
   Map as MapIcon,
+  MapPinOff,
   Trophy,
 } from "lucide-react";
 import type { Messages } from "@/lib/i18n/messages";
@@ -78,6 +79,12 @@ export const ADMIN_NAV: readonly NavItem[] = [
     permission: PERMS.tourplan.read,
   },
   { href: "/dcr", labelKey: "dcr", icon: ClipboardList, permission: PERMS.dcr.read },
+  {
+    href: "/dcr/flagged",
+    labelKey: "flaggedVisits",
+    icon: MapPinOff,
+    permission: PERMS.dcr.review,
+  },
   { href: "/samples", labelKey: "samples", icon: FlaskConical, permission: PERMS.sample.read },
   {
     href: "/samples/review",

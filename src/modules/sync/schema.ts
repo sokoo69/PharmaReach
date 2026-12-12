@@ -18,7 +18,15 @@ export const syncOpSchema = z.discriminatedUnion("type", [
     payload: z.object({ visit }).and(reportSchema),
   }),
   /** The image itself travels as multipart field `file:<opId>`. */
-  z.object({ ...base, type: z.literal("dcr.photo"), payload: z.object({ visit }) }),
+  z.object({
+    ...base,
+    type: z.literal("dcr.photo"),
+    // An odd file time is dropped: it must never cost the MPO the photo.
+    payload: z.object({
+      visit,
+      fileAt: z.iso.datetime({ offset: true }).optional().catch(undefined),
+    }),
+  }),
   z.object({
     ...base,
     type: z.literal("dcr.check_out"),

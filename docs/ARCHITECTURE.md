@@ -133,3 +133,9 @@ src/modules/exports. GET /api/v1/exports/[key]?format=CSV|XLSX|PDF&<the screen's
 
 Score, forecast, route order and next-best-action run as server services.
 Keep prompts and logic in src/server/ai. Cache results in DB.
+
+## Fake-visit detection
+
+src/modules/visit-risk. The PWA cannot follow a phone in the background, so everything comes from the check-in and check-out points. rules.ts (pure, unit-tested) holds the signals and their points: DISTANCE (outside the radius), SPEED (over 120 km/h from the same person's previous check-in within 24 h, straight line, at least 1 km after allowing for GPS accuracy), MOCK_LOCATION (zero accuracy, coordinates repeated from another visit, same point in and out), PHOTO_TIME (picture file more than 10 minutes before check-in or after check-out), DEVICE (phone not registered to the person, not identified, or used by someone else; lending a phone counts against the borrower). The sum, capped at 100, is the score: from 30 the visit is listed, from 60 its manager is also notified once.
+
+assessVisit() runs after check-in, photo and check-out and never throws, so the MPO is not held up; a late offline check-in also rescores the visit after it. Visits from before this feature are not scored. A signal is a reason to look, not proof: validity changes only when a manager decides. /dcr/flagged and the visit page (dcr:review: line managers, NSM, company admin; own scope, never one's own visits) accept a visit as real or mark it fake (note required, sent to the MPO); the decision can be changed and is audited (visit_risk.review). Expense claims already submitted keep their figures, and attendance stays the first check-in.

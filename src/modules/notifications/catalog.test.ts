@@ -29,6 +29,8 @@ const params = {
   leaves: 2,
   expenses: 0,
   counts: 4,
+  place: "Dr. Karim",
+  note: "Nobody came",
 };
 
 describe("notification catalog", () => {

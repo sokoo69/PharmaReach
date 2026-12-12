@@ -13,6 +13,7 @@ import { getCompanySettings } from "@/modules/settings/service";
 import { repeatedCoordsOf, resolvePlanItem, resolveTarget } from "./lookup";
 import { raiseDoctorExcess } from "@/modules/samples/alerts";
 import { issueForVisit } from "@/modules/samples/issue";
+import { assessVisit } from "@/modules/visit-risk/assess";
 import { assertPhotoIfRequired } from "./report";
 import { evaluateFix, sameCoords, type Fix, type GpsRules } from "./rules";
 import {
@@ -201,6 +202,7 @@ export async function checkIn(
       flags,
     },
   });
+  await assessVisit(row.id);
   void publishLive(user.tenantId, {
     type: "dcr.check_in",
     mpoId: user.id,
@@ -289,6 +291,7 @@ export async function checkOut(
       console.error("sample alert failed", err),
     );
   }
+  if (moved.count) await assessVisit(id);
   void publishLive(user.tenantId, {
     type: "dcr.check_out",
     mpoId: user.id,

@@ -9,6 +9,10 @@ import { enqueue, newOpId, nowIso } from "@/lib/offline/outbox";
 import type { LocalVisit } from "./use-visits";
 import { stampAndCompress } from "./photo";
 
+/** The file's own time: now for a fresh photo, older for one picked from the gallery. */
+const fileTime = (file: File): string | undefined =>
+  file.lastModified > 0 ? new Date(file.lastModified).toISOString() : undefined;
+
 /**
  * Photo proof: rear camera → stamped (Dhaka time + name) and shrunk on the phone → queued with the
  * visit's other writes. Shows the queued photo until the server's copy is there.
@@ -50,7 +54,12 @@ export function PhotoCapture({
         visit: visit.visit,
         label: visit.label,
         file: blob,
-        op: { opId: newOpId(), type: "dcr.photo", at: nowIso(), payload: { visit: visit.visit } },
+        op: {
+          opId: newOpId(),
+          type: "dcr.photo",
+          at: nowIso(),
+          payload: { visit: visit.visit, fileAt: fileTime(file) },
+        },
       });
       void flush(userId);
     } catch {

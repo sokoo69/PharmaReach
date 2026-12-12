@@ -16,7 +16,8 @@ export const PERMISSION_MODULES = {
   /** credit: set a pharmacy's credit limit and status (ACTIVE / INACTIVE / BLOCKED). */
   pharmacy: ["read", "create", "update", "delete", "credit"],
   tourplan: ["read", "create", "approve"],
-  dcr: ["read", "create"],
+  /** review: decide flagged visits (src/modules/visit-risk). */
+  dcr: ["read", "create", "review"],
   sample: ["read", "allocate", "issue", "reconcile"],
   order: ["read", "create", "approve", "dispatch", "deliver"],
   return: ["read", "create", "approve"],
@@ -98,6 +99,7 @@ const LINE_MANAGER: Permission[] = [
   P.tourplan.create,
   P.tourplan.approve,
   P.dcr.read,
+  P.dcr.review,
   P.sample.read,
   P.sample.allocate,
   P.sample.reconcile,

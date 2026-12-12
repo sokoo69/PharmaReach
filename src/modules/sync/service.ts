@@ -103,7 +103,8 @@ async function run(
       const bytes = files.get(op.opId);
       if (!bytes)
         throw new AppError("VALIDATION", "The photo file is missing", { reason: "photo_missing" });
-      return savePhoto(user, await visitIdByClientUuid(user, op.payload.visit), bytes, meta, at);
+      const { visit, fileAt } = op.payload;
+      return savePhoto(user, await visitIdByClientUuid(user, visit), bytes, meta, at, fileAt);
     }
     case "dcr.check_out": {
       const { visit, ...fix } = op.payload;

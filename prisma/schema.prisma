@@ -141,6 +141,7 @@ model Tenant {
   sampleCounts            SampleCount[]
   sampleCountLines        SampleCountLine[]
   sampleAlerts            SampleAlert[]
+  visitRisks              VisitRisk[]
   devices                 Device[]
   depots                  Depot[]
   depotAssignments        DepotAssignment[]
@@ -344,6 +345,7 @@ model User {
   sampleCountsToReview       SampleCount[]            @relation("SampleCountApprover")
   sampleAlerts               SampleAlert[]            @relation("SampleAlertMpo")
   sampleAlertsResolved       SampleAlert[]            @relation("SampleAlertResolver")
+  visitRisksReviewed         VisitRisk[]
   devices                    Device[]                 @relation("DeviceOwner")
   devicesDecided             Device[]                 @relation("DeviceDecider")
   depotAssignments           DepotAssignment[]
@@ -849,11 +851,42 @@ model Dcr {
   sampleLedger     SampleLedger[]
   samples          DcrSample[]
   attendanceFirsts Attendance[]
+  risk             VisitRisk?
 
   @@unique([tenantId, clientUuid])
   @@index([tenantId, mpoId, checkInAt])
   @@index([tenantId, planItemId])
   @@index([tenantId, doctorId, checkInAt])
+  @@index([tenantId, deviceId, checkInAt])
+}
+
+enum VisitRiskStatus {
+  PENDING
+  GENUINE
+  FAKE
+}
+
+/// A visit with fake-visit signals worth a look (score >= FLAG_FROM, src/modules/visit-risk).
+model VisitRisk {
+  id           String          @id @default(cuid())
+  tenantId     String          @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  dcrId        String          @unique
+  /// 0-100
+  score        Int
+  /// Signal[]; shape in src/modules/visit-risk/rules.ts.
+  signals      Json
+  status       VisitRiskStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id])
+  dcr        Dcr    @relation(fields: [dcrId], references: [id], onDelete: Cascade)
+  reviewedBy User?  @relation(fields: [reviewedById], references: [id])
+
+  @@index([tenantId, status, score])
 }
 
 /// A product discussed on a doctor visit. detailed = full detailing (false = reminder mention).

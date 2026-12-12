@@ -42,7 +42,7 @@ export type FixSignals = {
   repeatedCoordsOf: string | null;
 };
 
-/** Stored in Dcr.flags. Signals do not change validity; fake-visit detection reads them later. */
+/** Stored in Dcr.flags. Signals do not change validity; src/modules/visit-risk scores them. */
 export type DcrFlags = {
   /** Judged with the company rules in force at check-in (kept so later setting changes don't rewrite history). */
   checkIn: FixSignals & {
@@ -51,6 +51,8 @@ export type DcrFlags = {
   };
   /** Present when the write reached the server late (queued offline). */
   sync?: { receivedAt: string; delayMin: number };
+  /** The picture file's own time, as the phone gave it (an old picture is a fake-visit signal). */
+  photo?: { fileAt: string };
   checkOut?: FixSignals & {
     /** Check-out at exactly the check-in coordinates. */
     sameAsCheckIn: boolean;
@@ -71,6 +73,7 @@ export const dcrFlagsSchema = z
       rules: z.object({ radiusM: z.number(), maxAccuracyM: z.number() }),
     }),
     sync: z.object({ receivedAt: z.string(), delayMin: z.number() }).optional(),
+    photo: z.object({ fileAt: z.iso.datetime({ offset: true }) }).optional(),
     checkOut: signals.extend({ sameAsCheckIn: z.boolean(), outsideRadius: z.boolean() }).optional(),
   })
   .catch({

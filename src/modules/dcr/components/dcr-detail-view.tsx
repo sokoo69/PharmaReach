@@ -7,11 +7,12 @@ import { PageHeader } from "@/components/layout/page-header";
 import { dhakaDate } from "@/lib/dates";
 import { useDates } from "@/lib/i18n/use-dates";
 import { useApiErrorMessage } from "@/store/use-api-error";
+import { VisitRiskSection } from "@/modules/visit-risk/components/visit-risk-section";
 import { useGetDcrQuery } from "../api";
 import { CallCard } from "./call-card";
 
 /** One visit report. Out-of-scope ids come back NOT_FOUND from the server. */
-export function DcrDetailView({ id }: { id: string }) {
+export function DcrDetailView({ id, canReview }: { id: string; canReview: boolean }) {
   const t = useTranslations("dcrList");
   const tCommon = useTranslations("common");
   const dates = useDates();
@@ -38,6 +39,7 @@ export function DcrDetailView({ id }: { id: string }) {
             title={t("detailTitle")}
             subtitle={`${data.mpo.name} · ${dates.fullDay(dhakaDate(new Date(data.checkInAt)))}`}
           />
+          {canReview && <VisitRiskSection dcrId={id} />}
           <CallCard call={data} />
         </>
       )}

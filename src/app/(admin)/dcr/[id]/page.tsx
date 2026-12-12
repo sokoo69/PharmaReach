@@ -13,5 +13,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DcrDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ user }, { id }] = await Promise.all([requireSession(), params]);
   if (!can(user, PERMS.dcr.read)) return <Forbidden />;
-  return <DcrDetailView id={id} />;
+  return <DcrDetailView id={id} canReview={can(user, PERMS.dcr.review)} />;
 }

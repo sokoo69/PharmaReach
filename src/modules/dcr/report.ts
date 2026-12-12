@@ -6,7 +6,8 @@ import { AppError } from "@/lib/errors";
 import { sniffImageType, storage } from "@/lib/storage";
 import { validateSampleDraft } from "@/modules/samples/issue";
 import { getCompanySettings } from "@/modules/settings/service";
-import { MAX_PHOTO_BYTES, type reportSchema } from "./schema";
+import { assessVisit } from "@/modules/visit-risk/assess";
+import { MAX_PHOTO_BYTES, dcrFlagsSchema, type DcrFlags, type reportSchema } from "./schema";
 import type { z } from "zod";
 
 type ReportData = z.output<typeof reportSchema>;
@@ -23,6 +24,7 @@ async function findOpenOwn(user: SessionUser, id: string) {
       photoAt: true,
       reportUpdatedAt: true,
       checkInAt: true,
+      flags: true,
     },
   });
   if (!visit) throw new AppError("NOT_FOUND", "Visit not found");
@@ -99,6 +101,8 @@ export async function savePhoto(
   meta: RequestMeta,
   /** When the photo was taken (device time from the queue); the latest photo wins. */
   takenAt: Date = new Date(),
+  /** The picture file's own time, when the phone gave one. */
+  fileAt?: string,
 ): Promise<{ at: string }> {
   const visit = await findOpenOwn(user, id);
   if (visit.photoAt && takenAt < visit.photoAt) return { at: visit.photoAt.toISOString() };
@@ -112,7 +116,18 @@ export async function savePhoto(
   const key = `${user.tenantId}/dcr/${id}-${randomUUID()}.${ext}`;
   await storage().put(key, bytes, type);
   const at = takenAt;
-  await db.dcr.update({ where: { id }, data: { photoUrl: key, photoAt: at } });
+  await db.dcr.update({
+    where: { id },
+    data: {
+      photoUrl: key,
+      photoAt: at,
+      flags: {
+        ...dcrFlagsSchema.parse(visit.flags),
+        // A retake without a file time must not keep the old picture's.
+        photo: fileAt ? { fileAt } : undefined,
+      } satisfies DcrFlags,
+    },
+  });
   if (visit.photoUrl)
     await storage()
       .delete(visit.photoUrl)
@@ -121,8 +136,14 @@ export async function savePhoto(
     entity: "Dcr",
     entityId: id,
     action: "dcr.photo",
-    after: { photoAt: at.toISOString(), bytes: bytes.byteLength, type },
+    after: {
+      photoAt: at.toISOString(),
+      fileAt: fileAt ?? null,
+      bytes: bytes.byteLength,
+      type,
+    },
   });
+  await assessVisit(id);
   return { at: at.toISOString() };
 }
 

@@ -42,5 +42,6 @@
 - [x] Subscription billing: plan limits, payments (stub gateway), invoices
 - [x] Super admin panel: plans, company usage, revenue, system health, read-only company view
 - [x] Full bn translations, numerals option, check:ui-text script
-- [ ] Fake-visit detection, AI features
+- [x] Fake-visit detection (distance, speed between check-ins, mock location, photo time, device; risk score, flagged visits page, review)
+- [ ] AI features
 - [ ] Tests, security, deploy
