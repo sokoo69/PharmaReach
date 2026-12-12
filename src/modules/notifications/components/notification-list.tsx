@@ -6,11 +6,8 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import type { LooseTranslator } from "@/lib/i18n/translator";
 import { useMarkNotificationsReadMutation } from "../api";
-import { linkOf, notificationText } from "../catalog";
+import { linkOf, notificationText, type NotificationApp } from "../catalog";
 import type { NotificationDto } from "../schema";
-
-/** Which shell the list is shown in: decides where a notification leads. */
-export type NotificationApp = "web" | "m";
 
 /** Rows linking to the page the notification is about; opening one marks it as read. */
 export function NotificationList({
@@ -19,6 +16,7 @@ export function NotificationList({
   onOpen,
 }: {
   items: readonly NotificationDto[];
+  /** Which shell the list is shown in: decides where a notification leads. */
   app: NotificationApp;
   onOpen?: () => void;
 }) {

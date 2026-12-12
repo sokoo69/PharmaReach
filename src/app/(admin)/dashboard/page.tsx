@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/auth";
 import { PERMS } from "@/lib/permissions";
-import { can } from "@/lib/rbac";
+import { can, isPortalOnly } from "@/lib/rbac";
 import { runWithTenant } from "@/lib/tenant-context";
 import { getTerritoryAt } from "@/modules/assignments/service";
 import { OccasionsCard } from "@/modules/visit-plan/components/occasions-card";
@@ -24,6 +24,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     getTranslations("dashboard"),
     searchParams,
   ]);
+  if (isPortalOnly(user)) redirect("/portal");
   if (user.tenantId && query.web !== "1") {
     const territory = await runWithTenant(user.tenantId, () => getTerritoryAt(user.id, new Date()));
     if (territory) redirect("/m");

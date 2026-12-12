@@ -33,3 +33,12 @@ export type DistributorDto = {
   status: DistributorStatus;
   depot: { id: string; code: string; name: string };
 };
+
+export const distributorUserInputSchema = z.object({ userId: z.string().min(1).max(40) });
+
+type Person = { id: string; name: string; phone: string | null; email: string | null };
+export type PortalUsersDto = {
+  users: { id: string; user: Person; since: string }[];
+  /** People with the Distributor role who work for no distributor yet. */
+  candidates: Person[];
+};

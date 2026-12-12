@@ -69,7 +69,10 @@
     "attendance": "Attendance",
     "incentives": "Incentives",
     "live": "Live team",
-    "overview": "Sales overview"
+    "overview": "Sales overview",
+    "portalOrders": "Deliveries",
+    "portalStock": "My stock",
+    "notifications": "Notifications"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -540,7 +543,8 @@
       "national": "See all territories",
       "credit": "Set credit limit and status",
       "reimburse": "Mark reimbursed",
-      "dispute": "Dispute"
+      "dispute": "Dispute",
+      "portal": "Use the distributor portal"
     }
   },
   "roles": {
@@ -1471,6 +1475,17 @@
     "deleteConfirm": "Delete distributor {name}?",
     "errors": {
       "code_taken": "This code is already used."
+    },
+    "portal": {
+      "title": "Portal users",
+      "hint": "They see only the orders, goods and dues of this distributor.",
+      "since": "since {day}",
+      "none": "Nobody yet",
+      "add": "Add a user with the Distributor role",
+      "addButton": "Add",
+      "noCandidates": "No free users with the Distributor role",
+      "remove": "Remove",
+      "removeConfirm": "End {name}''s access to this distributor?"
     }
   },
   "inventoryPage": {
@@ -1643,8 +1658,11 @@
       "over_credit_limit": "The order goes over the pharmacy's available credit ({available}).",
       "wrong_status": "Someone already changed this order. Reload to see it.",
       "insufficient_stock": "Not enough usable stock at the depot.",
-      "not_your_depot": "Only staff of this order's depot can do this."
-    }
+      "not_your_depot": "Only staff of this order's depot can do this.",
+      "bad_distributor": "This distributor does not work with the depot. Choose another."
+    },
+    "deliveredBy": "Delivered by",
+    "byDepot": "Our own depot"
   },
   "returns": {
     "title": "Returns",
@@ -2482,7 +2500,58 @@
         "doctor_anniversary": "Today is {doctor}''s anniversary",
         "plan_missing": "Your tour plan for {month} is not submitted yet",
         "approvals": "{total, plural, one {# request is} other {# requests are}} waiting for your decision (tour plans {plans}, leave {leaves}, expenses {expenses}, sample counts {counts})"
+      },
+      "delivery": {
+        "assigned": "Order {orderNo} for {pharmacy} is ready for you to deliver"
       }
+    }
+  },
+  "portal": {
+    "ordersTitle": "Deliveries",
+    "depot": "Depot: {name}",
+    "cards": {
+      "toDeliver": "To deliver",
+      "deliveredThisMonth": "Delivered this month",
+      "dues": "Pharmacy dues"
+    },
+    "orderCount": "{count, plural, one {# order} other {# orders}}",
+    "pharmacyCount": "{count, plural, one {# pharmacy} other {# pharmacies}}",
+    "search": "Search order number or pharmacy",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "nothingToDeliver": "Nothing to deliver right now.",
+    "noOrders": "No orders.",
+    "total": "Total",
+    "dispatchedAt": "received {at}",
+    "deliveredAt": "delivered {at}, received by {name}",
+    "confirm": "Confirm delivery",
+    "call": "Call",
+    "confirmTitle": "Confirm delivery of {orderNo}",
+    "confirmHint": "{pharmacy} received the goods. {total} is added to their due.",
+    "receivedBy": "Received by",
+    "note": "Note (optional)",
+    "stockTitle": "My stock",
+    "stockSubtitle": "Goods handed to you and not delivered yet, by batch.",
+    "product": "Product",
+    "batch": "Batch",
+    "expiry": "Expires",
+    "inHand": "In hand",
+    "deliveredUnits": "Delivered this month",
+    "noStock": "No goods in hand.",
+    "duesTitle": "Dues",
+    "duesSubtitle": "Pharmacies you deliver to owe {total}.",
+    "searchPharmacy": "Search pharmacy",
+    "show": "Show",
+    "onlyDue": "With a due",
+    "allPharmacies": "All pharmacies",
+    "pharmacy": "Pharmacy",
+    "phone": "Phone",
+    "deliveredValue": "Delivered by you",
+    "due": "Due today",
+    "noDues": "No dues.",
+    "errors": {
+      "not_linked": "Your account is not linked to an active distributor. Ask the company to add you.",
+      "wrong_status": "This order was already delivered. Reload to see it."
     }
   }
 }

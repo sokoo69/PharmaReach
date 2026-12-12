@@ -20,7 +20,8 @@ export const PERMISSION_MODULES = {
   return: ["read", "create", "approve"],
   /** manage: create/edit depots and assign their staff (also sees every depot). */
   depot: ["read", "manage"],
-  distributor: ["read", "manage"],
+  /** portal: the distributor's own portal (/portal), limited to the distributor the user is linked to. */
+  distributor: ["read", "manage", "portal"],
   /** Depot stock. Without depot:manage or org:national, limited to the user's own depot. */
   inventory: ["read", "manage"],
   payment: ["read", "create"],
@@ -217,17 +218,10 @@ export const SYSTEM_ROLES: Record<
       P.notification.read,
     ],
   },
+  // External people: only their portal, no company screens or lists.
   DISTRIBUTOR: {
     name: "Distributor",
-    permissions: [
-      P.product.read,
-      P.order.read,
-      P.inventory.read,
-      P.payment.read,
-      P.sales.read,
-      P.sales.import,
-      P.notification.read,
-    ],
+    permissions: [P.distributor.portal, P.notification.read],
   },
   ACCOUNTS_HR: {
     name: "Accounts / HR",

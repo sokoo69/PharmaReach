@@ -13,7 +13,8 @@ import {
   useMarkNotificationsReadMutation,
   useUnreadNotificationsQuery,
 } from "../api";
-import { NotificationList, type NotificationApp } from "./notification-list";
+import type { NotificationApp } from "../catalog";
+import { NotificationList } from "./notification-list";
 import { PreferencesForm } from "./preferences-form";
 
 const TABS = ["all", "unread", "preferences"] as const;

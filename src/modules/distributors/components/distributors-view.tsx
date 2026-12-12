@@ -26,6 +26,8 @@ import {
   type DistributorStatus,
 } from "../schema";
 
+import { PortalUsers } from "./portal-users";
+
 const PAGE_SIZE = 20;
 
 /** Distributors of the user's depots (Depot Manager: own depot only). */
@@ -285,6 +287,7 @@ function DistributorModal({
           options={DISTRIBUTOR_STATUSES.map((s) => ({ value: s, label: t(`statuses.${s}`) }))}
         />
       </form>
+      {distributor && <PortalUsers distributorId={distributor.id} />}
     </Modal>
   );
 }

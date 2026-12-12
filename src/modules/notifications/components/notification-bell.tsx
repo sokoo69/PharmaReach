@@ -6,7 +6,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useListNotificationsQuery, useUnreadNotificationsQuery } from "../api";
-import { NotificationList, type NotificationApp } from "./notification-list";
+import { FEED_PAGE, type NotificationApp } from "../catalog";
+import { NotificationList } from "./notification-list";
 
 const POLL_MS = 60_000;
 
@@ -90,7 +91,7 @@ export function NotificationBell({ app }: { app: NotificationApp }) {
             )}
           </div>
           <Link
-            href={app === "m" ? "/m/notifications" : "/notifications"}
+            href={FEED_PAGE[app]}
             onClick={() => setOpen(false)}
             className="text-brand-700 block border-t border-slate-100 px-4 py-3 text-center text-sm font-medium hover:bg-slate-50"
           >

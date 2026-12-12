@@ -29,6 +29,7 @@ export const select = {
   pharmacy: { select: { id: true, name: true, address: true } },
   mpo: { select: { id: true, name: true } },
   depot: ref,
+  distributor: ref,
   items: {
     select: { productId: true, qty: true, unitPrice: true, lineTotal: true, product: ref },
     orderBy: { product: { name: "asc" } },
@@ -44,6 +45,7 @@ export const toDto = (r: Row): OrderDto => ({
   pharmacy: r.pharmacy,
   mpo: r.mpo,
   depot: r.depot,
+  distributor: r.distributor,
   total: r.total.toFixed(2),
   creditLimit: r.creditLimit.toFixed(2),
   dueAmount: r.dueAmount.toFixed(2),

@@ -66,3 +66,5 @@ Achievement and incentive (src/modules/incentives): an MPO is credited with the 
 Exports: ExportJob(createdById, key, format CSV|XLSX|PDF, params Json, locale, status QUEUED|RUNNING|DONE|FAILED, rowCount, fileKey, fileName, failureCode, startedAt, finishedAt, expiresAt). Only for background exports; the file is deleted after expiresAt (the worker purges expired files after each job) and only its creator may read the job.
 
 Notifications: Notification(userId, type, params Json, inApp, dedupeKey unique per tenant + user, readAt); inApp = false rows only carry deliveries. NotificationDelivery(notificationId, channel EMAIL|SMS, status QUEUED|SENT|FAILED, attempts, lastError, sentAt), one per channel. NotificationPreference(userId, category, inApp, email, sms); no row = the defaults in src/modules/notifications/catalog.ts.
+
+Distributor portal: DistributorUser(userId, distributorId, startDate, endDate; effective-dated, one open row per user via partial unique index). Order.distributorId = who delivers it, set at dispatch, null = the depot.

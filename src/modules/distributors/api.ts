@@ -1,5 +1,5 @@
 import { baseApi, type ApiEnvelope, type ApiMeta } from "@/store/api";
-import type { DistributorDto, DistributorInput, DistributorStatus } from "./schema";
+import type { DistributorDto, DistributorInput, DistributorStatus, PortalUsersDto } from "./schema";
 
 export type DistributorListArgs = {
   page: number;
@@ -38,6 +38,25 @@ export const distributorsApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `distributors/${id}`, method: "DELETE" }),
       invalidatesTags: [LIST, { type: "Depot", id: "LIST" }],
     }),
+    portalUsers: build.query<PortalUsersDto, string>({
+      query: (id) => `distributors/${id}/users`,
+      transformResponse: unwrap<PortalUsersDto>,
+      providesTags: [{ type: "Distributor", id: "USERS" }],
+    }),
+    linkPortalUser: build.mutation<PortalUsersDto, { id: string; userId: string }>({
+      query: ({ id, userId }) => ({
+        url: `distributors/${id}/users`,
+        method: "POST",
+        body: { userId },
+      }),
+      transformResponse: unwrap<PortalUsersDto>,
+      invalidatesTags: [{ type: "Distributor", id: "USERS" }],
+    }),
+    unlinkPortalUser: build.mutation<PortalUsersDto, string>({
+      query: (linkId) => ({ url: `distributors/users/${linkId}/end`, method: "POST" }),
+      transformResponse: unwrap<PortalUsersDto>,
+      invalidatesTags: [{ type: "Distributor", id: "USERS" }],
+    }),
   }),
 });
 
@@ -46,4 +65,7 @@ export const {
   useCreateDistributorMutation,
   useUpdateDistributorMutation,
   useDeleteDistributorMutation,
+  usePortalUsersQuery,
+  useLinkPortalUserMutation,
+  useUnlinkPortalUserMutation,
 } = distributorsApi;

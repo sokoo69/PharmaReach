@@ -91,6 +91,10 @@ src/modules/notifications. Services call notify({ type, to, params, actorId, ded
 
 src/modules/reminders, queue "reminders", job schedulers registered by the worker (REMINDER_SCHEDULES, Asia/Dhaka), every active company: occasions 08:00 (doctor birthday / anniversary today → the MPO holding the doctor's territory), approvals 09:00 except the weekly day off (one count per manager of tour plans, leave, expenses and sample counts waiting), plans 09:30 (MPOs whose plan is not submitted: next month on the 25th, 28th and last day, current month on the 1st, 3rd and 5th). Sent through notify() with a dedupeKey per day, so retries never remind twice.
 
+## Distributor portal
+
+src/modules/portal, route group (portal), permission distributor:portal (system role DISTRIBUTOR has only this and notification:read, so every company screen and API is closed to it; isPortalOnly() sends it to /portal). The distributor is always taken from the signed-in user's open DistributorUser link (requireDistributor), never from the request; no link, an ended link or an inactive distributor = FORBIDDEN not_linked. Depot staff choose "Delivered by" at dispatch (Order.distributorId, an active distributor of the order's depot, or the depot itself) and the distributor's users are notified. Portal: /portal (their dispatched and delivered orders, confirm delivery through the same completeDelivery() transaction as the depot), /portal/stock (batches in hand = dispatched to them and not delivered, plus units delivered this month; not the depot's stock), /portal/dues (pharmacies they deliver to, with today's due). Links are managed in the distributor dialog (distributor:manage, own depot only).
+
 ## Files
 
 Photo proof and literature go to private storage (src/lib/storage: StorageDriver interface; "local" disk driver now, S3-compatible driver to add for multi-server). Store only the key + timestamp in DB; files are streamed through authenticated routes after the same access check as their record, never public URLs. Uploads are type-checked by magic bytes.

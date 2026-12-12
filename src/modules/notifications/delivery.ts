@@ -2,15 +2,24 @@
 import { db, unscopedDb } from "@/lib/db";
 import { getEmailProvider } from "@/lib/email";
 import { translatorFor } from "@/lib/i18n/translator";
-import { PERMS } from "@/lib/permissions";
 import { notificationsQueue, type NotificationJobData } from "@/lib/queue";
 import { getSmsProvider } from "@/lib/sms";
 import { runWithTenant } from "@/lib/tenant-context";
-import { linkOf, notificationText, type NotificationParams } from "./catalog";
+import { linkOf, notificationText, type NotificationApp, type NotificationParams } from "./catalog";
 
 /** `last`: no retry follows, so a failure is final. */
 export function processDelivery(data: NotificationJobData, last: boolean): Promise<void> {
   return runWithTenant(data.tenantId, () => deliver(data.deliveryId, last));
+}
+
+/** Which of the three apps the person uses, from their system role. */
+async function appOf(userId: string): Promise<NotificationApp> {
+  const roles = await db.userRole.findMany({
+    where: { userId, role: { key: { in: ["MPO", "DISTRIBUTOR"] } } },
+    select: { role: { select: { key: true } } },
+  });
+  const keys = roles.map((r) => r.role.key);
+  return keys.includes("MPO") ? "m" : keys.includes("DISTRIBUTOR") ? "portal" : "web";
 }
 
 async function deliver(id: string, last: boolean): Promise<void> {
@@ -49,15 +58,9 @@ async function deliver(id: string, last: boolean): Promise<void> {
       await getSmsProvider().send(user.phone, t("notifications.sms", { text }));
     } else {
       if (!user.email) throw new Error("recipient has no email address");
-      const field = await db.userRole.findFirst({
-        where: {
-          userId: user.id,
-          role: { key: "MPO", permissions: { some: { permission: PERMS.dcr.create } } },
-        },
-        select: { id: true },
-      });
+      const app = await appOf(user.id);
       const base = process.env.AUTH_URL?.replace(/\/+$/, "");
-      const link = base ? `${base}${linkOf(type, field ? "m" : "web", params)}` : "";
+      const link = base ? `${base}${linkOf(type, app, params)}` : "";
       await getEmailProvider().send({
         to: user.email,
         subject: t("notifications.email.subject", { text }),

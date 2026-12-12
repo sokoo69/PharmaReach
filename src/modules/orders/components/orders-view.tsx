@@ -33,6 +33,7 @@ const REASONS = [
   "wrong_status",
   "insufficient_stock",
   "not_your_depot",
+  "bad_distributor",
 ] as const;
 
 export type OrderPerms = {
@@ -229,6 +230,7 @@ function OrderDetail({
               <p className="text-slate-600">{o.pharmacy.address}</p>
               <p className="text-xs text-slate-500">
                 {t("mpo")}: {o.mpo.name} · {t("depot")}: {o.depot.name}
+                {o.distributor && ` · ${t("deliveredBy")}: ${o.distributor.name}`}
               </p>
             </div>
             <OrderStatusBadge status={o.status} />
@@ -450,6 +452,7 @@ function DispatchDialog(props: { id: string; orderNo: string; onClose: () => voi
   const { data: preview } = usePreviewDispatchQuery(props.id);
   const [dispatch, state] = useDispatchOrderMutation();
   const [note, setNote] = useState("");
+  const [distributorId, setDistributorId] = useState("");
   const day = (d: string) =>
     format.dateTime(dayToDate(d), { dateStyle: "medium", timeZone: "UTC" });
   return (
@@ -461,7 +464,11 @@ function DispatchDialog(props: { id: string; orderNo: string; onClose: () => voi
       error={state.error}
       onClose={props.onClose}
       onSubmit={() =>
-        void dispatch({ id: props.id, note: note.trim() || undefined })
+        void dispatch({
+          id: props.id,
+          note: note.trim() || undefined,
+          distributorId: distributorId || undefined,
+        })
           .unwrap()
           .then(props.onClose, () => undefined)
       }
@@ -491,6 +498,18 @@ function DispatchDialog(props: { id: string; orderNo: string; onClose: () => voi
             </li>
           ))}
         </ul>
+      )}
+      {!!preview?.distributors.length && (
+        <Select
+          label={t("deliveredBy")}
+          value={distributorId}
+          onChange={(e) => setDistributorId(e.target.value)}
+          placeholder={t("byDepot")}
+          options={preview.distributors.map((d) => ({
+            value: d.id,
+            label: `${d.code} · ${d.name}`,
+          }))}
+        />
       )}
       <Input
         label={t("dispatchNote")}

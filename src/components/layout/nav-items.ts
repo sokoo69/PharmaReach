@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarCheck,
   Undo2,
   Wallet,
@@ -97,4 +98,13 @@ export const SUPER_NAV: readonly NavItem[] = [
   { href: "/settings/security", labelKey: "security", icon: KeyRound },
 ];
 
-export const NAVS = { admin: ADMIN_NAV, super: SUPER_NAV } as const;
+/** Distributor portal. */
+export const PORTAL_NAV: readonly NavItem[] = [
+  { href: "/portal", labelKey: "portalOrders", icon: Truck },
+  { href: "/portal/stock", labelKey: "portalStock", icon: Boxes },
+  { href: "/portal/dues", labelKey: "dues", icon: Wallet },
+  { href: "/portal/notifications", labelKey: "notifications", icon: Bell },
+  { href: "/settings/security", labelKey: "security", icon: KeyRound },
+];
+
+export const NAVS = { admin: ADMIN_NAV, super: SUPER_NAV, portal: PORTAL_NAV } as const;

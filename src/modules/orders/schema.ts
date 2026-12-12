@@ -52,6 +52,8 @@ export type OrderDto = {
   pharmacy: { id: string; name: string; address: string };
   mpo: { id: string; name: string };
   depot: { id: string; code: string; name: string };
+  /** Who delivers it, chosen at dispatch; null = the depot itself. */
+  distributor: { id: string; code: string; name: string } | null;
   /** Decimal strings. */
   total: string;
   creditLimit: string;
@@ -89,7 +91,11 @@ export const approveSchema = z.object({
   overrideCredit: z.boolean().default(false),
 });
 export const rejectSchema = z.object({ reason: z.string().trim().min(3).max(300) });
-export const dispatchSchema = z.object({ note: optionalText(300) });
+export const dispatchSchema = z.object({
+  note: optionalText(300),
+  /** Hand it to this distributor (of the order's depot) for delivery. */
+  distributorId: z.string().min(1).max(40).nullish(),
+});
 export const deliverSchema = z.object({
   receivedBy: z.string().trim().min(2).max(120),
   note: optionalText(300),
@@ -97,6 +103,8 @@ export const deliverSchema = z.object({
 
 /** What dispatch would take from the depot, earliest expiry first (nothing is reserved). */
 export type DispatchPreview = {
+  /** Active distributors of the depot who can deliver it. */
+  distributors: { id: string; code: string; name: string }[];
   ok: boolean;
   picks: { productId: string; productName: string; batchNo: string; expiry: string; qty: number }[];
   short: { productId: string; productName: string; need: number; have: number }[];

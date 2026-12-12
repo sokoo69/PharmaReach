@@ -15,6 +15,7 @@ import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import { depotInScope, getDepotScope } from "@/modules/depots/scope";
 import { notify } from "@/modules/notifications/notify";
+import { distributorUserIds } from "@/modules/portal/scope";
 import { depotStaff } from "@/modules/notifications/recipients";
 import { allocateFefo, canDo, checkApproval, fromPaisa, toPaisa, type OrderAction } from "./rules";
 import type {
@@ -33,20 +34,24 @@ type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
 const today = () => dhakaDate(new Date());
 const OPEN_APPROVED = ["CONFIRMED", "DISPATCHED"] as const;
 
+const actionSelect = {
+  id: true,
+  orderNo: true,
+  status: true,
+  depotId: true,
+  distributorId: true,
+  pharmacyId: true,
+  mpoId: true,
+  total: true,
+  pharmacy: { select: { name: true } },
+} satisfies Prisma.OrderSelect;
+type ActionOrder = Prisma.OrderGetPayload<{ select: typeof actionSelect }>;
+
 /** The order if the user may see it; dispatch and delivery also need the order's depot in scope. */
 async function findForAction(user: SessionUser, id: string, action: OrderAction) {
   const order = await db.order.findFirst({
     where: { AND: [{ id }, await visibleWhere(user)] },
-    select: {
-      id: true,
-      orderNo: true,
-      status: true,
-      depotId: true,
-      pharmacyId: true,
-      mpoId: true,
-      total: true,
-      pharmacy: { select: { name: true } },
-    },
+    select: actionSelect,
   });
   if (!order) throw new AppError("NOT_FOUND", "Order not found");
   if (action === "dispatch" || action === "deliver") {
@@ -59,17 +64,19 @@ async function findForAction(user: SessionUser, id: string, action: OrderAction)
   return order;
 }
 
-/** Tells the MPO who took the order (and the depot, when it has to act next). */
+/** Tells the MPO who took the order, and the depot when it has to act next or did not do it. */
 function tell(
   user: SessionUser,
-  order: Awaited<ReturnType<typeof findForAction>>,
+  order: ActionOrder,
   type: "order.approved" | "order.rejected" | "order.dispatched" | "order.delivered",
 ) {
   return notify({
     type,
     to: async () => [
       order.mpoId,
-      ...(type === "order.approved" ? await depotStaff(order.depotId) : []),
+      ...(type === "order.approved" || (type === "order.delivered" && order.distributorId)
+        ? await depotStaff(order.depotId)
+        : []),
     ],
     params: { orderNo: order.orderNo, pharmacy: order.pharmacy.name },
     actorId: user.id,
@@ -216,16 +223,23 @@ export async function previewDispatch(user: SessionUser, id: string): Promise<Di
     where: { depotId: order.depotId, productId: { in: lines.map((l) => l.productId) } },
     select: lotSelect,
   });
+  const distributors = await db.distributor.findMany({
+    where: { depotId: order.depotId, status: "ACTIVE", deletedAt: null },
+    select: { id: true, code: true, name: true },
+    orderBy: { name: "asc" },
+  });
   const { allocation, lotById, name } = plan(lines, lots);
   if (!allocation.ok) {
     return {
       ok: false,
+      distributors,
       picks: [],
       short: allocation.short.map((s) => ({ ...s, productName: name.get(s.productId) ?? "" })),
     };
   }
   return {
     ok: true,
+    distributors,
     short: [],
     picks: allocation.picks.map((p) => {
       const lot = lotById.get(p.stockItemId)!;
@@ -243,7 +257,8 @@ export async function previewDispatch(user: SessionUser, id: string): Promise<Di
 /**
  * CONFIRMED → DISPATCHED, in one transaction: lock the order and the depot's stock lines for its
  * products, allocate earliest expiry first, deduct each batch, write DISPATCH stock movements and
- * the allocation rows. Short of stock on any line → nothing changes.
+ * the allocation rows. Short of stock on any line → nothing changes. With `distributorId` the
+ * goods are handed to that distributor, who then sees the order in their portal.
  */
 export async function dispatchOrder(
   user: SessionUser,
@@ -252,6 +267,22 @@ export async function dispatchOrder(
   meta: RequestMeta,
 ): Promise<OrderDetailDto> {
   const order = await findForAction(user, id, "dispatch");
+  if (data.distributorId) {
+    const distributor = await db.distributor.findFirst({
+      where: {
+        id: data.distributorId,
+        depotId: order.depotId,
+        status: "ACTIVE",
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    if (!distributor) {
+      throw new AppError("VALIDATION", "This distributor does not work with the depot", {
+        reason: "bad_distributor",
+      });
+    }
+  }
   const tenantId = getTenantId();
   const picks = await db.$transaction(async (tx) => {
     await lockFor(tx, order, "dispatch");
@@ -296,7 +327,14 @@ export async function dispatchOrder(
         qty: p.qty,
       })),
     });
-    await step(tx, order.id, "DISPATCHED", user, data.note);
+    await step(
+      tx,
+      order.id,
+      "DISPATCHED",
+      user,
+      data.note,
+      data.distributorId ? { distributor: { connect: { id: data.distributorId } } } : {},
+    );
     return allocation.picks.map((p) => ({
       stockItemId: p.stockItemId,
       batchNo: lotById.get(p.stockItemId)!.batchNo,
@@ -308,8 +346,17 @@ export async function dispatchOrder(
     entityId: order.id,
     action: "order.dispatch",
     before: { status: "CONFIRMED" },
-    after: { status: "DISPATCHED", picks, note: data.note },
+    after: { status: "DISPATCHED", picks, note: data.note, distributorId: data.distributorId },
   });
+  const { distributorId } = data;
+  if (distributorId) {
+    await notify({
+      type: "delivery.assigned",
+      to: () => distributorUserIds(distributorId),
+      params: { orderNo: order.orderNo, pharmacy: order.pharmacy.name },
+      actorId: user.id,
+    });
+  }
   await tell(user, order, "order.dispatched");
   return getOrder(user, order.id);
 }
@@ -322,6 +369,21 @@ export async function deliverOrder(
   meta: RequestMeta,
 ): Promise<OrderDetailDto> {
   const order = await findForAction(user, id, "deliver");
+  await completeDelivery(user, order.id, data, meta);
+  return getOrder(user, order.id);
+}
+
+/**
+ * The delivery step itself. The caller has checked that the user may deliver this order: depot
+ * staff above, the distributor it was handed to in src/modules/portal.
+ */
+export async function completeDelivery(
+  user: SessionUser,
+  orderId: string,
+  data: z.output<typeof deliverSchema>,
+  meta: RequestMeta,
+): Promise<void> {
+  const order = await db.order.findFirstOrThrow({ where: { id: orderId }, select: actionSelect });
   const due = await db.$transaction(async (tx) => {
     await lockFor(tx, order, "deliver");
     const before = await tx.pharmacy.findFirstOrThrow({
@@ -344,7 +406,6 @@ export async function deliverOrder(
     after: { status: "DELIVERED", pharmacyDue: due.after, receivedBy: data.receivedBy },
   });
   await tell(user, order, "order.delivered");
-  return getOrder(user, order.id);
 }
 
 /** One order with its timeline, shipped batches and today's credit figures. */

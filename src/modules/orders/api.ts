@@ -58,7 +58,10 @@ export const ordersApi = baseApi.injectEndpoints({
       transformResponse: unwrap<OrderDetailDto>,
       invalidatesTags: (_r, _e, { id }) => changed(id),
     }),
-    dispatchOrder: build.mutation<OrderDetailDto, { id: string; note?: string }>({
+    dispatchOrder: build.mutation<
+      OrderDetailDto,
+      { id: string; note?: string; distributorId?: string }
+    >({
       query: ({ id, ...body }) => ({ url: `orders/${id}/dispatch`, method: "POST", body }),
       transformResponse: unwrap<OrderDetailDto>,
       invalidatesTags: (_r, _e, { id }) => changed(id),

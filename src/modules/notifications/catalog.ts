@@ -70,6 +70,8 @@ export const TYPES = {
   "order.dispatched": { category: "ORDER", ...ORDER },
   "order.delivered": { category: "ORDER", ...ORDER },
 
+  "delivery.assigned": { category: "ORDER", web: "/portal" },
+
   "stock.raised": { category: "ALERT", web: "/inventory" },
   "sample.doctor_excess": { category: "ALERT", web: "/samples/review" },
   "sample.stock_mismatch": { category: "ALERT", web: "/samples/review" },
@@ -98,10 +100,23 @@ const defs: Record<string, Def | undefined> = TYPES;
 export const isNotificationType = (v: string): v is NotificationType => v in TYPES;
 export const categoryOf = (type: NotificationType): Category => TYPES[type].category;
 
-/** Page to open. Field users (MPO app) go to the /m page when there is one. */
-export function linkOf(type: string, app: "web" | "m", params: NotificationParams = {}): string {
+/** The three shells: company screens, MPO app, distributor portal. */
+export type NotificationApp = "web" | "m" | "portal";
+export const FEED_PAGE: Record<NotificationApp, string> = {
+  web: "/notifications",
+  m: "/m/notifications",
+  portal: "/portal/notifications",
+};
+
+/** Page to open. Field users go to the /m page when there is one; distributors have one page. */
+export function linkOf(
+  type: string,
+  app: NotificationApp,
+  params: NotificationParams = {},
+): string {
   const def = defs[type];
-  if (!def) return app === "m" ? "/m/notifications" : "/notifications";
+  if (!def) return FEED_PAGE[app];
+  if (app === "portal") return "/portal";
   if (app === "m" && def.m) return def.m;
   return typeof def.web === "function" ? def.web(params) : def.web;
 }

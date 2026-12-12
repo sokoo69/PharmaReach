@@ -43,7 +43,14 @@ async function seedSuperAdmin() {
 
 async function main() {
   const tenant = await seedTenant();
-  await unscopedDb.$transaction((tx) => syncSystemRoles(tx, tenant.id));
+  // Every company, not only the demo one: permissions of system roles change with releases.
+  const tenants = await unscopedDb.tenant.findMany({
+    where: { deletedAt: null },
+    select: { id: true },
+  });
+  for (const t of tenants) {
+    await unscopedDb.$transaction((tx) => syncSystemRoles(tx, t.id));
+  }
   const admin = await seedSuperAdmin();
 
   console.log(`Tenant: ${tenant.slug} (${tenant.id})`);

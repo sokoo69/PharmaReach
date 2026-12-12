@@ -1,4 +1,4 @@
-import type { Permission } from "./permissions";
+import { PERMS, type Permission } from "./permissions";
 
 /** Anything carrying the session's permission list (session.user, a JWT, a test fixture). */
 export type PermissionHolder = { permissions: readonly string[] };
@@ -30,3 +30,8 @@ export function missingPermissions(user: PermissionHolder, requested: readonly s
   const held = new Set(user.permissions);
   return requested.filter((p) => !held.has(p));
 }
+
+/** An external distributor account: nothing but the portal (and its notifications). */
+export const isPortalOnly = (user: PermissionHolder): boolean =>
+  can(user, PERMS.distributor.portal) &&
+  user.permissions.every((p) => p === PERMS.distributor.portal || p === PERMS.notification.read);

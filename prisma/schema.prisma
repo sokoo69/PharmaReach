@@ -141,6 +141,7 @@ model Tenant {
   devices                 Device[]
   depots                  Depot[]
   depotAssignments        DepotAssignment[]
+  distributorUsers        DistributorUser[]
   distributors            Distributor[]
   stockItems              StockItem[]
   stockMovements          StockMovement[]
@@ -247,6 +248,7 @@ model User {
   devices                    Device[]                 @relation("DeviceOwner")
   devicesDecided             Device[]                 @relation("DeviceDecider")
   depotAssignments           DepotAssignment[]
+  distributorUsers           DistributorUser[]
   stockMovements             StockMovement[]
   orders                     Order[]
   orderEvents                OrderEvent[]             @relation("OrderEventActor")
@@ -1079,12 +1081,33 @@ model Distributor {
   updatedAt DateTime          @updatedAt
   deletedAt DateTime?
 
-  tenant       Tenant        @relation(fields: [tenantId], references: [id])
-  depot        Depot         @relation(fields: [depotId], references: [id])
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+  depot        Depot             @relation(fields: [depotId], references: [id])
   salesImports SalesImport[]
+  orders       Order[]
+  users        DistributorUser[]
 
   @@unique([tenantId, code])
   @@index([tenantId, depotId])
+}
+
+/// Who signs in to the portal for a distributor. Effective-dated; one open row per user.
+model DistributorUser {
+  id            String    @id @default(cuid())
+  tenantId      String    @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  userId        String
+  distributorId String
+  /// Dhaka days; endDate exclusive (null = open).
+  startDate     DateTime  @db.Date
+  endDate       DateTime? @db.Date
+  createdAt     DateTime  @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  user        User        @relation(fields: [userId], references: [id])
+  distributor Distributor @relation(fields: [distributorId], references: [id])
+
+  @@index([tenantId, userId])
+  @@index([tenantId, distributorId])
 }
 
 /// Sellable stock of one product batch at one depot. qty is kept in step with StockMovement rows
@@ -1185,33 +1208,36 @@ enum OrderStatus {
 /// A pharmacy order taken by an MPO (often offline, sent through the sync queue). Prices are the
 /// server's at receipt; credit limit and due are snapshotted. Rules: src/modules/orders/rules.ts.
 model Order {
-  id          String      @id @default(cuid())
-  tenantId    String      @default(dbgenerated("current_setting('app.tenant_id', true)"))
+  id            String      @id @default(cuid())
+  tenantId      String      @default(dbgenerated("current_setting('app.tenant_id', true)"))
   /// Human-friendly number, e.g. 261203-7KQ2MX.
-  orderNo     String
+  orderNo       String
   /// Made on the phone: the same order sent twice is stored once.
-  clientUuid  String
-  pharmacyId  String
-  mpoId       String
-  depotId     String
+  clientUuid    String
+  pharmacyId    String
+  mpoId         String
+  depotId       String
+  /// The distributor carrying it to the pharmacy, chosen at dispatch; null = the depot itself.
+  distributorId String?
   /// The pharmacy's territory when ordered.
-  territoryId String
-  status      OrderStatus
-  total       Decimal     @db.Decimal(14, 2)
-  creditLimit Decimal     @db.Decimal(14, 2)
-  dueAmount   Decimal     @db.Decimal(14, 2)
-  note        String?
+  territoryId   String
+  status        OrderStatus
+  total         Decimal     @db.Decimal(14, 2)
+  creditLimit   Decimal     @db.Decimal(14, 2)
+  dueAmount     Decimal     @db.Decimal(14, 2)
+  note          String?
   /// Name of the person who received the goods at the pharmacy.
-  receivedBy  String?
+  receivedBy    String?
   /// Device time the order was taken (server time for online orders).
-  orderedAt   DateTime
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  orderedAt     DateTime
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   tenant       Tenant            @relation(fields: [tenantId], references: [id])
   pharmacy     Pharmacy          @relation(fields: [pharmacyId], references: [id])
   mpo          User              @relation(fields: [mpoId], references: [id])
   depot        Depot             @relation(fields: [depotId], references: [id])
+  distributor  Distributor?      @relation(fields: [distributorId], references: [id])
   territory    OrgNode           @relation(fields: [territoryId], references: [id])
   items        OrderItem[]
   events       OrderEvent[]
@@ -1223,6 +1249,7 @@ model Order {
   @@index([tenantId, mpoId, orderedAt])
   @@index([tenantId, depotId, status])
   @@index([tenantId, pharmacyId])
+  @@index([tenantId, distributorId, status])
 }
 
 model OrderItem {
