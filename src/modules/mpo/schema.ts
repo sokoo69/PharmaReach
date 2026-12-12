@@ -80,4 +80,29 @@ export type OfflineDayPlan = {
     lat: number | null;
     lng: number | null;
   }[];
+  /** Best order for the visits (absent in data saved by older app versions). */
+  route?: DayRoute;
+};
+
+export type RoutePlace = {
+  name: string;
+  /** Today's hours, "HH:mm"; empty = not recorded. */
+  hours: { from: string; to: string }[];
+  /** A doctor with no chamber open today. */
+  closed: boolean;
+};
+
+/** Ids are OfflineDayPlan item ids; every item is in exactly one of visited, stops and unplaced. */
+export type DayRoute = {
+  /** Already checked in today, in that order. */
+  visited: string[];
+  /** Still to visit, best order. meters: from the stop before, straight line. */
+  stops: { id: string; place: RoutePlace; meters: number | null }[];
+  /** Still to visit, but without a place on the map. */
+  unplaced: string[];
+  /** Length of `stops`, and of the same visits in the order they were planned. */
+  meters: number;
+  plannedMeters: number;
+  /** Measured from today's last check-in; false = from the first stop. */
+  fromLastCheckIn: boolean;
 };

@@ -166,7 +166,20 @@
     "hello": "Hello, {name}",
     "monthlyPlan": "Monthly plan",
     "plannedVsActual": "Planned vs actual",
-    "checkIn": "Check in"
+    "checkIn": "Check in",
+    "route": {
+      "bestRoute": "Best route",
+      "asPlanned": "As planned",
+      "routeOrder": "Order of visits",
+      "routeLength": "About {km, number} km in a straight line",
+      "routeSaves": "About {km, number} km in a straight line, {saved, number} km less than as planned",
+      "fromLastCheckIn": "From your last check-in.",
+      "checkTimes": "The order looks at distance only, so check the chamber hours.",
+      "visited": "Visited",
+      "closedToday": "No chamber open today",
+      "noPlace": "No place on the map",
+      "legKm": "{km, number} km"
+    }
   },
   "dcr": {
     "checkInTitle": "Check in: {name}",
@@ -2713,6 +2726,51 @@
         "description": "Approved and reimbursed DA/TA per MPO against their delivered secondary sales.",
         "note": "Pending = submitted, not yet decided (not in the ratio)."
       }
+    }
+  },
+  "forecast": {
+    "title": "Sales forecast",
+    "description": "Expected sales per territory for this month and the next two.",
+    "basis": "Sales",
+    "bases": {
+      "SECONDARY": "Secondary (delivered pharmacy orders)",
+      "PRIMARY": "Primary (distributor sales)"
+    },
+    "chartTitle": "Sales per month, all territories shown",
+    "sold": "Sold",
+    "soFar": "Sold so far",
+    "forecast": "Forecast",
+    "territory": "Territory",
+    "area": "Area",
+    "lastMonth": "Last month",
+    "soFarThisMonth": "So far this month",
+    "forecastFor": "{month} forecast",
+    "thisMonth": "Forecast this month",
+    "nextMonth": "Forecast next month",
+    "monthAfter": "Forecast in two months",
+    "errorPct": "Usual miss",
+    "howSure": "How sure",
+    "error": "Usually off by {pct, number}%",
+    "errorUnknown": "Too few months to tell",
+    "seasonal": "3-month average with season",
+    "averageOnly": "3-month average, no season yet",
+    "tooShort": "Needs 3 months of sales",
+    "empty": "No territories in your area.",
+    "without": "{count, plural, one {# territory has} other {# territories have}} too little history and {count, plural, one {is} other {are}} not in the forecast total.",
+    "note": "The average of the last three complete months, adjusted for the season once a territory has two years of sales. It knows nothing of launches, price changes or stock. Secondary sales count in the month the order was taken, once it is delivered.",
+    "shortMonths": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
     }
   },
   "exports": {

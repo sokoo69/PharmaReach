@@ -12,6 +12,7 @@ import { doctorListQuerySchema } from "@/modules/doctors/schema";
 import { countDoctors, exportDoctors } from "@/modules/doctors/service";
 import { summaryQuerySchema } from "@/modules/expenses/schema";
 import { expenseSummary } from "@/modules/expenses/service";
+import { forecastQuerySchema } from "@/modules/forecast/schema";
 import { orderListQuerySchema } from "@/modules/orders/schema";
 import { listOrders } from "@/modules/orders/service";
 import { pharmacyListQuerySchema } from "@/modules/pharmacies/schema";
@@ -29,6 +30,7 @@ import {
 import { runReport } from "@/modules/reports/service";
 import { salesListQuerySchema } from "@/modules/targets/schema";
 import { listPrimarySales } from "@/modules/targets/service";
+import { salesForecast } from "@/server/ai/forecast-service";
 
 /**
  * Every exportable list and report (docs/ARCHITECTURE.md "Exports"). An exporter parses the same
@@ -360,6 +362,37 @@ const expenseSummaryExport: Exporter = {
   },
 };
 
+const salesForecastExport: Exporter = {
+  permissions: [PERMS.report.read, PERMS.report.export],
+  title: "forecast.title",
+  columns: [
+    col("forecast.territory"),
+    col("forecast.area"),
+    col("forecast.lastMonth", "money"),
+    col("forecast.soFarThisMonth", "money"),
+    col("forecast.thisMonth", "money"),
+    col("forecast.nextMonth", "money"),
+    col("forecast.monthAfter", "money"),
+    col("forecast.errorPct", "pct"),
+  ],
+  parse: (raw) => forecastQuerySchema.parse(raw),
+  async build(v, p, t) {
+    const { basis, months, rows, total } = await salesForecast(v, forecastQuerySchema.parse(p));
+    return {
+      subtitle: `${t(`forecast.bases.${basis}`)} · ${months[0]} – ${months[2]}`,
+      rows: rows.map((r) => [
+        `${r.code} · ${r.name}`,
+        r.area,
+        r.lastMonth,
+        r.soFar,
+        ...(r.next ?? [null, null, null]),
+        r.errorPct,
+      ]),
+      totals: [null, null, total.lastMonth, total.soFar, ...total.next, null],
+    };
+  },
+};
+
 function reportExporter(key: ReportKey): Exporter {
   const def = REPORTS[key];
   return {
@@ -388,6 +421,7 @@ export const EXPORTERS: Record<string, Exporter> = {
   "primary-sales": primarySales,
   "attendance-monthly": attendanceMonthly,
   "expense-summary": expenseSummaryExport,
+  "sales-forecast": salesForecastExport,
   ...Object.fromEntries(REPORT_KEYS.map((k) => [`report.${k}`, reportExporter(k)])),
 };
 

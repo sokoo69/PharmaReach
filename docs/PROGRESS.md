@@ -44,5 +44,5 @@
 - [x] Full bn translations, numerals option, check:ui-text script
 - [x] Fake-visit detection (distance, speed between check-ins, mock location, photo time, device; risk score, flagged visits page, review)
 - [x] AI: prescription potential score and next best action on MPO home (rules, cached; LLM explanation, off until AI_PROVIDER is set)
-- [ ] AI: route optimization, territory sales forecast
+- [x] AI: best visit order for today's plan (nearest neighbour + 2-opt, offline), territory sales forecast in reports (moving average with seasonality)
 - [ ] Tests, security, deploy

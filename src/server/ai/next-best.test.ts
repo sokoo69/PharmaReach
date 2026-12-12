@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextBestActions, weekdayOf, type DoctorFacts, type ProductFacts } from "./next-best";
+import { nextBestActions, type DoctorFacts, type ProductFacts } from "./next-best";
 
 /** A Saturday. */
 const TODAY = "2026-12-12";
@@ -25,12 +25,6 @@ const productFor = (d: DoctorFacts, others: DoctorFacts[] = [], list = products)
   nextBestActions([d, ...others], list, TODAY).find((a) => a.doctorId === d.doctorId)!;
 
 describe("which doctor", () => {
-  it("knows the weekday of a day", () => {
-    expect(weekdayOf(TODAY)).toBe("SAT");
-    expect(weekdayOf("2026-12-18")).toBe("FRI");
-    expect(weekdayOf("1999-12-31")).toBe("FRI");
-  });
-
   it("leaves out doctors who need no visit today", () => {
     const open = { hours: [{ days: ["SAT" as const] }] };
     const closed = { hours: [{ days: ["SUN" as const] }] };

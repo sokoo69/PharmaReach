@@ -59,7 +59,7 @@ export function NextBestCards() {
                   <div className="bg-brand-50 flex items-start gap-2 rounded-md px-3 py-2">
                     <Pill className="text-brand-700 mt-0.5 size-4 shrink-0" aria-hidden />
                     <div className="min-w-0">
-                      <span className="text-brand-900 font-medium">
+                      <span className="text-brand-800 font-medium">
                         {t("present", { product: a.product.name })}
                       </span>
                       <span className="block text-xs text-slate-600">

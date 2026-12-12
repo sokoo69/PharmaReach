@@ -21,7 +21,11 @@ function OfflineSync({ userId }: { userId: string }) {
   const dispatch = useAppDispatch();
   useEffect(() => {
     // Applied writes change server lists: refetch them.
-    setOnApplied(() => dispatch(baseApi.util.invalidateTags(["Dcr", "TourPlan", "Order"])));
+    setOnApplied(() => {
+      dispatch(baseApi.util.invalidateTags(["Dcr", "TourPlan", "Order"]));
+      // A visit moves the starting point of today's route (and the sample stock).
+      void syncOffline({ maxAgeMs: 60_000 });
+    });
     const stopCounts = watchCounts(userId);
     const push = () => void flush(userId);
     void syncOffline();

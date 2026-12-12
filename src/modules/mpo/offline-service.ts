@@ -1,35 +1,54 @@
-import { z } from "zod";
 import type { SessionUser } from "@/lib/api";
-import { dayToDate, dhakaDate } from "@/lib/dates";
+import { dayToDate, dhakaDate, dhakaDayEnd, dhakaDayStart } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getTerritoryScope, territoryWhere } from "@/modules/assignments/scope";
 import { ownStock } from "@/modules/samples/issue";
 import { getCompanySettings } from "@/modules/settings/service";
-import { chamberSchema } from "@/modules/doctors/schema";
+import { storedChambersSchema } from "@/modules/doctors/schema";
+import { chambersOn, planDay } from "@/server/ai/day-route";
 import type { OfflineBundle, OfflineDayPlan } from "./schema";
 
-const storedChambers = z.array(chamberSchema.extend({ id: z.string() })).catch([]);
-
-/** The user's own plan items for today, with display names, in planned order. */
+/** The user's own plan items for today, with display names, in planned order, and the best route. */
 async function todayPlan(userId: string, today: string): Promise<OfflineDayPlan> {
-  const plan = await db.tourPlan.findFirst({
-    where: { ownerId: userId, month: today.slice(0, 7) },
-    select: {
-      status: true,
-      items: {
-        where: { date: dayToDate(today) },
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          doctor: { select: { id: true, name: true, specialty: true, doctorClass: true } },
-          pharmacy: { select: { id: true, name: true, address: true, lat: true, lng: true } },
+  const [plan, checkIns] = await Promise.all([
+    db.tourPlan.findFirst({
+      where: { ownerId: userId, month: today.slice(0, 7) },
+      select: {
+        status: true,
+        items: {
+          where: { date: dayToDate(today) },
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            doctor: {
+              select: { id: true, name: true, specialty: true, doctorClass: true, chambers: true },
+            },
+            pharmacy: { select: { id: true, name: true, address: true, lat: true, lng: true } },
+          },
         },
       },
-    },
-  });
+    }),
+    db.dcr.findMany({
+      where: { mpoId: userId, checkInAt: { gte: dhakaDayStart(today), lt: dhakaDayEnd(today) } },
+      orderBy: { checkInAt: "asc" },
+      select: { planItemId: true, checkInLat: true, checkInLng: true },
+    }),
+  ]);
+  const route = planDay(
+    (plan?.items ?? []).map((i) => ({
+      id: i.id,
+      places: i.doctor
+        ? chambersOn(storedChambersSchema.parse(i.doctor.chambers), today)
+        : i.pharmacy
+          ? [{ ...i.pharmacy, hours: [], closed: false }]
+          : [],
+    })),
+    checkIns.map((c) => ({ planItemId: c.planItemId, lat: c.checkInLat, lng: c.checkInLng })),
+  );
   return {
     date: today,
     planStatus: plan?.status ?? null,
+    route,
     items: (plan?.items ?? []).flatMap((i): OfflineDayPlan["items"] => {
       if (i.doctor) {
         const d = i.doctor;
@@ -120,7 +139,7 @@ export async function getOfflineBundle(user: SessionUser): Promise<OfflineBundle
       degree: d.degree,
       doctorClass: d.doctorClass,
       territoryCode: d.territory.code,
-      chambers: storedChambers.parse(d.chambers),
+      chambers: storedChambersSchema.parse(d.chambers),
     })),
     products: products.map((p) => ({ ...p, price: p.price.toFixed(2) })),
     pharmacies: pharmacies.map((p) => ({

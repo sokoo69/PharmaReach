@@ -3,7 +3,8 @@
  * pure and unit-tested. Days are Dhaka calendar days "YYYY-MM-DD".
  */
 import type { Action, DoctorReason, ProductReason } from "@/modules/ai/schema";
-import { WEEKDAYS, type Weekday } from "@/modules/doctors/schema";
+import { weekdayOf } from "@/modules/attendance/rules";
+import type { Weekday } from "@/modules/doctors/schema";
 import type { VisitPlanRow } from "@/modules/visit-plan/schema";
 
 export const MAX_ACTIONS = 5;
@@ -33,10 +34,7 @@ type Response = "POSITIVE" | "NEUTRAL" | "NEGATIVE";
 export type ProductFacts = { id: string; name: string; isFocus: boolean };
 
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
-/** 1 Jan 2000 was a Saturday, the first of WEEKDAYS. */
-export const weekdayOf = (day: string): Weekday =>
-  WEEKDAYS[((daysBetween("2000-01-01", day) % 7) + 7) % 7]!;
-
+/** A chamber without hours is taken as always open. */
 export const openOn = (hours: { days: Weekday[] }[], weekday: Weekday): boolean =>
   !hours.length || hours.some((h) => h.days.includes(weekday));
 

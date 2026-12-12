@@ -71,10 +71,13 @@ export async function saveBundle(bundle: OfflineBundle): Promise<SyncMeta> {
  * Pulls the offline bundle and stores it. Data of another user/company on this device is replaced
  * as a whole (saveBundle clears every store), so it can never mix.
  */
-export async function syncOffline(options: { force?: boolean } = {}): Promise<SyncResult> {
+export async function syncOffline(
+  options: { force?: boolean; maxAgeMs?: number } = {},
+): Promise<SyncResult> {
   if (!offlineSupported()) return { status: "unsupported" };
   const current = await readSyncMeta();
-  if (!options.force && current && Date.now() - Date.parse(current.syncedAt) < SYNC_INTERVAL_MS) {
+  const maxAge = options.maxAgeMs ?? SYNC_INTERVAL_MS;
+  if (!options.force && current && Date.now() - Date.parse(current.syncedAt) < maxAge) {
     return { status: "fresh", meta: current };
   }
   if (!navigator.onLine) return { status: "offline" };
