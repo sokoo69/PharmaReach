@@ -32,6 +32,7 @@ const UNSCOPED: Record<string, string> = {
   "src/modules/reminders/service.ts": "worker: lists companies",
   "src/modules/stock-alerts/service.ts": "worker: lists companies",
   "src/server/demo/index.ts": "demo data for one given company",
+  "src/server/demo/tenant.ts": "creates the demo company",
 };
 
 describe("tenant isolation in the source", () => {

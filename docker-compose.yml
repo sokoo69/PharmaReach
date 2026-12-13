@@ -1,0 +1,92 @@
+# The whole system on one machine: `docker compose up -d --build`.
+# Settings come from .env (copy .env.example). See README.md and docs/DEPLOYMENT.md.
+
+x-app: &app
+  image: pharmareach:latest
+  build: .
+  init: true
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://pharmareach:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/pharmareach
+    REDIS_URL: redis://redis:6379
+    STORAGE_DRIVER: local
+    STORAGE_DIR: /app/.data/uploads
+  volumes:
+    - uploads:/app/.data/uploads
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pharmareach
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: pharmareach
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmareach -d pharmareach"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Queued jobs must survive a restart and must never be dropped to free memory.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Runs once per `up`: new migrations, then plans, system roles and the super admin.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["sh", "-c", "npm run db:deploy && npm run db:seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    ports:
+      # Only this machine can reach it; put a reverse proxy with HTTPS in front.
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  # Imports, large exports, notifications, reminders, stock alerts, AI explanations.
+  worker:
+    <<: *app
+    command: ["node_modules/.bin/tsx", "src/worker/index.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  redis:
+  uploads:

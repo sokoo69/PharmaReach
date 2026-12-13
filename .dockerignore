@@ -1,0 +1,17 @@
+.git
+.github
+.vscode
+.claude
+.next
+.data
+.env*
+node_modules
+coverage
+src/generated
+docs
+*.md
+*.log
+*.tsbuildinfo
+Dockerfile
+docker-compose.yml
+.dockerignore

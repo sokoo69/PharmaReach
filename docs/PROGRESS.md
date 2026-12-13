@@ -46,4 +46,5 @@
 - [x] AI: prescription potential score and next best action on MPO home (rules, cached; LLM explanation, off until AI_PROVIDER is set)
 - [x] AI: best visit order for today's plan (nearest neighbour + 2-opt, offline), territory sales forecast in reports (moving average with seasonality)
 - [x] Tests (tenant isolation on every route and model, RBAC, GPS radius, sample stock, effective dates), security headers, API rate limits, input hardening
-- [ ] Deploy: Docker, demo data, README, deployment notes
+- [x] Deploy: Dockerfile and docker-compose (web, worker, migrations, PostgreSQL, Redis), demo data (`npm run demo:seed`), README, smoke test, deployment notes
+- [ ] Before real use: SMS gateway, email provider, SSLCommerz / bKash, shared file storage (needed for Vercel or several servers), first `docker compose` run on a server

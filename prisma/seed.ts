@@ -4,14 +4,7 @@ import { unscopedDb } from "../src/lib/db";
 import { hashPassword } from "../src/lib/password";
 import { SYSTEM_ROLES } from "../src/lib/permissions";
 import { syncSystemRoles } from "../src/modules/tenants/provision";
-
-async function seedTenant() {
-  return unscopedDb.tenant.upsert({
-    where: { slug: "demo" },
-    update: {},
-    create: { name: "Demo Pharma Ltd", slug: "demo" },
-  });
-}
+import { ensureDemoTenant } from "../src/server/demo/tenant";
 
 async function seedSuperAdmin() {
   const email = process.env.SEED_SUPERADMIN_EMAIL || "superadmin@pharmareach.local";
@@ -42,7 +35,7 @@ async function seedSuperAdmin() {
 }
 
 async function main() {
-  const tenant = await seedTenant();
+  const tenant = await ensureDemoTenant();
   // Every company, not only the demo one: permissions of system roles change with releases.
   const tenants = await unscopedDb.tenant.findMany({
     where: { deletedAt: null },
@@ -50,22 +43,6 @@ async function main() {
   });
   for (const t of tenants) {
     await unscopedDb.$transaction((tx) => syncSystemRoles(tx, t.id));
-  }
-  // The demo company gets everything, with no end date (the plans come with the migrations).
-  const enterprise = await unscopedDb.plan.findUnique({
-    where: { code: "ENTERPRISE" },
-    select: { id: true },
-  });
-  const hasPlan = await unscopedDb.subscription.count({ where: { tenantId: tenant.id } });
-  if (enterprise && !hasPlan) {
-    await unscopedDb.subscription.create({
-      data: {
-        tenantId: tenant.id,
-        planId: enterprise.id,
-        status: "ACTIVE",
-        startDate: new Date(),
-      },
-    });
   }
   const admin = await seedSuperAdmin();
 
