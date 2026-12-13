@@ -9,6 +9,7 @@ import { addDays, dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
+import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { getDepotScope } from "@/modules/depots/scope";
@@ -98,7 +99,7 @@ export async function listOutstanding(
     const ids = visible.map((v) => v.id);
     const over = ids.length
       ? await db.$queryRaw<{ id: string }[]>`
-          SELECT id FROM "Pharmacy" WHERE id IN (${Prisma.join(ids)}) AND "dueAmount" > "creditLimit"`
+          SELECT id FROM "Pharmacy" WHERE "tenantId" = ${getTenantId()} AND id IN (${Prisma.join(ids)}) AND "dueAmount" > "creditLimit"`
       : [];
     where.id = { in: over.map((o) => o.id) };
   }
@@ -196,7 +197,7 @@ export async function recordPayment(
     throw new AppError("VALIDATION", "Payment date out of range", { reason: "bad_payment_date" });
   }
   const result = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Pharmacy" WHERE id = ${data.pharmacyId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Pharmacy" WHERE id = ${data.pharmacyId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const { dueAmount } = await tx.pharmacy.findFirstOrThrow({
       where: { id: data.pharmacyId },
       select: { dueAmount: true },

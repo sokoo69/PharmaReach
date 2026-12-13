@@ -3,6 +3,7 @@ import { audit, type RequestMeta } from "@/lib/audit";
 import { dateToDay, dhakaDate } from "@/lib/dates";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { getTenantId } from "@/lib/tenant-context";
 import type { Prisma } from "@/generated/prisma/client";
 import { getCompanySettings } from "@/modules/settings/service";
 import { findApprover } from "@/modules/tour-plans/approver";
@@ -114,7 +115,7 @@ export async function submitCount(
   // Outside the transaction: both read on the global client (see samples/issue.ts).
   const [approverId, settings] = await Promise.all([findApprover(user.id), getCompanySettings()]);
   const id = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const existing = await tx.sampleCount.findFirst({
       where: { mpoId: user.id, month },
       select: { id: true, status: true },

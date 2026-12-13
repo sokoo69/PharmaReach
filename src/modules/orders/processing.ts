@@ -88,8 +88,8 @@ function tell(
  * deadlock), and checks the order may take `action` now.
  */
 async function lockFor(tx: Tx, order: { id: string; pharmacyId: string }, action: OrderAction) {
-  await tx.$queryRaw`SELECT id FROM "Pharmacy" WHERE id = ${order.pharmacyId} FOR UPDATE`;
-  await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Pharmacy" WHERE id = ${order.pharmacyId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
   const { status } = await tx.order.findFirstOrThrow({
     where: { id: order.id },
     select: { status: true },

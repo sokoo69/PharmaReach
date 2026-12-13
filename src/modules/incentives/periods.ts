@@ -360,7 +360,7 @@ export async function resolveDispute(
   }
   const status = data.decision === "RESOLVE" ? "RESOLVED" : "REJECTED";
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "IncentiveDispute" WHERE id = ${id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "IncentiveDispute" WHERE id = ${id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const current = await tx.incentiveDispute.findFirstOrThrow({
       where: { id },
       select: { status: true },

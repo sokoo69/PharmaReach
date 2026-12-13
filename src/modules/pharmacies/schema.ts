@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { latSchema, lngSchema } from "@/lib/geo";
 import { amountSchema } from "@/lib/money";
-import { listQuerySchema } from "@/lib/pagination";
+import { listQuerySchema, queryFlag } from "@/lib/pagination";
 import { normalizeBdPhone } from "@/lib/phone";
 
 export const PHARMACY_STATUSES = ["ACTIVE", "INACTIVE", "BLOCKED"] as const;
@@ -51,10 +51,7 @@ export const pharmacyListQuerySchema = listQuerySchema.extend({
   status: z.enum(PHARMACY_STATUSES).optional(),
   territoryId: z.string().max(40).optional(),
   /** Only pharmacies whose due is above their credit limit. */
-  overLimit: z
-    .enum(["true", "false"])
-    .optional()
-    .transform((v) => v === "true"),
+  overLimit: queryFlag.default(false),
 });
 export type PharmacyListQuery = z.output<typeof pharmacyListQuerySchema>;
 

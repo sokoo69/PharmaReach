@@ -38,7 +38,7 @@ export const authConfig = {
           return isApi
             ? Response.json(
                 { data: null, error: { code: "FORBIDDEN", message: "Platform admins only" } },
-                { status: 403 },
+                { status: 403, headers: { "Cache-Control": "no-store" } },
               )
             : Response.redirect(new URL("/dashboard", request.nextUrl));
         }
@@ -52,7 +52,7 @@ export const authConfig = {
       if (pathname.startsWith("/api/")) {
         return Response.json(
           { data: null, error: { code: "UNAUTHENTICATED", message: "Sign in required" } },
-          { status: 401 },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
         );
       }
       const login = new URL("/login", request.nextUrl);

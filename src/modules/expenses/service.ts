@@ -10,6 +10,7 @@ import { addDays, dateToDay, dayToDate, dhakaDate, dhakaDayEnd, dhakaDayStart } 
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
+import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { mpoIdsInScope } from "@/modules/samples/service";
@@ -197,7 +198,7 @@ export async function submitExpense(
   };
   const result = await db.$transaction(async (tx: Tx) => {
     // One submission at a time per person, so a decision cannot slip between check and write.
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const current = await tx.expense.findFirst({
       where: { mpoId: user.id, day },
       select: { id: true, status: true, total: true },
@@ -317,7 +318,7 @@ export async function decideExpense(
   const status = data.decision === "APPROVE" ? "APPROVED" : "REJECTED";
   const total = await db.$transaction(async (tx: Tx) => {
     // Same lock as submission: the MPO cannot resubmit (change the amounts) mid-decision.
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${visible.mpoId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${visible.mpoId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const current = await tx.expense.findFirstOrThrow({
       where: { id },
       select: { status: true, total: true },
@@ -442,7 +443,7 @@ export async function reimburseExpenses(
   if (!visible) throw new AppError("NOT_FOUND", "No claims for this person");
   const where = { mpoId: data.mpoId, day: monthRange(data.month), status: "APPROVED" as const };
   const paid = await db.$transaction(async (tx: Tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${data.mpoId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${data.mpoId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const claims = await tx.expense.findMany({
       where,
       select: { id: true, day: true, total: true },

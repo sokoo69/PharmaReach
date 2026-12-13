@@ -32,6 +32,21 @@ prisma/schema.prisma, prisma/seed.ts
 - Depot scope (src/modules/depots/scope.ts): org:national or depot:manage see every depot; anyone else (Depot Manager, staff) only the depot they are assigned to today via DepotAssignment. Stock and distributors follow their depot.
 - Orders (src/modules/orders): visible by territory scope (MPO: own territory) or by depot scope (Depot Manager: orders routed to their depot). Routing uses DepotCoverage, managed per depot at /depots. Processing at /orders: approve/reject need order:approve (Depot Manager, line managers, Accounts) within visibility; dispatch and delivery need order:dispatch / order:deliver and the order's depot in depot scope.
 
+## Security
+
+- Headers (src/lib/security-headers.ts, set in next.config.ts): CSP, HSTS, nosniff, no framing, referrer and permissions policy. Scripts only from our own origin; a new outside origin (map tiles, fonts, images) must be added to the CSP there. `'unsafe-inline'` stays for scripts because prerendered pages cannot carry a nonce.
+- Every API request (src/lib/api.ts, src/lib/api-guards.ts): cross-site writes refused, per-user rate limit (read 600/min, write 120/min, heavy 30 per 10 min: exports, imports, recalculations), JSON body up to 1 MB, NUL characters refused, answers are `no-store`. The API limit lets requests through while Redis is down; sign-in limits refuse.
+- Client address: the X-Forwarded-For entry our own proxy added (`TRUSTED_PROXY_HOPS`), never the first one, which the visitor can write.
+- Second factor: 5 wrong codes end a sign-in, 10 per person in 15 minutes across sign-ins.
+- Raw SQL is not scoped by the db helper: write `"tenantId" = ${getTenantId()}` yourself, row locks included.
+- List filters: use `listQuerySchema`, `isIsoDay` and `queryFlag` (src/lib/pagination.ts), so bad input answers 400 and queued exports can parse stored filters again.
+
+## Tests
+
+- `npm test`: unit tests, no database. `npm run test:int`: `*.int.test.ts` against DATABASE_URL; each creates its own companies and removes them.
+- src/tests/security finds every route by itself. A new write that names another record needs an entry in attacks-*.ts (else the isolation test fails), a new single-record GET one in reads.ts, a new use of `unscopedDb` a reason in source.test.ts. A sensitive route belongs in rbac.test.ts.
+- Two filled companies come from src/server/demo (also the demo data).
+
 ## API style
 
 - REST under /api/v1/<module>. Response: { data, error, meta }.

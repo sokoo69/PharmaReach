@@ -44,7 +44,9 @@ export const DEFAULT_REDIRECT = "/dashboard";
 /** Only same-origin relative paths; prevents open redirects. */
 export function safeRedirect(value: unknown): string {
   if (typeof value !== "string" || !value.startsWith("/")) return DEFAULT_REDIRECT;
-  if (value.startsWith("//") || value.startsWith("/\\") || value.startsWith("/login")) {
+  // Browsers drop tabs and newlines and read "\\" as "/", so "/<tab>/evil.com" leaves the site.
+  if (/[\\\u0000-\u0020]/.test(value)) return DEFAULT_REDIRECT;
+  if (value.startsWith("//") || value.startsWith("/login")) {
     return DEFAULT_REDIRECT;
   }
   return value;

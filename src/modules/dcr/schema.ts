@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { isIsoDay } from "@/lib/dates";
+import { MAX_PAGE, queryFlag } from "@/lib/pagination";
 
 /** A position as the phone reported it (Geolocation API). */
 const fix = {
@@ -178,14 +180,11 @@ export type DcrDetail = VisitDto & {
 
 // ---- Lists ----
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const bool = z
-  .enum(["true", "false"])
-  .optional()
-  .transform((v) => (v === undefined ? undefined : v === "true"));
+const day = z.string().refine(isIsoDay, { message: "invalid_date" });
+const bool = queryFlag.optional();
 
 export const dcrListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   from: day.optional(),
   to: day.optional(),

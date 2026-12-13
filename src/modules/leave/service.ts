@@ -9,6 +9,7 @@ import { dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
+import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import { getTerritoryScope } from "@/modules/assignments/scope";
 import { checkLeave } from "@/modules/attendance/rules";
@@ -78,7 +79,7 @@ export async function createLeave(
   }
   const id = await db.$transaction(async (tx) => {
     // One request at a time per person, so two overlapping requests cannot both pass the check.
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const clash = await tx.leaveRequest.findFirst({
       where: {
         userId: user.id,
@@ -159,7 +160,7 @@ export async function listLeaves(
 type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
 
 async function lock(tx: Tx, id: string) {
-  await tx.$queryRaw`SELECT id FROM "LeaveRequest" WHERE id = ${id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "LeaveRequest" WHERE id = ${id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
   return tx.leaveRequest.findFirstOrThrow({
     where: { id },
     select: { status: true, startDate: true, userId: true },

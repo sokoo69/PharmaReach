@@ -35,7 +35,6 @@ export const GET = requirePermission<Params>(PERMS.dcr.read, async (_req, { para
     headers: {
       "Content-Type": file.contentType,
       "Cache-Control": "private, max-age=3600",
-      "X-Content-Type-Options": "nosniff",
       "Content-Disposition": "inline",
     },
   });

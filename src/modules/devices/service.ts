@@ -2,6 +2,7 @@ import type { SessionUser } from "@/lib/api";
 import { audit, type RequestMeta } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { getTenantId } from "@/lib/tenant-context";
 import type { Prisma } from "@/generated/prisma/client";
 import { deviceLabel, type DeviceStatus } from "./rules";
 import type { DeviceDto, DeviceListQuery } from "./schema";
@@ -60,7 +61,7 @@ export async function approveDevice(
     throw new AppError("CONFLICT", "This device is already active", { reason: "already_active" });
   }
   const retired = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${before.userId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${before.userId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const old = await tx.device.findMany({
       where: { userId: before.userId, status: "ACTIVE", id: { not: id } },
       select: { id: true },

@@ -39,7 +39,7 @@ export async function registerLoginDevice(input: {
   if (!deviceKey) return { status: "missing" };
   const userAgent = input.userAgent?.slice(0, 300) ?? null;
   const { decision, id } = await unscopedDb.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId} AND "tenantId" = ${input.tenantId} FOR UPDATE`;
     const devices = await tx.device.findMany({
       where: { userId: input.userId },
       select: { id: true, deviceKey: true, status: true },

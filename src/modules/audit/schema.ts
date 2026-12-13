@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { isoDateSchemaPattern } from "@/lib/dates";
+import { isIsoDay } from "@/lib/dates";
 import { listQuerySchema } from "@/lib/pagination";
 
-const isoDate = z.string().regex(isoDateSchemaPattern);
+const isoDate = z.string().refine(isIsoDay, { message: "invalid_date" });
 
 export const auditQuerySchema = listQuerySchema
   .extend({

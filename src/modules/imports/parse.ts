@@ -16,6 +16,9 @@ const fileError = (reason: string, details: Record<string, unknown> = {}) =>
 export function parseImportCsv(type: ImportType, text: string, bytes = text.length): ParsedRow[] {
   if (bytes > MAX_IMPORT_BYTES) throw fileError("file_too_large", { maxBytes: MAX_IMPORT_BYTES });
 
+  // A NUL means UTF-16 or a binary file: its text would be stored garbled (or refused by the DB).
+  if (text.includes("\0")) throw fileError("not_csv");
+
   // Blank lines are kept while parsing and dropped below, so row numbers match the spreadsheet.
   const parsed = Papa.parse<string[]>(text.replace(/^﻿/, ""), {
     skipEmptyLines: false,

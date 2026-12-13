@@ -12,6 +12,7 @@ import type { TargetType } from "@/modules/targets/schema";
 import { notify } from "@/modules/notifications/notify";
 import { usersWithPermission } from "@/modules/notifications/recipients";
 import { PERMS } from "@/lib/permissions";
+import { getTenantId } from "@/lib/tenant-context";
 import type { PolicyDto, ProposalData, ProposalDto, ProposalStatus } from "./schema";
 import { getRule } from "./service";
 
@@ -100,7 +101,7 @@ export async function proposeRule(
 }
 
 async function lockPending(tx: Tx, id: string) {
-  await tx.$queryRaw`SELECT id FROM "IncentiveRuleProposal" WHERE id = ${id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "IncentiveRuleProposal" WHERE id = ${id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
   const row = await tx.incentiveRuleProposal.findFirst({ where: { id }, select });
   if (!row) throw new AppError("NOT_FOUND", "Proposal not found");
   if (row.status !== "PENDING") {

@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 import { deviceStatus } from "@/modules/devices/login";
 import { isDeviceBound } from "@/modules/devices/rules";
 import { assertPlanAllows } from "@/modules/billing/access";
+import { assertCleanUrl, assertSameSite, enforceApiLimit, readJsonBody } from "./api-guards";
 import { auth } from "./auth";
 import { isReadRequest } from "@/modules/impersonation/claims";
 import { recordError } from "./error-log";
@@ -27,14 +28,19 @@ export type ApiMeta = {
 };
 export type SessionUser = Session["user"] & { tenantId: string };
 
+/** Answers hold company data: nothing between us and the browser may store them. */
+const NO_STORE = { "Cache-Control": "no-store" };
+
 /** Success envelope: { data, error: null, meta }. */
-export function ok<T>(data: T, meta?: ApiMeta, init?: ResponseInit): Response {
-  return Response.json({ data, error: null, meta }, init);
+export function ok<T>(data: T, meta?: ApiMeta, init?: { status: number }): Response {
+  return Response.json({ data, error: null, meta }, { ...init, headers: NO_STORE });
 }
 
 function fail(error: AppError): Response {
   const body = { code: error.code, message: error.message, details: error.details };
-  return Response.json({ data: null, error: body }, { status: error.status });
+  const wait = (error.details as { retryAfterSec?: number } | undefined)?.retryAfterSec;
+  const headers = { ...NO_STORE, ...(wait && { "Retry-After": String(wait) }) };
+  return Response.json({ data: null, error: body }, { status: error.status, headers });
 }
 
 function toAppError(err: unknown, req: NextRequest): AppError {
@@ -53,8 +59,12 @@ export type AuthedContext<P> = {
 
 type RouteContext<P> = { params: Promise<P> };
 
+/** Who may call a handler. Attached to it so tests can check every route (security/rbac.test.ts). */
+export type RouteAccess =
+  { kind: "tenant"; permissions: readonly Permission[] } | { kind: "super"; permissions: [] };
+
 /**
- * Route handler wrapper: auth > permission > tenant context. The handler then validates, calls
+ * Route handler wrapper: auth > permission > rate limit > tenant context. The handler then validates, calls
  * the service, audits and responds. tenantId comes from the session only.
  *
  *   export const GET = requirePermission(PERMS.role.read, async (req, { user }) => ok(...));
@@ -64,8 +74,9 @@ export function requirePermission<P = Record<string, never>>(
   handler: (req: NextRequest, ctx: AuthedContext<P>) => Promise<Response>,
 ) {
   const required = typeof permission === "string" ? [permission] : permission;
-  return async (req: NextRequest, ctx: RouteContext<P>): Promise<Response> => {
+  const route = async (req: NextRequest, ctx: RouteContext<P>): Promise<Response> => {
     try {
+      assertSameSite(req);
       const session = await auth();
       if (!session?.user?.id) throw new AppError("UNAUTHENTICATED", "Sign in required");
       const { tenantId } = session.user;
@@ -88,7 +99,9 @@ export function requirePermission<P = Record<string, never>>(
           throw new AppError("UNAUTHENTICATED", "This device may not be used", { reason });
         }
       }
+      await enforceApiLimit(session.user.id, req.method, req.nextUrl.pathname);
       const [params, meta] = await Promise.all([ctx.params, getRequestMeta()]);
+      assertCleanUrl(params, req.nextUrl.searchParams);
       const user: SessionUser = { ...session.user, tenantId };
       return await runWithTenant(tenantId, async () => {
         await assertPlanAllows(required);
@@ -100,6 +113,8 @@ export function requirePermission<P = Record<string, never>>(
       return fail(toAppError(err, req));
     }
   };
+  const access: RouteAccess = { kind: "tenant", permissions: required };
+  return Object.assign(route, { access });
 }
 
 export type SuperContext<P> = {
@@ -115,25 +130,24 @@ export type SuperContext<P> = {
 export function requireSuperAdmin<P = Record<string, never>>(
   handler: (req: NextRequest, ctx: SuperContext<P>) => Promise<Response>,
 ) {
-  return async (req: NextRequest, ctx: RouteContext<P>): Promise<Response> => {
+  const route = async (req: NextRequest, ctx: RouteContext<P>): Promise<Response> => {
     try {
+      assertSameSite(req);
       const session = await auth();
       if (!session?.user?.id) throw new AppError("UNAUTHENTICATED", "Sign in required");
       if (!session.user.isSuperAdmin) throw new AppError("FORBIDDEN", "Platform admins only");
+      await enforceApiLimit(session.user.id, req.method, req.nextUrl.pathname);
       const [params, meta] = await Promise.all([ctx.params, getRequestMeta()]);
+      assertCleanUrl(params, req.nextUrl.searchParams);
       return await handler(req, { params, user: session.user, meta });
     } catch (err) {
       unstable_rethrow(err);
       return fail(toAppError(err, req));
     }
   };
+  const access: RouteAccess = { kind: "super", permissions: [] };
+  return Object.assign(route, { access });
 }
 
-/** Parse a JSON body; malformed JSON becomes a VALIDATION error. */
-export async function readJson(req: NextRequest): Promise<unknown> {
-  try {
-    return await req.json();
-  } catch {
-    throw new AppError("VALIDATION", "Body must be valid JSON");
-  }
-}
+/** Parse a JSON body (size-limited); malformed JSON becomes a VALIDATION error. */
+export const readJson = (req: NextRequest): Promise<unknown> => readJsonBody(req);

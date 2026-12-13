@@ -2,6 +2,7 @@ import type { SessionUser } from "@/lib/api";
 import { dateToDay, dayToDate, dhakaDate, dhakaDayStart } from "@/lib/dates";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { getTenantId } from "@/lib/tenant-context";
 import { getCompanySettings } from "@/modules/settings/service";
 import { checkIssue, type HeldBatch, type IssueLine } from "./issue-rules";
 
@@ -118,8 +119,8 @@ export async function issueForVisit(
   });
   if (!lines.length) return 0;
   if (!dcr.doctorId) fail("samples_doctor_only");
-  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-  await tx.$queryRaw`SELECT id FROM "Doctor" WHERE id = ${dcr.doctorId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Doctor" WHERE id = ${dcr.doctorId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
   const day = dhakaDate(dcr.checkInAt);
   const r = checkIssue({
     lines,

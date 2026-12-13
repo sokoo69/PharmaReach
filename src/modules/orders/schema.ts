@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listQuerySchema } from "@/lib/pagination";
+import { listQuerySchema, queryFlag } from "@/lib/pagination";
 import { optionalText } from "@/modules/depots/schema";
 import { MAX_LINE_QTY, MAX_ORDER_LINES } from "./rules";
 
@@ -37,10 +37,7 @@ export const orderListQuerySchema = listQuerySchema.extend({
   status: z.enum(ORDER_STATUSES).optional(),
   pharmacyId: z.string().max(40).optional(),
   /** Only orders the viewer took. */
-  mine: z
-    .enum(["true", "false"])
-    .optional()
-    .transform((v) => v === "true"),
+  mine: queryFlag.default(false),
 });
 export type OrderListQuery = z.output<typeof orderListQuerySchema>;
 

@@ -71,7 +71,9 @@ export const tenantScope = Prisma.defineExtension({
 function createClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // Connections per process (default 10). Keep it small where many short-lived instances run.
+  const max = Number.parseInt(process.env.DATABASE_POOL_MAX ?? "", 10) || 10;
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max }) });
 }
 
 const globalForPrisma = globalThis as unknown as { prismaBase?: PrismaClient };

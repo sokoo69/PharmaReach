@@ -60,6 +60,13 @@ describe("parseImportCsv", () => {
       expect.objectContaining({ details: expect.objectContaining({ reason: "too_many_rows" }) }),
     );
   });
+
+  it("rejects UTF-16 and binary files instead of storing garbled text", () => {
+    const utf16 = [..."name,territory_code,lat,lng\nA,T,23,90\n"].map((c) => `${c}\0`).join("");
+    expect(() => parseImportCsv("PHARMACY", utf16)).toThrow(
+      expect.objectContaining({ details: { reason: "not_csv" } }),
+    );
+  });
 });
 
 describe("field helpers", () => {

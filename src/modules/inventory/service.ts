@@ -4,6 +4,7 @@ import { addDays, dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
 import { db, type Db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { skipTake } from "@/lib/pagination";
+import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import { depotInScope, depotWhere, getDepotScope, type DepotScope } from "@/modules/depots/scope";
 import { checkAdjust, checkReceive, NEAR_EXPIRY_DAYS, stockState } from "./rules";
@@ -139,7 +140,7 @@ export async function listMovements(user: SessionUser, id: string): Promise<Stoc
 type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
 
 const lockItem = (tx: Tx, id: string) =>
-  tx.$queryRaw`SELECT id FROM "StockItem" WHERE id = ${id} FOR UPDATE`;
+  tx.$queryRaw`SELECT id FROM "StockItem" WHERE id = ${id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
 
 /**
  * Goods received at a depot: adds to the batch line (created on first receipt) and records a

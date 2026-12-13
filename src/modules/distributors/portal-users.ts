@@ -5,6 +5,7 @@ import { dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { PERMS } from "@/lib/permissions";
+import { getTenantId } from "@/lib/tenant-context";
 import type { PortalUsersDto } from "./schema";
 import { getDistributor } from "./service";
 
@@ -64,7 +65,7 @@ export async function linkUser(
     });
   }
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const open = await tx.distributorUser.findFirst({
       where: { userId, endDate: null },
       select: { id: true },

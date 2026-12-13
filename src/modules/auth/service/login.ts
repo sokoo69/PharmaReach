@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { audit } from "@/lib/audit";
 import { hmac } from "@/lib/crypto";
 import { unscopedDb } from "@/lib/db";
+import { consume, reset } from "@/lib/rate-limit";
 import { getRedis } from "@/lib/redis";
 import { getRequestMeta } from "@/lib/request-meta";
 import { deviceIdFromCookie, registerLoginDevice } from "@/modules/devices/login";
@@ -39,6 +40,8 @@ export type BeginLoginResult =
 
 const PENDING_TTL_SEC = 5 * 60;
 const MAX_2FA_ATTEMPTS = 5;
+/** Across all of a user's pending logins, so signing in again does not buy more guesses. */
+const USER_2FA_LIMIT = { attempts: 10, windowSec: 15 * 60 };
 
 const pendingKey = (token: string) => `2fa:pending:${hmac(token)}`;
 
@@ -131,7 +134,9 @@ export async function completeTwoFactorLogin(code: string): Promise<AuthorizedUs
 
   const attempts = await redis.incr(`${key}:attempts`);
   if (attempts === 1) await redis.expire(`${key}:attempts`, PENDING_TTL_SEC);
-  if (attempts > MAX_2FA_ATTEMPTS) {
+  const userKey = `2fa:login:${pending.userId}`;
+  const perUser = await consume(userKey, USER_2FA_LIMIT.attempts, USER_2FA_LIMIT.windowSec);
+  if (attempts > MAX_2FA_ATTEMPTS || !perUser.allowed) {
     await redis.del(key, `${key}:attempts`);
     jar.delete(PENDING_2FA_COOKIE);
     throw new RateLimited();
@@ -141,6 +146,7 @@ export async function completeTwoFactorLogin(code: string): Promise<AuthorizedUs
   if (!factor) throw new InvalidCredentials();
 
   await redis.del(key, `${key}:attempts`);
+  await reset(userKey);
   jar.delete(PENDING_2FA_COOKIE);
 
   const access = await loadUserAccess(pending.userId);

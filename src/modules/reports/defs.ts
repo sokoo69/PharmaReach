@@ -130,12 +130,13 @@ const callAverage: ReportDef = {
   async run(ctx) {
     const people = await holders(ctx);
     const ids = people.map((p) => p.id);
-    // Raw SQL is not tenant-scoped by the db helper: filter on tenantId explicitly.
+    // Raw SQL is not tenant-scoped by the db helper: filter on tenantId explicitly. checkInAt holds
+    // UTC without saying so: name UTC first, then convert.
     const stats = ids.length
       ? await db.$queryRaw<CallStats[]>`
           SELECT "mpoId",
                  COUNT(*) AS calls,
-                 COUNT(DISTINCT ("checkInAt" AT TIME ZONE 'Asia/Dhaka')::date) AS days,
+                 COUNT(DISTINCT ("checkInAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Dhaka')::date) AS days,
                  COUNT("doctorId") AS doctor,
                  COUNT(*) FILTER (WHERE valid) AS valid
           FROM "Dcr"

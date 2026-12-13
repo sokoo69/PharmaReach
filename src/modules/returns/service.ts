@@ -279,8 +279,8 @@ type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
 /** Locks pharmacy then claim (same order as order processing) and checks it is still PENDING. */
 async function lockPending(tx: Tx, claim: ReturnDto) {
-  await tx.$queryRaw`SELECT id FROM "Pharmacy" WHERE id = ${claim.pharmacy.id} FOR UPDATE`;
-  await tx.$queryRaw`SELECT id FROM "ReturnClaim" WHERE id = ${claim.id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Pharmacy" WHERE id = ${claim.pharmacy.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "ReturnClaim" WHERE id = ${claim.id} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
   const { status } = await tx.returnClaim.findFirstOrThrow({
     where: { id: claim.id },
     select: { status: true },

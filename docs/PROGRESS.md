@@ -45,4 +45,5 @@
 - [x] Fake-visit detection (distance, speed between check-ins, mock location, photo time, device; risk score, flagged visits page, review)
 - [x] AI: prescription potential score and next best action on MPO home (rules, cached; LLM explanation, off until AI_PROVIDER is set)
 - [x] AI: best visit order for today's plan (nearest neighbour + 2-opt, offline), territory sales forecast in reports (moving average with seasonality)
-- [ ] Tests, security, deploy
+- [x] Tests (tenant isolation on every route and model, RBAC, GPS radius, sample stock, effective dates), security headers, API rate limits, input hardening
+- [ ] Deploy: Docker, demo data, README, deployment notes

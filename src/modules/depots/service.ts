@@ -3,6 +3,7 @@ import { audit, type RequestMeta } from "@/lib/audit";
 import { dateToDay, dayToDate, dhakaDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { getTenantId } from "@/lib/tenant-context";
 import { Prisma } from "@/generated/prisma/client";
 import type { DepotData, DepotDto, DepotOptions, DepotStaff } from "./schema";
 import type { z } from "zod";
@@ -195,7 +196,7 @@ export async function assignToDepot(
   if (!person) throw new AppError("VALIDATION", "Choose a person", { field: "userId" });
   const start = dayToDate(input.startDate);
   const closed = await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId} AND "tenantId" = ${getTenantId()} FOR UPDATE`;
     const open = await tx.depotAssignment.findFirst({
       where: { userId: input.userId, endDate: null },
       select: { id: true, depotId: true, startDate: true },
